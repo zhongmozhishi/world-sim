@@ -1,0 +1,724 @@
+import { createHash } from 'node:crypto';
+import {
+  ATTR_DEFS,
+  EMOTION_LABELS,
+  type AttributeView,
+  type EmotionView,
+  type GlobalEvent,
+  type Overview,
+  type Person,
+  type PersonDetail,
+  type RelationView,
+  type Settlement,
+  type SkillDef,
+  type SkillView,
+  type WorldData
+} from './contracts.js';
+import { RandomSource } from './rng.js';
+import { resolveCheck } from './checks.js';
+import { ageYearsAt, calendarAt, formatTick, TICKS_PER_YEAR } from './calendar.js';
+import { type WorldMap, generateWorld, normalizeSeed } from './worldgen.js';
+import { createPopulation } from './population.js';
+
+export const SIM_VERSION = '0.1.0';
+const ACTION_EVERY = 4;
+const SETTLE_MIN_TICK = 48;
+const SETTLE_FOOD_NEED = 6;
+const SETTLEMENT_MIN_POP = 8;
+const TRAVEL_PER_TICK = 0.26;
+const HISTORY_EVENT_CAP = 800;
+
+export interface SimulationOptions {
+  seed: number;
+  population?: number;
+  worldSize?: number;
+  chunkSize?: number;
+  skillDefs: SkillDef[];
+}
+
+export interface SimSnapshot {
+  format: 'world-sim-snapshot';
+  version: number;
+  seed: number;
+  tick: number;
+  revision: number;
+  eventSeq: number;
+  settlementSeq: number;
+  claimEventCount: number;
+  world: WorldMap;
+  people: Person[];
+  events: GlobalEvent[];
+  settlements: Settlement[];
+}
+
+function clamp(v: number, lo: number, hi: number): number {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+function relationLabel(kind: RelationView['kind']): string {
+  switch (kind) {
+    case 'mother':
+      return '母亲';
+    case 'father':
+      return '父亲';
+    case 'child':
+      return '子女';
+    case 'partner':
+      return '伴侣';
+  }
+}
+
+export class WorldSimulation {
+  public seed: number;
+  public world: WorldMap;
+  public people: Person[];
+  public tick = 0;
+  public revision = 0;
+  public events: GlobalEvent[] = [];
+  public settlements: Settlement[] = [];
+  public skillDefs: SkillDef[];
+  public rng: RandomSource;
+  private byId: Map<string, Person>;
+  private eventSeq = 0;
+  private settlementSeq = 0;
+  private claimEventCount = 0;
+  private overviewCache: { revision: number; value: Overview } | null = null;
+
+  constructor(options: SimulationOptions) {
+    this.seed = normalizeSeed(options.seed);
+    this.skillDefs = options.skillDefs;
+    this.rng = new RandomSource(this.seed);
+    this.world = generateWorld(this.seed, options.worldSize ?? 256, options.chunkSize ?? 8);
+    this.people = createPopulation({
+      seed: this.seed,
+      count: options.population ?? 5000,
+      world: this.world,
+      skillDefs: this.skillDefs
+    });
+    this.byId = new Map(this.people.map((p) => [p.id, p]));
+    this.revision = 0;
+  }
+
+  static fromSnapshot(snap: SimSnapshot, skillDefs: SkillDef[]): WorldSimulation {
+    if (!snap || snap.format !== 'world-sim-snapshot' || snap.version !== 1) {
+      throw new Error('unreadable simulation snapshot');
+    }
+    if (!Array.isArray(snap.people) || !snap.world || !Array.isArray(snap.events) || !Array.isArray(snap.settlements)) {
+      throw new Error('snapshot missing required fields');
+    }
+    const sim = Object.create(WorldSimulation.prototype) as WorldSimulation;
+    sim.seed = snap.seed;
+    sim.world = snap.world;
+    sim.people = snap.people;
+    sim.tick = snap.tick;
+    sim.revision = snap.revision;
+    sim.events = snap.events;
+    sim.settlements = snap.settlements;
+    sim.skillDefs = skillDefs;
+    sim.rng = new RandomSource(snap.seed);
+    sim.byId = new Map(snap.people.map((p) => [p.id, p]));
+    sim.eventSeq = snap.eventSeq;
+    sim.settlementSeq = snap.settlementSeq;
+    sim.claimEventCount = snap.claimEventCount;
+    sim.overviewCache = null;
+    return sim;
+  }
+
+  toSnapshot(): SimSnapshot {
+    return {
+      format: 'world-sim-snapshot',
+      version: 1,
+      seed: this.seed,
+      tick: this.tick,
+      revision: this.revision,
+      eventSeq: this.eventSeq,
+      settlementSeq: this.settlementSeq,
+      claimEventCount: this.claimEventCount,
+      world: this.world,
+      people: this.people,
+      events: this.events,
+      settlements: this.settlements
+    };
+  }
+
+  serialize(): string {
+    return JSON.stringify(this.toSnapshot());
+  }
+
+  getWorldData(): WorldData {
+    return {
+      size: this.world.size,
+      chunkSize: this.world.chunkSize,
+      waterLevel: this.world.waterLevel,
+      seed: this.world.seed,
+      heights: this.world.heights,
+      biomes: this.world.biomes,
+      waterDist: this.world.waterDist,
+      forageCap: this.world.forageCap
+    };
+  }
+
+  advance(ticks: number): void {
+    if (!Number.isInteger(ticks) || ticks < 1) throw new Error('ticks must be a positive integer');
+    for (let i = 0; i < ticks; i++) this.step();
+  }
+
+  /** Process hour T, advance to T+1, and close the day at the new midnight. */
+  step(): void {
+    const T = this.tick;
+    for (let i = 0; i < this.people.length; i++) {
+      const p = this.people[i];
+      if (!p.alive) continue;
+      this.stepPerson(p, i, T);
+    }
+    this.tick = T + 1;
+    if (this.tick % 24 === 0) this.dawn(this.tick);
+    this.revision++;
+  }
+
+  private stepPerson(p: Person, index: number, T: number): void {
+    const age = ageYearsAt(p.birthTick, T);
+    const child = age < 14 ? 0.62 : 1;
+    p.satiety = Math.max(0, p.satiety - 0.22 * child);
+    p.thirst = Math.max(0, p.thirst - 0.35 * (age < 14 ? 0.72 : 1));
+
+    const cell = this.cellIndex(p.x, p.z);
+    const waterDist = this.world.waterDist[cell] ?? 9999;
+    if (p.thirst < 82 && waterDist <= 5) {
+      p.thirst = Math.min(100, p.thirst + 60);
+    }
+    this.tryFeed(p, age);
+
+    if (p.satiety <= 8) p.health -= 0.42;
+    if (p.thirst <= 8) p.health -= 0.5;
+    if (p.satiety > 55 && p.thirst > 45) p.health = Math.min(100, p.health + 0.02);
+    if (p.health <= 0 || p.satiety <= 0 || p.thirst <= 0) {
+      this.kill(p, T, p.satiety <= 0 ? '饥饿' : p.thirst <= 0 ? '干渴' : '衰竭');
+      return;
+    }
+
+    if (p.settledTick === null) this.movePerson(p, T);
+    if ((T + index) % ACTION_EVERY === 0) this.act(p, age, T);
+  }
+
+  /** A child too young to forage is fed from the mother's carried food; otherwise the person eats own food. */
+  private tryFeed(p: Person, age: number): void {
+    if (p.satiety >= 58) return;
+    if (p.carryingFood >= 1) {
+      p.carryingFood -= 1;
+      p.satiety = Math.min(100, p.satiety + 48);
+      return;
+    }
+    if (age < 10) {
+      const momRel = p.relations.find((r) => r.kind === 'mother');
+      const mom = momRel ? this.byId.get(momRel.otherId) : undefined;
+      if (mom && mom.alive && mom.carryingFood > 0) {
+        mom.carryingFood -= 1;
+        p.satiety = Math.min(100, p.satiety + 45);
+      }
+    }
+  }
+
+  private kill(p: Person, T: number, cause: string): void {
+    p.alive = false;
+    p.deathTick = T;
+    p.deathCause = cause;
+    p.health = 0;
+    p.history.push({ tick: T, kind: 'death', text: `生命在${cause}中耗尽，倒在了河谷里。` });
+    this.emit(T, 'death', '有人未能撑过这一天', `${p.name}（${p.id}）死于${cause}。`, [p.id], undefined);
+  }
+
+  private cellIndex(x: number, z: number): number {
+    const cx = clamp(Math.floor(x), 0, this.world.size - 1);
+    const cz = clamp(Math.floor(z), 0, this.world.size - 1);
+    return cz * this.world.size + cx;
+  }
+
+  private movePerson(p: Person, T: number): void {
+    if (p.thirst < 70) {
+      const here = this.cellIndex(p.x, p.z);
+      if (this.world.waterDist[here] > 5) {
+        this.moveTowardWater(p);
+        return;
+      }
+    }
+    let target = p.targetCell;
+    if (target !== null && target >= 0 && target < this.world.heights.length) {
+      const tx = (target % this.world.size) + 0.5;
+      const tz = Math.floor(target / this.world.size) + 0.5;
+      const dist = Math.hypot(tx - p.x, tz - p.z);
+      if (dist < 0.05) target = p.targetCell = null;
+      else if (dist <= TRAVEL_PER_TICK) {
+        p.x = tx;
+        p.z = tz;
+        p.targetCell = null;
+        return;
+      } else {
+        const step = TRAVEL_PER_TICK / dist;
+        const nx = p.x + (tx - p.x) * step;
+        const nz = p.z + (tz - p.z) * step;
+        if (this.world.heights[this.cellIndex(nx, nz)] < this.world.waterLevel) {
+          p.targetCell = null;
+        } else {
+          p.x = nx;
+          p.z = nz;
+        }
+        return;
+      }
+    }
+    if (target === null) {
+      p.targetCell = this.pickWanderTarget(p, T);
+      if (p.targetCell === null) return;
+      // Move one step toward the newly selected target.
+      this.movePerson(p, T);
+    }
+  }
+
+  /** Follow the waterDist gradient a step at a time; only applies when thirsty and away from the river. */
+  private moveTowardWater(p: Person): void {
+    const size = this.world.size;
+    const cell = this.cellIndex(p.x, p.z);
+    const cx = cell % size;
+    const cz = Math.floor(cell / size);
+    let best = cell;
+    let bestDist = this.world.waterDist[cell] ?? 99999;
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (dx === 0 && dz === 0) continue;
+        const nx = cx + dx;
+        const nz = cz + dz;
+        if (nx < 0 || nz < 0 || nx >= size || nz >= size) continue;
+        const ni = nz * size + nx;
+        const wd = this.world.waterDist[ni] ?? 99999;
+        if (wd < bestDist) {
+          bestDist = wd;
+          best = ni;
+        }
+      }
+    }
+    if (best === cell) return;
+    const tx = (best % size) + 0.5;
+    const tz = Math.floor(best / size) + 0.5;
+    const dx = tx - p.x;
+    const dz = tz - p.z;
+    const dist = Math.hypot(dx, dz);
+    const speed = 0.5;
+    if (dist <= speed) {
+      p.x = tx;
+      p.z = tz;
+    } else {
+      p.x += (dx / dist) * speed;
+      p.z += (dz / dist) * speed;
+    }
+    if (this.world.heights[this.cellIndex(p.x, p.z)] < this.world.waterLevel) {
+      p.x = (cell % size) + 0.5;
+      p.z = Math.floor(cell / size) + 0.5;
+    }
+    p.targetCell = null;
+  }
+
+  private pickWanderTarget(p: Person, T: number): number | null {
+    const size = this.world.size;
+    let best: number | null = null;
+    let bestScore = -Infinity;
+    for (let k = 0; k < 8; k++) {
+      const angle = this.rng.unit('move', T, p.id, 'wander', k, 0, 'angle') * Math.PI * 2;
+      const radius = 4 + this.rng.unit('move', T, p.id, 'wander', k, 1, 'radius') * 20;
+      const nx = clamp(Math.round(p.x + Math.cos(angle) * radius), 0, size - 1);
+      const nz = clamp(Math.round(p.z + Math.sin(angle) * radius), 0, size - 1);
+      const idx = nz * size + nx;
+      if (this.world.heights[idx] < this.world.waterLevel) continue;
+      if (idx === this.cellIndex(p.x, p.z)) continue;
+      const wd = this.world.waterDist[idx];
+      const score =
+        this.world.forageCap[idx] * 1.6 -
+        wd * 0.09 +
+        this.rng.unit('move', T, p.id, 'wander', k, 2, 'preference') * 4.5 -
+        radius * 0.03;
+      if (score > bestScore) {
+        bestScore = score;
+        best = idx;
+      }
+    }
+    return best;
+  }
+
+  private act(p: Person, age: number, T: number): void {
+    if (age >= 6) this.tryForage(p, T);
+    if (p.settledTick === null) this.trySettle(p, age, T);
+  }
+
+  private tryForage(p: Person, T: number): void {
+    if (p.carryingFood >= 18) return;
+    const current = p.settledTick !== null && p.homeCell !== null ? p.homeCell : this.cellIndex(p.x, p.z);
+    let cell = current;
+    if (p.settledTick !== null) {
+      let bestStock = this.world.forageStock[current] ?? 0;
+      const cx = current % this.world.size;
+      const cz = Math.floor(current / this.world.size);
+      for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = cx + dx;
+          const nz = cz + dz;
+          if (nx < 0 || nz < 0 || nx >= this.world.size || nz >= this.world.size) continue;
+          const ni = nz * this.world.size + nx;
+          if (this.world.heights[ni] < this.world.waterLevel) continue;
+          if (this.world.forageStock[ni] > bestStock) {
+            bestStock = this.world.forageStock[ni];
+            cell = ni;
+          }
+        }
+      }
+    }
+    if (this.world.forageStock[cell] < 1) return;
+    const skillGrade = p.skills.F01?.grade ?? 0;
+    const before = p.carryingFood;
+    const res = resolveCheck(this.rng, {
+      tick: T,
+      actorId: p.id,
+      actionId: 'ACT-FORAGE-WILD',
+      attribute: p.attr[2],
+      skillGrade,
+      contextMod: this.world.forageCap[cell] >= 9 ? 1 : 0,
+      dc: 10
+    });
+    if (!res.success) return;
+    let take = 1 + this.rng.die('yield', T, p.id, 'ACT-FORAGE-WILD', 0, 0, 'quantity', 2);
+    if (res.grade === 'critical_success') take += 1;
+    take = Math.min(take, Math.floor(this.world.forageStock[cell]));
+    if (take <= 0) return;
+    this.world.forageStock[cell] = Math.round((this.world.forageStock[cell] - take) * 100) / 100;
+    p.carryingFood = Math.min(18, before + take);
+    const entry = p.skills.F01;
+    if (entry) {
+      entry.xp += take;
+      if (entry.xp >= 100 && entry.grade < 100) {
+        entry.xp -= 100;
+        entry.grade += 1;
+      }
+    }
+  }
+
+  private trySettle(p: Person, age: number, T: number): void {
+    if (age < 16 || T < SETTLE_MIN_TICK || p.carryingFood < SETTLE_FOOD_NEED) return;
+    if (T - p.lastSettleAttemptTick < 24) return;
+    const cell = this.cellIndex(p.x, p.z);
+    if (this.world.waterDist[cell] > 2) return;
+    if (this.world.forageCap[cell] <= 0) return;
+    p.lastSettleAttemptTick = T;
+    const res = resolveCheck(this.rng, {
+      tick: T,
+      actorId: p.id,
+      actionId: 'ACT-SETTLE',
+      attribute: p.attr[10],
+      skillGrade: p.skills.F04?.grade ?? 0,
+      contextMod: this.world.forageCap[cell] >= 8 ? 1 : 0,
+      dc: 10
+    });
+    if (!res.success) return;
+    p.homeCell = cell;
+    p.settledTick = T;
+    p.carryingFood = Math.max(0, p.carryingFood - 2);
+    p.targetCell = null;
+    p.x = (cell % this.world.size) + 0.5;
+    p.z = Math.floor(cell / this.world.size) + 0.5;
+    p.history.push({ tick: T, kind: 'settled', text: '在河畔停下脚步，留下了一处固定的居所。' });
+    if (this.claimEventCount < 18) {
+      this.claimEventCount++;
+      this.emit(T, 'claim', '有人留了下来', `${p.name} 在河畔拥有一处固定居所；还没有人宣布这是“聚落”。`, [p.id]);
+    }
+  }
+
+  private dawn(now: number): void {
+    for (let i = 0; i < this.world.forageCap.length; i++) {
+      const cap = this.world.forageCap[i];
+      if (cap > 0) {
+        this.world.forageStock[i] = Math.min(cap, Math.round((this.world.forageStock[i] + cap * 0.08 + 0.05) * 100) / 100);
+      }
+    }
+    this.refreshSettlements(now);
+  }
+
+  /** Settlement is a late, observational grouping of people who already have a fixed home. */
+  private refreshSettlements(now: number): void {
+    const size = this.world.size;
+    const homes = new Map<number, Person[]>();
+    for (const p of this.people) {
+      if (!p.alive || p.settledTick === null || p.homeCell === null) continue;
+      const list = homes.get(p.homeCell);
+      if (list) list.push(p);
+      else homes.set(p.homeCell, [p]);
+    }
+    const visited = new Set<number>();
+    const clusters: Person[][] = [];
+    for (const start of [...homes.keys()].sort((a, b) => a - b)) {
+      if (visited.has(start)) continue;
+      visited.add(start);
+      const queue = [start];
+      const members: Person[] = [];
+      let qh = 0;
+      while (qh < queue.length) {
+        const cell = queue[qh++];
+        members.push(...(homes.get(cell) ?? []));
+        const cx = cell % size;
+        const cz = Math.floor(cell / size);
+        for (let dz = -1; dz <= 1; dz++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (dx === 0 && dz === 0) continue;
+            const nx = cx + dx;
+            const nz = cz + dz;
+            if (nx < 0 || nz < 0 || nx >= size || nz >= size) continue;
+            const ni = nz * size + nx;
+            if (!visited.has(ni) && homes.has(ni)) {
+              visited.add(ni);
+              queue.push(ni);
+            }
+          }
+        }
+      }
+      if (members.length >= SETTLEMENT_MIN_POP) clusters.push(members);
+    }
+
+    const hadActiveBefore = this.settlements.some((s) => s.active);
+    const previous = new Map(this.settlements.map((s) => [s.id, s]));
+    let emittedNewSettlement = false;
+    const nextAll = this.settlements.map((s) => ({ ...s, active: false }));
+    const used = new Set<string>();
+    for (const members of clusters) {
+      const votes = new Map<string, number>();
+      for (const p of members) {
+        if (p.settlementId && previous.has(p.settlementId)) {
+          votes.set(p.settlementId, (votes.get(p.settlementId) ?? 0) + 1);
+        }
+      }
+      let id =
+        [...votes.entries()]
+          .filter(([sid]) => !used.has(sid))
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
+      if (!id) {
+        this.settlementSeq++;
+        id = `ST${String(this.settlementSeq).padStart(4, '0')}`;
+      }
+      used.add(id);
+      const prev = previous.get(id);
+      const existing = nextAll.find((s) => s.id === id);
+      const sortedByFounder = [...members].sort(
+        (a, b) => (a.settledTick ?? 0) - (b.settledTick ?? 0) || a.id.localeCompare(b.id)
+      );
+      const founder = sortedByFounder[0];
+      const cx = members.reduce((s, p) => s + ((p.homeCell ?? 0) % size) + 0.5, 0) / members.length;
+      const cz = members.reduce((s, p) => s + Math.floor((p.homeCell ?? 0) / size) + 0.5, 0) / members.length;
+      const population = members.length;
+      const stage = population >= 180 ? '大聚落' : population >= 45 ? '村落' : '初聚';
+      const foundedTick = prev?.foundedTick ?? Math.min(...members.map((p) => p.settledTick ?? now));
+      const record: Settlement = {
+        id,
+        name: prev?.name ?? `河湾聚落 · ${String(this.settlementSeq).padStart(2, '0')}`,
+        x: Math.round(cx * 100) / 100,
+        z: Math.round(cz * 100) / 100,
+        population,
+        foundedTick,
+        founderId: prev?.founderId ?? founder.id,
+        stage,
+        active: true
+      };
+      if (existing) Object.assign(existing, record);
+      else nextAll.push(record);
+      const wasActive = prev?.active === true;
+      for (const p of members) {
+        const before = p.settlementId;
+        p.settlementId = id;
+        if (before !== id && (!prev || !wasActive)) {
+          p.history.push({
+            tick: now,
+            kind: 'settlement',
+            text: `${record.name} 开始被观测为一个聚落：${population} 个已在河畔安家的人。`
+          });
+        }
+      }
+      if (!prev || !wasActive) {
+        this.emit(
+          now,
+          'settlement',
+          !hadActiveBefore && !emittedNewSettlement ? '第一处聚落形成' : '聚落形成',
+          `${record.name} 在河谷边成形：${population} 个人已经各自留下固定居所，才被观测为同一个聚落。`,
+          [record.founderId],
+          id
+        );
+        emittedNewSettlement = true;
+      } else if (prev.stage !== stage) {
+        this.emit(
+          now,
+          'settlement_stage',
+          `${record.name} 成长为${stage}`,
+          `已有 ${population} 人在这里定居。`,
+          [record.founderId],
+          id
+        );
+      }
+    }
+    for (const p of this.people) {
+      if (!p.alive || p.settledTick === null) continue;
+      const inCluster = clusters.some((c) => c.includes(p));
+      if (!inCluster) p.settlementId = null;
+    }
+    this.settlements = nextAll;
+  }
+
+  private emit(tick: number, kind: string, title: string, text: string, actorIds: string[], settlementId?: string): void {
+    this.eventSeq++;
+    this.events.push({
+      id: `E${String(this.eventSeq).padStart(6, '0')}`,
+      tick,
+      kind,
+      title,
+      text,
+      actorIds,
+      ...(settlementId ? { settlementId } : {})
+    });
+    if (this.events.length > HISTORY_EVENT_CAP) this.events.splice(0, this.events.length - HISTORY_EVENT_CAP);
+  }
+
+  getStateHash(): string {
+    const s = this.toSnapshot();
+    delete (s as Partial<SimSnapshot>).revision;
+    return createHash('sha256').update(JSON.stringify(s)).digest('hex');
+  }
+
+  getOverview(): Overview {
+    if (this.overviewCache?.revision === this.revision) return this.overviewCache.value;
+    let aliveCount = 0;
+    let adults = 0;
+    let children = 0;
+    let settled = 0;
+    let food = 0;
+    let sat = 0;
+    const people = [] as Overview['people'];
+    for (const p of this.people) {
+      if (!p.alive) continue;
+      aliveCount++;
+      const age = ageYearsAt(p.birthTick, this.tick);
+      if (age >= 16) adults++;
+      else children++;
+      if (p.settledTick !== null) settled++;
+      food += p.carryingFood;
+      sat += p.satiety;
+      const cell = this.cellIndex(p.x, p.z);
+      people.push({
+        id: p.id,
+        name: p.name,
+        sex: p.sex,
+        age: Math.floor(age),
+        x: Math.round(p.x * 100) / 100,
+        z: Math.round(p.z * 100) / 100,
+        y: this.world.heights[cell],
+        state: p.settledTick !== null ? 'settled' : 'wander',
+        settlementId: p.settlementId,
+        settledTick: p.settledTick
+      });
+    }
+    let forage = 0;
+    for (let i = 0; i < this.world.forageStock.length; i++) forage += this.world.forageStock[i];
+    const activeSettlements = this.settlements.filter((s) => s.active);
+    const overview: Overview = {
+      version: SIM_VERSION,
+      seed: this.seed,
+      tick: this.tick,
+      revision: this.revision,
+      calendar: calendarAt(this.tick),
+      stamp: formatTick(this.tick),
+      stats: {
+        population: aliveCount,
+        adults,
+        children,
+        settled,
+        settlements: activeSettlements.length,
+        satietyAvg: aliveCount ? Math.round((sat / aliveCount) * 10) / 10 : 0,
+        food,
+        deaths: this.people.length - aliveCount,
+        forage: Math.round(forage)
+      },
+      people,
+      settlements: activeSettlements,
+      events: this.events.slice(-26).reverse()
+    };
+    this.overviewCache = { revision: this.revision, value: overview };
+    return overview;
+  }
+
+  getPersonDetail(id: string): PersonDetail | null {
+    const p = this.byId.get(id);
+    if (!p) return null;
+    const now = this.tick;
+    const age = ageYearsAt(p.birthTick, now);
+    const attributes: AttributeView[] = ATTR_DEFS.map((d, i) => ({
+      ...d,
+      value: p.attr[i],
+      modifier: Math.floor((p.attr[i] - 10) / 2)
+    }));
+    const emotions: EmotionView[] = EMOTION_LABELS.map((label, i) => {
+      const q = p.emotion[i];
+      return { label, q, display: (q / 100).toFixed(1) };
+    });
+    const skillMap = new Map(this.skillDefs.map((d) => [d.id, d]));
+    const skills: SkillView[] = Object.entries(p.skills)
+      .filter(([, v]) => v.grade > 0 || v.xp > 0)
+      .map(([sid, v]) => ({
+        id: sid,
+        name: skillMap.get(sid)?.name ?? sid,
+        domain: skillMap.get(sid)?.domain ?? '',
+        grade: v.grade,
+        xp: v.xp
+      }))
+      .sort((a, b) => b.grade - a.grade || a.id.localeCompare(b.id));
+    const relations: RelationView[] = [...p.relations]
+      .sort((a, b) => a.kind.localeCompare(b.kind) || b.intensity - a.intensity)
+      .map((r) => {
+        const other = this.byId.get(r.otherId);
+        return {
+          otherId: r.otherId,
+          otherName: other?.name ?? r.otherId,
+          kind: r.kind,
+          label: relationLabel(r.kind),
+          intensity: r.intensity,
+          otherAlive: other?.alive ?? false
+        };
+      });
+    const timeline = [...p.history]
+      .sort((a, b) => b.tick - a.tick)
+      .map((h) => ({ ...h, timeLabel: formatTick(h.tick) }));
+    const topTraits = ATTR_DEFS.map((d, i) => ({ label: d.label, value: p.attr[i] }))
+      .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label, 'zh'))
+      .slice(0, 4)
+      .map((x) => `${x.label} ${x.value}`);
+    const homeCell = p.settledTick !== null && p.homeCell !== null ? p.homeCell : this.cellIndex(p.x, p.z);
+    const hx = Math.floor(((homeCell % this.world.size) + 0.5) * 100) / 100;
+    const hz = Math.floor((Math.floor(homeCell / this.world.size) + 0.5) * 100) / 100;
+    const wd = this.world.waterDist[homeCell];
+    const label = wd <= 1 ? '河畔' : wd <= 5 ? '河边台地' : wd <= 20 ? '丘陵缓坡' : '高地';
+    return {
+      id: p.id,
+      name: p.name,
+      sex: p.sex,
+      sexLabel: p.sex === 'f' ? '女' : '男',
+      ageYears: Math.round(age * 10) / 10,
+      alive: p.alive,
+      stateLabel: !p.alive ? '已故' : p.settledTick !== null ? '定居' : '迁徙采集',
+      birthText: `约 ${Math.abs(p.birthTick) / TICKS_PER_YEAR < 0.1 ? '数月' : Math.round((p.birthTick / TICKS_PER_YEAR) * 10) / 10 + ' 年前'}出生`,
+      appearedText: formatTick(0),
+      settlementName: p.settlementId ? this.settlements.find((s) => s.id === p.settlementId)?.name ?? null : null,
+      home: { x: hx, z: hz, label },
+      satiety: Math.round(p.satiety * 10) / 10,
+      thirst: Math.round(p.thirst * 10) / 10,
+      health: Math.round(p.health * 10) / 10,
+      carryingFood: p.carryingFood,
+      attributes,
+      emotions,
+      skills,
+      relations,
+      timeline,
+      topTraits,
+      deathCause: p.deathCause
+    };
+  }
+}

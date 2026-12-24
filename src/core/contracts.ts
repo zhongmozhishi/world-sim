@@ -1,0 +1,237 @@
+/** Pure contracts shared by the deterministic core, the HTTP server and the browser UI. */
+export type Sex = 'f' | 'm';
+
+export interface AttributeDef {
+  key: string;
+  label: string;
+  group: '身体' | '心智' | '社会';
+}
+
+export const ATTR_DEFS: AttributeDef[] = [
+  { key: 'STR', label: '力量', group: '身体' },
+  { key: 'CON', label: '体质', group: '身体' },
+  { key: 'DEX', label: '敏捷', group: '身体' },
+  { key: 'END', label: '耐力', group: '身体' },
+  { key: 'IMM', label: '免疫', group: '身体' },
+  { key: 'FER', label: '生育力', group: '身体' },
+  { key: 'APP', label: '外貌', group: '身体' },
+  { key: 'SEN', label: '感官', group: '身体' },
+  { key: 'INT', label: '智力', group: '心智' },
+  { key: 'MEM', label: '记忆', group: '心智' },
+  { key: 'WIS', label: '智慧', group: '心智' },
+  { key: 'FOC', label: '专注', group: '心智' },
+  { key: 'CRE', label: '创造', group: '心智' },
+  { key: 'LRN', label: '学习', group: '心智' },
+  { key: 'CHA', label: '魅力', group: '社会' },
+  { key: 'ORAT', label: '口才', group: '社会' },
+  { key: 'EMP', label: '共情', group: '社会' },
+  { key: 'AGG', label: '好斗', group: '社会' },
+  { key: 'RISK', label: '冒险', group: '社会' },
+  { key: 'IND', label: '独立', group: '社会' },
+  { key: 'SEL', label: '自控', group: '社会' },
+  { key: 'REC', label: '韧性', group: '社会' },
+  { key: 'NER', label: '神经质', group: '社会' },
+  { key: 'OPN', label: '开放', group: '社会' }
+];
+
+export const EMOTION_LABELS = ['喜', '怒', '哀', '惧', '爱', '恶', '惊', '羞', '愧', '傲', '妒', '焦虑'] as const;
+
+/** 本版的五个群系（索引即 world.biomes 的值）。 */
+export const BIOME_LABELS = ['水域', '草甸', '林地', '灌丛', '岩地'] as const;
+export type BiomeId = 0 | 1 | 2 | 3 | 4;
+
+export interface SkillDef {
+  id: string;
+  name: string;
+  layer: string;
+  domain: string;
+  definition?: string;
+  tech_count?: number;
+}
+
+export interface SkillEntry {
+  grade: number;
+  xp: number;
+}
+
+export type RelationKind = 'mother' | 'father' | 'child' | 'partner';
+
+export interface Relation {
+  otherId: string;
+  kind: RelationKind;
+  intensity: number;
+}
+
+export interface TimelineEntry {
+  tick: number;
+  kind: string;
+  text: string;
+}
+
+export interface Person {
+  id: string;
+  name: string;
+  sex: Sex;
+  birthTick: number;
+  x: number;
+  z: number;
+  /** attributes_u8[24] — always present for every living person, light or detailed. */
+  attr: number[];
+  /** emotion_pack_u16[12] — 0..10000 fixed order; always present. */
+  emotion: number[];
+  emotionLastTick: number;
+  skills: Record<string, SkillEntry>;
+  relations: Relation[];
+  alive: boolean;
+  deathTick: number | null;
+  deathCause: string | null;
+  satiety: number;
+  thirst: number;
+  health: number;
+  carryingFood: number;
+  settledTick: number | null;
+  homeCell: number | null;
+  settlementId: string | null;
+  targetCell: number | null;
+  lastSettleAttemptTick: number;
+  history: TimelineEntry[];
+}
+
+export interface GlobalEvent {
+  id: string;
+  tick: number;
+  kind: string;
+  title: string;
+  text: string;
+  actorIds: string[];
+  settlementId?: string;
+}
+
+export interface Settlement {
+  id: string;
+  name: string;
+  x: number;
+  z: number;
+  population: number;
+  foundedTick: number;
+  founderId: string;
+  stage: string;
+  active: boolean;
+}
+
+export interface WorldData {
+  size: number;
+  chunkSize: number;
+  waterLevel: number;
+  seed: number;
+  heights: number[];
+  biomes: number[];
+  waterDist: number[];
+  forageCap: number[];
+}
+
+export interface PersonLite {
+  id: string;
+  name: string;
+  sex: Sex;
+  age: number;
+  x: number;
+  z: number;
+  y: number;
+  state: 'wander' | 'settled';
+  settlementId: string | null;
+  settledTick: number | null;
+}
+
+export interface CalendarView {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+}
+
+export interface WorldStats {
+  population: number;
+  adults: number;
+  children: number;
+  settled: number;
+  settlements: number;
+  satietyAvg: number;
+  food: number;
+  deaths: number;
+  forage: number;
+}
+
+export interface Overview {
+  version: string;
+  seed: number;
+  tick: number;
+  revision: number;
+  calendar: CalendarView;
+  stamp: string;
+  stats: WorldStats;
+  people: PersonLite[];
+  settlements: Settlement[];
+  events: GlobalEvent[];
+}
+
+export interface AttributeView extends AttributeDef {
+  value: number;
+  modifier: number;
+}
+
+export interface EmotionView {
+  label: string;
+  q: number;
+  display: string;
+}
+
+export interface SkillView {
+  id: string;
+  name: string;
+  domain: string;
+  grade: number;
+  xp: number;
+}
+
+export interface RelationView {
+  otherId: string;
+  otherName: string;
+  kind: RelationKind;
+  label: string;
+  intensity: number;
+  otherAlive: boolean;
+}
+
+export interface PersonDetail {
+  id: string;
+  name: string;
+  sex: Sex;
+  sexLabel: string;
+  ageYears: number;
+  alive: boolean;
+  stateLabel: string;
+  birthText: string;
+  appearedText: string;
+  settlementName: string | null;
+  home: { x: number; z: number; label: string } | null;
+  satiety: number;
+  thirst: number;
+  health: number;
+  carryingFood: number;
+  attributes: AttributeView[];
+  emotions: EmotionView[];
+  skills: SkillView[];
+  relations: RelationView[];
+  timeline: Array<TimelineEntry & { timeLabel: string }>;
+  topTraits: string[];
+  deathCause: string | null;
+}
+
+export interface StepRequest {
+  ticks?: number;
+}
+
+export interface ResetRequest {
+  seed?: number;
+}

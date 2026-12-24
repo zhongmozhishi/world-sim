@@ -1,0 +1,157 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { SaveStore } from '../src/server/archive.js';
+import { loadSkillCatalog, WorldApplication } from '../src/server/index.js';
+
+const skills = loadSkillCatalog();
+const closers: Array<() => Promise<void>> = [];
+
+afterEach(async () => {
+  for (const close of closers.splice(0).reverse()) await close();
+});
+
+async function startApp(extra: { autoSave?: boolean; store?: SaveStore | null; staticDir?: string | null } = {}) {
+  const store = extra.store === undefined ? new SaveStore(':memory:') : extra.store;
+  const app = new WorldApplication({
+    skills,
+    seed: 20261224,
+    population: 120,
+    worldSize: 32,
+    store,
+    autoSave: extra.autoSave ?? true,
+    staticDir: extra.staticDir ?? null
+  });
+  const port = await app.listen(0, '127.0.0.1');
+  closers.push(async () => {
+    app.server.closeAllConnections();
+    await app.close();
+  });
+  return { app, url: `http://127.0.0.1:${port}` };
+}
+
+describe('HTTP API', () => {
+  it('serves health, state, world and full person profiles', async () => {
+    const { url, app } = await startApp();
+    const health = (await (await fetch(url + '/api/health')).json()) as any;
+    expect(health.ok).toBe(true);
+    expect(health.tick).toBe(0);
+    expect(health.population).toBe(120);
+    const state = (await (await fetch(url + '/api/state')).json()) as any;
+    expect(state.tick).toBe(0);
+    expect(state.stats.population).toBe(120);
+    expect(state.people).toHaveLength(120);
+    expect(state.people[0].state).toBe('wander');
+    const world = (await (await fetch(url + '/api/world')).json()) as any;
+    expect(world.size).toBe(32);
+    expect(world.heights).toHaveLength(1024);
+    expect(world.forageCap).toHaveLength(1024);
+    expect(world.forageStock).toBeUndefined();
+    const person = (await (await fetch(url + '/api/person/P000001')).json()) as any;
+    expect(person.id).toBe('P000001');
+    expect(person.attributes).toHaveLength(24);
+    expect(person.emotions).toHaveLength(12);
+    expect(person.timeline.length).toBeGreaterThanOrEqual(1);
+    const badId = await fetch(url + '/api/person/not-a-person');
+    expect(badId.status).toBe(400);
+    const nobody = await fetch(url + '/api/person/P999999');
+    expect(nobody.status).toBe(404);
+    const unknown = await fetch(url + '/api/nope');
+    expect(unknown.status).toBe(404);
+    expect(app.simulation.tick).toBe(0);
+  });
+
+  it('steps one hour, one day and one week; validates ticks; autosaves at midnight', async () => {
+    const { url, app } = await startApp();
+    const one = (await (await fetch(url + '/api/step', { method: 'POST', body: '{}' })).json()) as any;
+    expect(one.ok).toBe(true);
+    expect(one.advanced).toBe(1);
+    expect(one.state.tick).toBe(1);
+    expect(typeof one.elapsedMs).toBe('number');
+    expect(one.saved).toBeNull();
+    const oneDay = (await (
+      await fetch(url + '/api/step', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ticks: 23 })
+      })
+    ).json()) as any;
+    expect(oneDay.state.tick).toBe(24);
+    expect(oneDay.saved.tick).toBe(24);
+    expect(app.store?.latestMeta()?.tick).toBe(24);
+    const oneWeek = (await (
+      await fetch(url + '/api/step', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ticks: 168 })
+      })
+    ).json()) as any;
+    expect(oneWeek.state.tick).toBe(192);
+    expect(oneWeek.state.stats.population).toBeGreaterThan(0);
+    for (const bad of [0, -3, 1.5, 169, '24']) {
+      const res = await fetch(url + '/api/step', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ticks: bad })
+      });
+      expect(res.status).toBe(400);
+    }
+    const invalidJson = await fetch(url + '/api/step', { method: 'POST', body: '{oops' });
+    expect(invalidJson.status).toBe(400);
+    expect(app.simulation.tick).toBe(192);
+  });
+
+  it('saves manually, resets with a seed, and rejects unsupported methods', async () => {
+    const { url, app } = await startApp();
+    await fetch(url + '/api/step', { method: 'POST', body: '{"ticks":3}' });
+    const saved = (await (await fetch(url + '/api/save', { method: 'POST' })).json()) as any;
+    expect(saved.ok).toBe(true);
+    expect(saved.saved.tick).toBe(3);
+    expect(saved.saved.bytes).toBeGreaterThan(1000);
+    const reset = (await (
+      await fetch(url + '/api/reset', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ seed: 42 })
+      })
+    ).json()) as any;
+    expect(reset.ok).toBe(true);
+    expect(reset.state.seed).toBe(42);
+    expect(reset.state.tick).toBe(0);
+    expect(reset.state.stats.population).toBe(120);
+    expect(app.store?.latestMeta()?.tick).toBe(0);
+    const parsed = app.store?.load(skills);
+    expect(parsed?.simulation.seed).toBe(42);
+    const badReset = await fetch(url + '/api/reset', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ seed: 'abc' })
+    });
+    expect(badReset.status).toBe(400);
+    const wrongMethod = await fetch(url + '/api/state', { method: 'POST', body: '{}' });
+    expect(wrongMethod.status).toBe(404);
+  });
+
+  it('serves built frontend files in production mode and blocks path traversal', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'world-sim-web-'));
+    fs.writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>world</title>');
+    fs.mkdirSync(path.join(dir, 'assets'));
+    fs.writeFileSync(path.join(dir, 'assets', 'app.js'), 'console.log(1)');
+    closers.push(async () => fs.rmSync(dir, { recursive: true, force: true }));
+    const { url } = await startApp({ staticDir: dir, store: null });
+    const root = await fetch(url + '/');
+    expect(root.status).toBe(200);
+    expect(root.headers.get('content-type')).toContain('text/html');
+    expect(await root.text()).toContain('<title>world</title>');
+    const js = await fetch(url + '/assets/app.js');
+    expect(js.status).toBe(200);
+    expect(js.headers.get('content-type')).toContain('text/javascript');
+    const missing = await fetch(url + '/assets/nope.js');
+    expect(missing.status).toBe(404);
+    const traversal = await fetch(url + '/..%2f..%2fpackage.json');
+    expect([400, 404]).toContain(traversal.status);
+    const noPersistence = await fetch(url + '/api/save', { method: 'POST', body: '{}' });
+    expect(noPersistence.status).toBe(409);
+  });
+});

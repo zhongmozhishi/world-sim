@@ -32,6 +32,7 @@
 | 第 28 轮 | 改口：不是游猎生活切片，而是文明发展进程；首版至少走到定居，取食等沿用 CheckResolver 掷骰 | [round-28](round-28-civilization-not-forager-slice.md) |
 | 第 29 轮 | 玩家要看的是每个人的禀赋、经历、技能、关系；长相靠边，只留最低限度辨认外观 | [round-29](round-29-character-record-over-appearance.md) |
 | 第 30 轮 | 世界最小几何单位为方块/体素，区块负责生成/存储/渲染而非社会组织；准备全栈开发，待定技术栈 | [round-30](round-30-voxel-blocks-and-fullstack-start.md) |
+| 第 31 轮 | 方案 A 全栈开工；第一片可运行世界落地：种子方块河谷、5,000 人觅食定居、人物档案、SQLite 存档与浏览器观察台 | [round-31](round-31-first-playable-world.md) |
 
 ## 每轮格式
 
@@ -40,4 +41,4 @@
 - 助手回复要点
 - 本轮确定事项 / 待办
 
-第 30 轮之后的新讨论，按 round-31……继续编号。
+第 31 轮之后的新讨论，按 round-32……继续编号。

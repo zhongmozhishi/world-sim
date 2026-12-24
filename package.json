@@ -1,6 +1,6 @@
 {
   "name": "world-sim",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -13,6 +13,7 @@
     "build": "tsc -p tsconfig.json && vite build --config web/vite.config.ts",
     "start": "node dist/src/server/index.js",
     "test": "vitest run",
+    "verify:civic": "tsx scripts/verify-civic-seed.ts",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit"
   },

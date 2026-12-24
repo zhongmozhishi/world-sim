@@ -98,7 +98,7 @@ export class WorldApplication {
     const fresh = new WorldSimulation({
       seed: options.seed ?? 20261224,
       population: options.population ?? 5000,
-      worldSize: options.worldSize ?? 256,
+      worldSize: options.worldSize ?? 512,
       skillDefs: options.skills
     });
     let initial = fresh;
@@ -156,7 +156,7 @@ export class WorldApplication {
     this.simulation = new WorldSimulation({
       seed: normalized,
       population: this.options.population ?? 5000,
-      worldSize: this.options.worldSize ?? 256,
+      worldSize: this.options.worldSize ?? 512,
       skillDefs: this.options.skills
     });
     this.restoredFromSave = false;
@@ -207,6 +207,18 @@ export class WorldApplication {
       const person = this.simulation.getPersonDetail(id);
       if (!person) throw new HttpError(404, 'person not found');
       sendJson(res, 200, person);
+      return;
+    }
+    if (pathname === '/api/civic' && method === 'GET') {
+      sendJson(res, 200, this.simulation.getOverview().civic);
+      return;
+    }
+    if (pathname.startsWith('/api/civic/') && method === 'GET') {
+      const id = pathname.slice('/api/civic/'.length);
+      if (!/^ST\d{4}$/.test(id)) throw new HttpError(400, 'bad settlement id');
+      const detail = this.simulation.getCivicSettlementDetail(id);
+      if (!detail) throw new HttpError(404, 'settlement not found');
+      sendJson(res, 200, detail);
       return;
     }
     if (pathname === '/api/step' && method === 'POST') {

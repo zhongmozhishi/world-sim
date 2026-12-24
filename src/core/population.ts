@@ -155,6 +155,8 @@ export function createPopulation(options: PopulationOptions): Person[] {
       settledTick: null,
       homeCell: null,
       settlementId: null,
+      householdId: null,
+      bondId: null,
       targetCell: null,
       lastSettleAttemptTick: -9999,
       history: [{ tick: 0, kind: 'observed', text: '第一次出现在河谷的观测记录里。' }]

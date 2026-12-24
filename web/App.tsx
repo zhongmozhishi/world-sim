@@ -8,6 +8,7 @@ import type {
 } from '../src/core/contracts.js';
 import { formatTick } from '../src/core/calendar.js';
 import { api, type Health } from './api.js';
+import { CivicDossier } from './CivicDossier.js';
 import { WorldView } from './WorldView.js';
 
 const SETTLEMENT_COLORS = [
@@ -26,6 +27,7 @@ const SETTLEMENT_COLORS = [
 type BusyKind = 'step' | 'save' | 'reset' | null;
 type ToastTone = 'ok' | 'error';
 type DossierTab = 'traits' | 'skills' | 'timeline';
+type RailView = 'person' | 'civic';
 
 interface ToastState {
   text: string;
@@ -458,6 +460,8 @@ export default function App() {
   const [detail, setDetail] = useState<PersonDetail | null>(null);
   const [health, setHealth] = useState<Health | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [railView, setRailView] = useState<RailView>('person');
+  const [civicFocusId, setCivicFocusId] = useState<string | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [booting, setBooting] = useState(true);
   const [bootError, setBootError] = useState<string | null>(null);
@@ -508,6 +512,7 @@ export default function App() {
       if (id === selectedIdRef.current) return;
       selectedIdRef.current = id;
       setSelectedId(id);
+      setRailView('person');
       setDetail(null);
       void fetchDetailFor(id, true);
     },
@@ -661,6 +666,8 @@ export default function App() {
       const first = pickInitialPerson(result.state.people);
       selectedIdRef.current = first?.id ?? null;
       setSelectedId(first?.id ?? null);
+      setRailView('person');
+      setCivicFocusId(null);
       if (first) {
         setDetailLoading(true);
         await fetchDetailFor(first.id, true);
@@ -721,6 +728,12 @@ export default function App() {
   const events = state.events.slice(0, 6);
   const settledPercent = stats.population > 0 ? (stats.settled / stats.population) * 100 : 0;
   const activeDetail = detail && detail.id === selectedId ? detail : null;
+  const civic = state.civic;
+
+  const openSettlementCivic = (id: string) => {
+    setCivicFocusId(id);
+    setRailView('civic');
+  };
 
   return (
     <div className="app-shell">
@@ -864,26 +877,36 @@ export default function App() {
               ) : (
                 <div className="settlement-list">
                   {settlements.map((settlement) => (
-                    <button
-                      type="button"
-                      className="settlement-row"
-                      key={settlement.id}
-                      onClick={() => selectPerson(settlement.founderId)}
-                      title={`查看创建者 ${settlement.founderId} 的档案`}
-                    >
-                      <span
-                        className="settlement-dot"
-                        style={{ background: settlementColor(settlement.id), boxShadow: `0 0 9px ${settlementColor(settlement.id)}66` }}
-                        aria-hidden="true"
-                      />
-                      <span className="settlement-main">
-                        <span className="settlement-name">{settlement.name}</span>
-                        <span className="settlement-meta">
-                          {settlement.stage} · 成形于 {formatTick(settlement.foundedTick)}
+                    <div className="settlement-item" key={settlement.id}>
+                      <button
+                        type="button"
+                        className="settlement-row"
+                        onClick={() => selectPerson(settlement.founderId)}
+                        title={`查看创建者 ${settlement.founderId} 的档案`}
+                      >
+                        <span
+                          className="settlement-dot"
+                          style={{ background: settlementColor(settlement.id), boxShadow: `0 0 9px ${settlementColor(settlement.id)}66` }}
+                          aria-hidden="true"
+                        />
+                        <span className="settlement-main">
+                          <span className="settlement-name">{settlement.name}</span>
+                          <span className="settlement-meta">
+                            {settlement.stage} · 成形于 {formatTick(settlement.foundedTick)}
+                          </span>
                         </span>
-                      </span>
-                      <span className="settlement-pop">{settlement.population}</span>
-                    </button>
+                        <span className="settlement-pop">{settlement.population}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="settlement-civic-button"
+                        onClick={() => openSettlementCivic(settlement.id)}
+                        aria-label={`打开 ${settlement.name} 的文明志`}
+                        title={`${settlement.name} 的文明志`}
+                      >
+                        志
+                      </button>
+                    </div>
                   ))}
                 </div>
               )}
@@ -948,8 +971,52 @@ export default function App() {
           )}
         </section>
 
-        <aside className="right-rail panel" aria-label="人物档案">
-          <PersonDossier detail={activeDetail} loading={detailLoading} onSelect={selectPerson} onRandom={handleRandom} />
+        <aside className="right-rail panel" aria-label="观测档案">
+          <div className="rail-body">
+            <div className="rail-tabs" role="tablist" aria-label="右栏档案切换">
+              <button
+                type="button"
+                role="tab"
+                id="rail-tab-person"
+                className={`rail-tab ${railView === 'person' ? 'is-active' : ''}`}
+                aria-selected={railView === 'person'}
+                aria-controls="rail-panel"
+                onClick={() => setRailView('person')}
+              >
+                人物档案
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="rail-tab-civic"
+                className={`rail-tab ${railView === 'civic' ? 'is-active' : ''}`}
+                aria-selected={railView === 'civic'}
+                aria-controls="rail-panel"
+                onClick={() => setRailView('civic')}
+              >
+                文明志
+                <span className={`rail-tab-stage is-${civic.stage.stage}`}>{civic.stage.stage}</span>
+              </button>
+            </div>
+            <div
+              className="rail-tab-content"
+              id="rail-panel"
+              role="tabpanel"
+              aria-labelledby={railView === 'person' ? 'rail-tab-person' : 'rail-tab-civic'}
+            >
+              {railView === 'person' ? (
+                <PersonDossier detail={activeDetail} loading={detailLoading} onSelect={selectPerson} onRandom={handleRandom} />
+              ) : (
+                <CivicDossier
+                  civic={civic}
+                  focusSettlementId={civicFocusId}
+                  revision={state.revision}
+                  onSelectSettlement={setCivicFocusId}
+                  onClearFocus={() => setCivicFocusId(null)}
+                />
+              )}
+            </div>
+          </div>
         </aside>
       </main>
 

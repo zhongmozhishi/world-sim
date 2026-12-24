@@ -1,4 +1,4 @@
-import type { Overview, PersonDetail, WorldData } from '../src/core/contracts.js';
+import type { CivicOverview, CivicSettlementDetail, Overview, PersonDetail, WorldData } from '../src/core/contracts.js';
 
 export interface SaveMeta {
   tick: number;
@@ -64,6 +64,8 @@ export const api = {
   state: () => request<Overview>('/api/state'),
   world: () => request<WorldData>('/api/world'),
   person: (id: string) => request<PersonDetail>(`/api/person/${encodeURIComponent(id)}`),
+  civic: () => request<CivicOverview>('/api/civic'),
+  civicDetail: (id: string) => request<CivicSettlementDetail>(`/api/civic/${encodeURIComponent(id)}`),
   step: (ticks: number) =>
     request<StepResponse>('/api/step', { method: 'POST', body: JSON.stringify({ ticks }) }),
   reset: (seed?: number) =>

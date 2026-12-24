@@ -63,4 +63,25 @@ describe('SaveStore (sqlite, one snapshot)', () => {
     expect(loaded?.simulation.getStateHash()).toBe(sim.getStateHash());
     store.close();
   });
+
+  it('loads a v1 snapshot, fills new fields and resumes into the civic layer', () => {
+    const sim = new WorldSimulation({ seed: 777, population: 600, worldSize: 64, skillDefs: skills });
+    sim.advance(48);
+    const old = JSON.parse(JSON.stringify(sim.toSnapshot()));
+    old.version = 1;
+    delete old.civic;
+    for (const person of old.people) {
+      delete person.householdId;
+      delete person.bondId;
+    }
+    const loaded = WorldSimulation.fromSnapshot(old, skills);
+    expect(loaded.tick).toBe(48);
+    expect(loaded.civ.households).toHaveLength(0);
+    expect(loaded.people.every((person) => person.householdId === null && person.bondId === null)).toBe(true);
+    loaded.advance(24);
+    expect(loaded.tick).toBe(72);
+    expect(loaded.civ.households.length).toBeGreaterThan(0);
+    expect(loaded.toSnapshot().version).toBe(2);
+    expect(loaded.toSnapshot().civic?.version).toBe(1);
+  });
 });

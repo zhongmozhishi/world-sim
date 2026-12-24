@@ -12,13 +12,22 @@ afterEach(async () => {
   for (const close of closers.splice(0).reverse()) await close();
 });
 
-async function startApp(extra: { autoSave?: boolean; store?: SaveStore | null; staticDir?: string | null } = {}) {
+async function startApp(
+  extra: {
+    autoSave?: boolean;
+    store?: SaveStore | null;
+    staticDir?: string | null;
+    seed?: number;
+    population?: number;
+    worldSize?: number;
+  } = {}
+) {
   const store = extra.store === undefined ? new SaveStore(':memory:') : extra.store;
   const app = new WorldApplication({
     skills,
-    seed: 20261224,
-    population: 120,
-    worldSize: 32,
+    seed: extra.seed ?? 20261224,
+    population: extra.population ?? 120,
+    worldSize: extra.worldSize ?? 32,
     store,
     autoSave: extra.autoSave ?? true,
     staticDir: extra.staticDir ?? null
@@ -153,5 +162,46 @@ describe('HTTP API', () => {
     expect([400, 404]).toContain(traversal.status);
     const noPersistence = await fetch(url + '/api/save', { method: 'POST', body: '{}' });
     expect(noPersistence.status).toBe(409);
+  });
+
+  it('serves read-only civilization overviews and settlement ledgers with validation', async () => {
+    const { url, app } = await startApp({ store: null, population: 600, worldSize: 64 });
+    const stepped = (await (
+      await fetch(url + '/api/step', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ticks: 72 })
+      })
+    ).json()) as any;
+    expect(stepped.state.civic.summary.households).toBeGreaterThan(0);
+    expect(stepped.state.civic.summary.fields).toBeGreaterThan(0);
+    expect(stepped.state.civic.stage.stage).toBe('S0');
+    const civicResponse = await fetch(url + '/api/civic');
+    expect(civicResponse.status).toBe(200);
+    const civic = (await civicResponse.json()) as any;
+    expect(civic.settlements.length).toBeGreaterThan(0);
+    expect(civic.stage.label).toBe('游居采集');
+    expect(civic.stage.evidence).toHaveLength(8);
+    expect(civic.stage.evidence.find((row: any) => row.key === 'field').met).toBe(true);
+    expect(civic.stage.evidence.find((row: any) => row.key === 'harvest').met).toBe(false);
+    const sid = civic.settlements[0].id as string;
+    const detailResponse = await fetch(url + '/api/civic/' + sid);
+    expect(detailResponse.status).toBe(200);
+    const detail = (await detailResponse.json()) as any;
+    expect(detail.id).toBe(sid);
+    expect(detail.households.length).toBeGreaterThan(0);
+    expect(detail.households[0].members).toBeGreaterThan(0);
+    expect(detail.debts).toEqual([]);
+    expect(detail.bonds).toEqual([]);
+    expect(detail.recentLedger).toEqual([]);
+    expect(detail.stage.evidence).toHaveLength(8);
+    const bad = await fetch(url + '/api/civic/not-a-settlement');
+    expect(bad.status).toBe(400);
+    const nobody = await fetch(url + '/api/civic/ST9999');
+    expect(nobody.status).toBe(404);
+    const unsupported = await fetch(url + '/api/civic', { method: 'POST', body: '{}' });
+    expect(unsupported.status).toBe(404);
+    expect(app.simulation.tick).toBe(72);
+    expect(app.simulation.getOverview().civic.summary.households).toBe(civic.summary.households);
   });
 });

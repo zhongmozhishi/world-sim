@@ -93,6 +93,10 @@ export interface Person {
   settledTick: number | null;
   homeCell: number | null;
   settlementId: string | null;
+  /** 家户（户册）是文明志观察得到的最小粮仓单位；不是预设的氏族或部落。 */
+  householdId: string | null;
+  /** 仅因有据债劳而短暂失去自由；null 表示自由或尚未成年。 */
+  bondId: string | null;
   targetCell: number | null;
   lastSettleAttemptTick: number;
   history: TimelineEntry[];
@@ -163,6 +167,133 @@ export interface WorldStats {
   forage: number;
 }
 
+export type CivicStageId = 'S0' | 'S1' | 'S2' | 'S3' | 'S4';
+
+export interface CivicEvidence {
+  key: string;
+  label: string;
+  met: boolean;
+  detail: string;
+}
+
+export interface CivicStageReport {
+  stage: CivicStageId;
+  label: string;
+  summary: string;
+  evidence: CivicEvidence[];
+}
+
+/** 只读聚合。所有数字都由 civ.ts 的状态或账本推导，没有任何可点击的“升级”。 */
+export interface CivicSummary {
+  households: number;
+  landholdingHouseholds: number;
+  fields: number;
+  sownFields: number;
+  ripeFields: number;
+  harvests: number;
+  harvestedGrain: number;
+  droughtFailures: number;
+  surplusHouseholds: number;
+  maxGranary: number;
+  totalGranary: number;
+  openDebts: number;
+  repaidDebts: number;
+  defaultedDebts: number;
+  activeBonds: number;
+  bondedPeople: number;
+  freedBonds: number;
+  authorities: number;
+  publicGranary: number;
+  ledgerLines: number;
+}
+
+export interface CivicLedgerView {
+  id: string;
+  tick: number;
+  timeLabel: string;
+  from: string;
+  to: string;
+  fromLabel: string;
+  toLabel: string;
+  amount: number;
+  reason: string;
+  reasonLabel: string;
+  note: string | null;
+}
+
+export interface CivicAuthorityView {
+  mediatorId: string;
+  mediatorName: string;
+  sinceTick: number;
+  sinceLabel: string;
+}
+
+export interface CivicSettlementReport {
+  id: string;
+  name: string;
+  population: number;
+  stage: CivicStageReport;
+  summary: CivicSummary;
+  authority: CivicAuthorityView | null;
+  publicGranary: number;
+}
+
+export interface CivicOverview {
+  stage: CivicStageReport;
+  summary: CivicSummary;
+  settlements: CivicSettlementReport[];
+  recentLedger: CivicLedgerView[];
+}
+
+export interface CivicHouseholdView {
+  id: string;
+  settlementId: string;
+  headId: string;
+  headName: string;
+  members: number;
+  granary: number;
+  fields: number;
+  foundedTick: number;
+  foundedLabel: string;
+}
+
+export interface CivicDebtView {
+  id: string;
+  creditorHouseholdId: string;
+  creditorName: string;
+  debtorHouseholdId: string;
+  debtorName: string;
+  amount: number;
+  issuedTick: number;
+  dueTick: number;
+  dueLabel: string;
+  status: 'open' | 'repaid' | 'defaulted';
+  statusLabel: string;
+}
+
+export interface CivicBondView {
+  id: string;
+  personId: string;
+  personName: string;
+  debtId: string;
+  creditorHouseholdId: string;
+  creditorName: string;
+  remainingHours: number;
+  rewardedHours: number;
+  startedTick: number;
+  startedLabel: string;
+  endedTick: number | null;
+  reason: string;
+  active: boolean;
+}
+
+export interface CivicSettlementDetail extends CivicSettlementReport {
+  households: CivicHouseholdView[];
+  debts: CivicDebtView[];
+  bonds: CivicBondView[];
+  recentLedger: CivicLedgerView[];
+}
+
 export interface Overview {
   version: string;
   seed: number;
@@ -174,6 +305,7 @@ export interface Overview {
   people: PersonLite[];
   settlements: Settlement[];
   events: GlobalEvent[];
+  civic: CivicOverview;
 }
 
 export interface AttributeView extends AttributeDef {
@@ -222,6 +354,8 @@ export interface PersonDetail {
   thirst: number;
   health: number;
   carryingFood: number;
+  householdId: string | null;
+  bondId: string | null;
   attributes: AttributeView[];
   emotions: EmotionView[];
   skills: SkillView[];

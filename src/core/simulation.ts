@@ -3,6 +3,7 @@ import {
   ATTR_DEFS,
   EMOTION_LABELS,
   type AttributeView,
+  type CivicSettlementDetail,
   type EmotionView,
   type GlobalEvent,
   type Overview,
@@ -19,8 +20,18 @@ import { resolveCheck } from './checks.js';
 import { ageYearsAt, calendarAt, formatTick, TICKS_PER_YEAR } from './calendar.js';
 import { type WorldMap, generateWorld, normalizeSeed } from './worldgen.js';
 import { createPopulation } from './population.js';
+import {
+  buildCivicOverview,
+  buildCivicSettlementDetail,
+  civilizationDay,
+  civilizationHour,
+  consumeHouseholdGrain,
+  createCivState,
+  normalizeCivicState,
+  type CivicState
+} from './civ.js';
 
-export const SIM_VERSION = '0.1.0';
+export const SIM_VERSION = '0.2.0';
 const ACTION_EVERY = 4;
 const SETTLE_MIN_TICK = 48;
 const SETTLE_FOOD_NEED = 6;
@@ -49,6 +60,7 @@ export interface SimSnapshot {
   people: Person[];
   events: GlobalEvent[];
   settlements: Settlement[];
+  civic?: CivicState;
 }
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -65,6 +77,7 @@ export class WorldSimulation {
   public settlements: Settlement[] = [];
   public skillDefs: SkillDef[];
   public rng: RandomSource;
+  public civ: CivicState;
   private byId: Map<string, Person>;
   private eventSeq = 0;
   private settlementSeq = 0;
@@ -75,19 +88,20 @@ export class WorldSimulation {
     this.seed = normalizeSeed(options.seed);
     this.skillDefs = options.skillDefs;
     this.rng = new RandomSource(this.seed);
-    this.world = generateWorld(this.seed, options.worldSize ?? 256, options.chunkSize ?? 8);
+    this.world = generateWorld(this.seed, options.worldSize ?? 512, options.chunkSize ?? 8);
     this.people = createPopulation({
       seed: this.seed,
       count: options.population ?? 5000,
       world: this.world,
       skillDefs: this.skillDefs
     });
+    this.civ = createCivState();
     this.byId = new Map(this.people.map((p) => [p.id, p]));
     this.revision = 0;
   }
 
   static fromSnapshot(snap: SimSnapshot, skillDefs: SkillDef[]): WorldSimulation {
-    if (!snap || snap.format !== 'world-sim-snapshot' || snap.version !== 1) {
+    if (!snap || snap.format !== 'world-sim-snapshot' || (snap.version !== 1 && snap.version !== 2)) {
       throw new Error('unreadable simulation snapshot');
     }
     if (!Array.isArray(snap.people) || !snap.world || !Array.isArray(snap.events) || !Array.isArray(snap.settlements)) {
@@ -102,6 +116,11 @@ export class WorldSimulation {
     sim.events = snap.events;
     sim.settlements = snap.settlements;
     sim.skillDefs = skillDefs;
+    sim.civ = normalizeCivicState(snap.civic);
+    for (const p of sim.people) {
+      if (p.householdId === undefined) p.householdId = null;
+      if (p.bondId === undefined) p.bondId = null;
+    }
     sim.rng = new RandomSource(snap.seed);
     sim.byId = new Map(snap.people.map((p) => [p.id, p]));
     sim.eventSeq = snap.eventSeq;
@@ -114,7 +133,7 @@ export class WorldSimulation {
   toSnapshot(): SimSnapshot {
     return {
       format: 'world-sim-snapshot',
-      version: 1,
+      version: 2,
       seed: this.seed,
       tick: this.tick,
       revision: this.revision,
@@ -124,7 +143,8 @@ export class WorldSimulation {
       world: this.world,
       people: this.people,
       events: this.events,
-      settlements: this.settlements
+      settlements: this.settlements,
+      civic: this.civ
     };
   }
 
@@ -174,7 +194,7 @@ export class WorldSimulation {
     if (p.thirst < 82 && waterDist <= 5) {
       p.thirst = Math.min(100, p.thirst + 60);
     }
-    this.tryFeed(p, age);
+    this.tryFeed(p, age, T);
 
     if (p.satiety <= 8) p.health -= 0.42;
     if (p.thirst <= 8) p.health -= 0.5;
@@ -189,8 +209,15 @@ export class WorldSimulation {
   }
 
   /** A child too young to forage is fed from the mother's carried food; otherwise the person eats own food. */
-  private tryFeed(p: Person, age: number): void {
+  private tryFeed(p: Person, age: number, T: number): void {
     if (p.satiety >= 58) return;
+    if (p.householdId !== null) {
+      const household = this.civ.households.find((h) => h.id === p.householdId && h.memberIds.includes(p.id));
+      if (household && consumeHouseholdGrain(this.civ, household, T)) {
+        p.satiety = Math.min(100, p.satiety + 48);
+        return;
+      }
+    }
     if (p.carryingFood >= 1) {
       p.carryingFood -= 1;
       p.satiety = Math.min(100, p.satiety + 48);
@@ -333,6 +360,7 @@ export class WorldSimulation {
   private act(p: Person, age: number, T: number): void {
     if (age >= 6) this.tryForage(p, T);
     if (p.settledTick === null) this.trySettle(p, age, T);
+    civilizationHour(this, p, T);
   }
 
   private tryForage(p: Person, T: number): void {
@@ -424,6 +452,7 @@ export class WorldSimulation {
       }
     }
     this.refreshSettlements(now);
+    civilizationDay(this, now);
   }
 
   /** Settlement is a late, observational grouping of people who already have a fixed home. */
@@ -552,7 +581,7 @@ export class WorldSimulation {
     this.settlements = nextAll;
   }
 
-  private emit(tick: number, kind: string, title: string, text: string, actorIds: string[], settlementId?: string): void {
+  emit(tick: number, kind: string, title: string, text: string, actorIds: string[], settlementId?: string): void {
     this.eventSeq++;
     this.events.push({
       id: `E${String(this.eventSeq).padStart(6, '0')}`,
@@ -570,6 +599,14 @@ export class WorldSimulation {
     const s = this.toSnapshot();
     delete (s as Partial<SimSnapshot>).revision;
     return createHash('sha256').update(JSON.stringify(s)).digest('hex');
+  }
+
+  getPersonById(id: string): Person | undefined {
+    return this.byId.get(id);
+  }
+
+  getCivicSettlementDetail(settlementId: string): CivicSettlementDetail | null {
+    return buildCivicSettlementDetail(this, settlementId);
   }
 
   getOverview(): Overview {
@@ -627,7 +664,8 @@ export class WorldSimulation {
       },
       people,
       settlements: activeSettlements,
-      events: this.events.slice(-26).reverse()
+      events: this.events.slice(-26).reverse(),
+      civic: buildCivicOverview(this)
     };
     this.overviewCache = { revision: this.revision, value: overview };
     return overview;
@@ -687,6 +725,8 @@ export class WorldSimulation {
       thirst: Math.round(p.thirst * 10) / 10,
       health: Math.round(p.health * 10) / 10,
       carryingFood: p.carryingFood,
+      householdId: p.householdId,
+      bondId: p.bondId,
       attributes,
       emotions,
       skills,

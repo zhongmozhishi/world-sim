@@ -1,0 +1,2067 @@
+{
+  "generated": "2026-12-23T15:42:48+08:00",
+  "passed": true,
+  "errors": [],
+  "counts": {
+    "tech": 567,
+    "books": 139,
+    "edges": 962,
+    "prerequisite_edges": 868,
+    "knowledge_link_edges": 94,
+    "skills": 88,
+    "techs_with_skill": 567
+  },
+  "bad_rows": [],
+  "duplicates": [],
+  "duplicate_merges": [
+    {
+      "kind": "tech",
+      "name": "用火",
+      "kept_file": "01_food_life.tsv",
+      "kept_line": 2,
+      "kept_year": -400000,
+      "merged": [
+        {
+          "file": "02_metals_energy.tsv",
+          "line": 1,
+          "year": -400000,
+          "summary": "人类控制燃烧，用于取暖、照明、烹饪与冶炼",
+          "requires_raw": []
+        }
+      ],
+      "result_requires_raw": []
+    },
+    {
+      "kind": "tech",
+      "name": "木炭",
+      "kept_file": "02_metals_energy.tsv",
+      "kept_line": 6,
+      "kept_year": -4800,
+      "merged": [
+        {
+          "file": "01_food_life.tsv",
+          "line": 45,
+          "year": -3000,
+          "summary": "在低氧土窑中焖烧木材制成木炭，供冶金炉火、取暖和烹饪。",
+          "requires_raw": [
+            "用火"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "火",
+        "用火"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "铁犁",
+      "kept_file": "01_food_life.tsv",
+      "kept_line": 53,
+      "kept_year": -300,
+      "merged": [
+        {
+          "file": "03_machines_build.tsv",
+          "line": 19,
+          "year": -300,
+          "summary": "装有铸铁犁铧的犁具，可翻耕更坚硬的土壤。",
+          "requires_raw": [
+            "冶铁"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "犁",
+        "铁器冶炼",
+        "冶铁"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "飞梭",
+      "kept_file": "01_food_life.tsv",
+      "kept_line": 71,
+      "kept_year": 1733,
+      "merged": [
+        {
+          "file": "03_machines_build.tsv",
+          "line": 49,
+          "year": 1733,
+          "summary": "凯伊发明带梭轮的飞梭，使织布速度倍增。",
+          "requires_raw": [
+            "织机"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "踏板织机",
+        "轮子",
+        "织机"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "珍妮纺纱机",
+      "kept_file": "03_machines_build.tsv",
+      "kept_line": 51,
+      "kept_year": 1764,
+      "merged": [
+        {
+          "file": "01_food_life.tsv",
+          "line": 72,
+          "year": 1765,
+          "summary": "多锭并排的手摇纺纱机，一名工人可同时纺出多股纱线。",
+          "requires_raw": [
+            "手摇纺车"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "纺车",
+        "手摇纺车"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "水力纺纱机",
+      "kept_file": "01_food_life.tsv",
+      "kept_line": 73,
+      "kept_year": 1769,
+      "merged": [
+        {
+          "file": "03_machines_build.tsv",
+          "line": 52,
+          "year": 1769,
+          "summary": "阿克莱特的水力辊式纺纱机，用滚筒牵伸纺出结实棉纱。",
+          "requires_raw": [
+            "水轮",
+            "纺车"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "手摇纺车",
+        "水轮",
+        "纺车"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "走锭纺纱机",
+      "kept_file": "01_food_life.tsv",
+      "kept_line": 74,
+      "kept_year": 1779,
+      "merged": [
+        {
+          "file": "03_machines_build.tsv",
+          "line": 55,
+          "year": 1779,
+          "summary": "克朗普顿兼取珍妮机与水力机之长，纺出细而韧的棉纱。",
+          "requires_raw": [
+            "珍妮纺纱机",
+            "水力纺纱机"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "珍妮纺纱机",
+        "水力纺纱机"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "动力织机",
+      "kept_file": "01_food_life.tsv",
+      "kept_line": 76,
+      "kept_year": 1785,
+      "merged": [
+        {
+          "file": "03_machines_build.tsv",
+          "line": 56,
+          "year": 1785,
+          "summary": "卡特赖特以水力驱动提综打纬的织机，后改用蒸汽机。",
+          "requires_raw": [
+            "织机",
+            "飞梭",
+            "水轮"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "飞梭",
+        "蒸汽机",
+        "织机",
+        "水轮"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "脱粒机",
+      "kept_file": "01_food_life.tsv",
+      "kept_line": 78,
+      "kept_year": 1786,
+      "merged": [
+        {
+          "file": "03_machines_build.tsv",
+          "line": 57,
+          "year": 1786,
+          "summary": "以旋转滚筒将谷粒从穗上打落的农业机械。",
+          "requires_raw": [
+            "齿轮"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "铁器冶炼",
+        "轮子",
+        "齿轮"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "轧棉机",
+      "kept_file": "01_food_life.tsv",
+      "kept_line": 79,
+      "kept_year": 1793,
+      "merged": [
+        {
+          "file": "03_machines_build.tsv",
+          "line": 58,
+          "year": 1793,
+          "summary": "惠特尼发明分离棉籽与皮棉的机器，使轧棉效率大增。",
+          "requires_raw": [
+            "齿轮",
+            "冶铁"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "棉花驯化",
+        "铁器冶炼",
+        "轮子",
+        "齿轮",
+        "冶铁"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "环锭纺纱机",
+      "kept_file": "01_food_life.tsv",
+      "kept_line": 82,
+      "kept_year": 1830,
+      "merged": [
+        {
+          "file": "03_machines_build.tsv",
+          "line": 70,
+          "year": 1830,
+          "summary": "以钢领和钢丝圈连续加捻卷绕的环锭纺纱，效率更高。",
+          "requires_raw": [
+            "走锭纺纱机"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "走锭细纱机",
+        "铁器冶炼",
+        "走锭纺纱机"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "联合收割机",
+      "kept_file": "03_machines_build.tsv",
+      "kept_line": 71,
+      "kept_year": 1836,
+      "merged": [
+        {
+          "file": "01_food_life.tsv",
+          "line": 91,
+          "year": 1880,
+          "summary": "把收割、脱粒和清选连成一道工序，后来自走化并大幅提高效率。",
+          "requires_raw": [
+            "机械收割机",
+            "脱粒机"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "脱粒机",
+        "机械收割机"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "缝纫机",
+      "kept_file": "01_food_life.tsv",
+      "kept_line": 85,
+      "kept_year": 1846,
+      "merged": [
+        {
+          "file": "03_machines_build.tsv",
+          "line": 77,
+          "year": 1846,
+          "summary": "豪发明锁式线迹缝纫机，后由胜家推广使服装量产。",
+          "requires_raw": [
+            "车床",
+            "冶铁"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "骨针",
+        "铁器冶炼",
+        "车床",
+        "冶铁"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "电弧焊",
+      "kept_file": "02_metals_energy.tsv",
+      "kept_line": 79,
+      "kept_year": 1881,
+      "merged": [
+        {
+          "file": "03_machines_build.tsv",
+          "line": 90,
+          "year": 1888,
+          "summary": "以电弧熔化焊条与母材、连接金属构件的焊接工艺。",
+          "requires_raw": [
+            "电力",
+            "冶铁"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "发电机",
+        "木炭",
+        "电力",
+        "冶铁"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "拖拉机",
+      "kept_file": "01_food_life.tsv",
+      "kept_line": 94,
+      "kept_year": 1900,
+      "merged": [
+        {
+          "file": "03_machines_build.tsv",
+          "line": 94,
+          "year": 1901,
+          "summary": "以内燃机驱动的农用动力机械，可牵引犁具与农具。",
+          "requires_raw": [
+            "内燃机",
+            "轮子"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "内燃机",
+        "轮子"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "陶器",
+      "kept_file": "01_food_life.tsv",
+      "kept_line": 5,
+      "kept_year": -18000,
+      "merged": [
+        {
+          "file": "04_chem_med.tsv",
+          "line": 1,
+          "year": -9000,
+          "summary": "用黏土塑形后烧硬，用于炊煮、盛储和建筑。",
+          "requires_raw": []
+        }
+      ],
+      "result_requires_raw": [
+        "用火"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "石灰砂浆",
+      "kept_file": "04_chem_med.tsv",
+      "kept_line": 11,
+      "kept_year": -3000,
+      "merged": [
+        {
+          "file": "03_machines_build.tsv",
+          "line": 7,
+          "year": -3000,
+          "summary": "石灰加水拌砂制成的砌筑与抹灰胶凝材料。",
+          "requires_raw": []
+        }
+      ],
+      "result_requires_raw": [
+        "石灰"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "烧结砖",
+      "kept_file": "03_machines_build.tsv",
+      "kept_line": 6,
+      "kept_year": -3500,
+      "merged": [
+        {
+          "file": "04_chem_med.tsv",
+          "line": 12,
+          "year": -3000,
+          "summary": "陶土制坯后入窑烧成的坚硬砖，用于耐久砌体。",
+          "requires_raw": [
+            "砖",
+            "陶窑"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "泥砖",
+        "砖",
+        "陶窑"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "城市下水道",
+      "kept_file": "04_chem_med.tsv",
+      "kept_line": 14,
+      "kept_year": -2500,
+      "merged": [
+        {
+          "file": "03_machines_build.tsv",
+          "line": 9,
+          "year": -2500,
+          "summary": "印度河城邦用砖砌暗沟排放生活污水与雨水。",
+          "requires_raw": [
+            "烧结砖"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "砖",
+        "烧结砖"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "蜡烛",
+      "kept_file": "04_chem_med.tsv",
+      "kept_line": 19,
+      "kept_year": -300,
+      "merged": [
+        {
+          "file": "01_food_life.tsv",
+          "line": 62,
+          "year": 100,
+          "summary": "用动物油脂或蜂蜡裹在灯芯外，制成便携、耐燃的照明用品。",
+          "requires_raw": [
+            "用火"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "用火"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "水泥",
+      "kept_file": "04_chem_med.tsv",
+      "kept_line": 45,
+      "kept_year": 1824,
+      "merged": [
+        {
+          "file": "03_machines_build.tsv",
+          "line": 66,
+          "year": 1824,
+          "summary": "高温煅烧石灰石与黏土制成的水硬性胶凝材料。",
+          "requires_raw": [
+            "石灰砂浆"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "石灰",
+        "石灰砂浆"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "火柴",
+      "kept_file": "04_chem_med.tsv",
+      "kept_line": 46,
+      "kept_year": 1826,
+      "merged": [
+        {
+          "file": "01_food_life.tsv",
+          "line": 81,
+          "year": 1827,
+          "summary": "细木梗头上涂磷药，在粗糙面上摩擦即燃，取代火镰火绒。",
+          "requires_raw": [
+            "锯",
+            "木工刨"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "硫黄",
+        "锯",
+        "木工刨"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "慢砂过滤",
+      "kept_file": "04_chem_med.tsv",
+      "kept_line": 47,
+      "kept_year": 1829,
+      "merged": [
+        {
+          "file": "03_machines_build.tsv",
+          "line": 69,
+          "year": 1829,
+          "summary": "伦敦用慢速砂滤池净化河水，大幅减少水介传染病。",
+          "requires_raw": []
+        }
+      ],
+      "result_requires_raw": [
+        "自来水"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "钢筋混凝土",
+      "kept_file": "04_chem_med.tsv",
+      "kept_line": 62,
+      "kept_year": 1867,
+      "merged": [
+        {
+          "file": "03_machines_build.tsv",
+          "line": 84,
+          "year": 1867,
+          "summary": "在混凝土中配钢筋以承受拉力，莫尼耶取得专利。",
+          "requires_raw": [
+            "水泥",
+            "冶铁"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "水泥",
+        "铁器冶炼",
+        "冶铁"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "独木舟",
+      "kept_file": "01_food_life.tsv",
+      "kept_line": 16,
+      "kept_year": -8000,
+      "merged": [
+        {
+          "file": "05_transport_info.tsv",
+          "line": 1,
+          "year": -7500,
+          "summary": "挖空整段树干制成的独木舟，用于渡水、载物与捕鱼。",
+          "requires_raw": []
+        }
+      ],
+      "result_requires_raw": [
+        "磨制石斧"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "运河",
+      "kept_file": "05_transport_info.tsv",
+      "kept_line": 10,
+      "kept_year": -2000,
+      "merged": [
+        {
+          "file": "03_machines_build.tsv",
+          "line": 15,
+          "year": -486,
+          "summary": "吴王夫差开凿邗沟，沟通长江与淮河以运兵运粮。",
+          "requires_raw": [
+            "灌溉渠"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "灌溉渠"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "船闸",
+      "kept_file": "03_machines_build.tsv",
+      "kept_line": 33,
+      "kept_year": 984,
+      "merged": [
+        {
+          "file": "05_transport_info.tsv",
+          "line": 30,
+          "year": 984,
+          "summary": "用可启闭的闸门分段调节水位，让船克服落差。",
+          "requires_raw": [
+            "运河"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "运河"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "机械钟",
+      "kept_file": "03_machines_build.tsv",
+      "kept_line": 37,
+      "kept_year": 1300,
+      "merged": [
+        {
+          "file": "05_transport_info.tsv",
+          "line": 35,
+          "year": 1300,
+          "summary": "以重锤或发条驱动、齿轮传动的计时装置。",
+          "requires_raw": [
+            "冶铁"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "齿轮",
+        "冶铁"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "六分仪",
+      "kept_file": "03_machines_build.tsv",
+      "kept_line": 48,
+      "kept_year": 1731,
+      "merged": [
+        {
+          "file": "05_transport_info.tsv",
+          "line": 43,
+          "year": 1757,
+          "summary": "用反射镜和刻度盘测量天体高度的航海导航仪器。",
+          "requires_raw": [
+            "望远镜"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "望远镜"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "航海天文钟",
+      "kept_file": "03_machines_build.tsv",
+      "kept_line": 50,
+      "kept_year": 1761,
+      "merged": [
+        {
+          "file": "05_transport_info.tsv",
+          "line": 44,
+          "year": 1761,
+          "summary": "走时精确的便携钟表，靠时间差测定海上经度。",
+          "requires_raw": [
+            "机械钟"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "游丝摆轮",
+        "机械钟"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "邮票",
+      "kept_file": "06_institutions_arts.tsv",
+      "kept_line": 36,
+      "kept_year": 1840,
+      "merged": [
+        {
+          "file": "05_transport_info.tsv",
+          "line": 60,
+          "year": 1840,
+          "summary": "预付邮资的凭证，贴于信函上，推动书信普及。",
+          "requires_raw": [
+            "印刷机",
+            "纸"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "印刷术",
+        "纸",
+        "印刷机"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "弓箭",
+      "kept_file": "01_food_life.tsv",
+      "kept_line": 4,
+      "kept_year": -20000,
+      "merged": [
+        {
+          "file": "06_institutions_arts.tsv",
+          "line": 44,
+          "year": -10000,
+          "summary": "以弓弦蓄力发射箭矢的远程武器，先用于狩猎，后用于战争。",
+          "requires_raw": []
+        }
+      ],
+      "result_requires_raw": [
+        "打制石器"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "马镫",
+      "kept_file": "06_institutions_arts.tsv",
+      "kept_line": 49,
+      "kept_year": 300,
+      "merged": [
+        {
+          "file": "05_transport_info.tsv",
+          "line": 25,
+          "year": 300,
+          "summary": "挂在马鞍两侧的踏脚环，使骑手坐稳、便于骑射。",
+          "requires_raw": []
+        }
+      ],
+      "result_requires_raw": [
+        "铁器冶炼"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "黑火药",
+      "kept_file": "04_chem_med.tsv",
+      "kept_line": 26,
+      "kept_year": 850,
+      "merged": [
+        {
+          "file": "06_institutions_arts.tsv",
+          "line": 50,
+          "year": 850,
+          "summary": "硝石、硫磺与木炭混合而成的爆燃物，用于火器与烟火。",
+          "requires_raw": []
+        }
+      ],
+      "result_requires_raw": [
+        "硝石",
+        "硫黄"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "坦克",
+      "kept_file": "06_institutions_arts.tsv",
+      "kept_line": 62,
+      "kept_year": 1916,
+      "merged": [
+        {
+          "file": "05_transport_info.tsv",
+          "line": 83,
+          "year": 1916,
+          "summary": "把装甲、火炮与履带底盘结合的陆战车辆。",
+          "requires_raw": [
+            "履带",
+            "内燃机"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "内燃机",
+        "铁器冶炼",
+        "火炮",
+        "履带"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "雷达",
+      "kept_file": "05_transport_info.tsv",
+      "kept_line": 86,
+      "kept_year": 1935,
+      "merged": [
+        {
+          "file": "06_institutions_arts.tsv",
+          "line": 63,
+          "year": 1935,
+          "summary": "用无线电波反射探测飞机距离与方位的防空警戒系统。",
+          "requires_raw": [
+            "电力",
+            "电报"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "无线电",
+        "电子管",
+        "电力",
+        "电报"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "失蜡法",
+      "kept_file": "06_institutions_arts.tsv",
+      "kept_line": 67,
+      "kept_year": -3000,
+      "merged": [
+        {
+          "file": "02_metals_energy.tsv",
+          "line": 16,
+          "year": -3000,
+          "summary": "用蜡模裹泥制范，熔蜡后浇入金属液，精铸复杂器物",
+          "requires_raw": [
+            "红铜冶炼",
+            "坩埚"
+          ]
+        }
+      ],
+      "result_requires_raw": [
+        "青铜冶炼",
+        "红铜冶炼",
+        "坩埚"
+      ]
+    },
+    {
+      "kind": "tech",
+      "name": "留声机",
+      "kept_file": "06_institutions_arts.tsv",
+      "kept_line": 79,
+      "kept_year": 1877,
+      "merged": [
+        {
+          "file": "05_transport_info.tsv",
+          "line": 67,
+          "year": 1877,
+          "summary": "用针尖刻录并重放声音振动的机械装置。",
+          "requires_raw": []
+        }
+      ],
+      "result_requires_raw": []
+    }
+  ],
+  "unresolved_requires": [],
+  "unresolved_links": [],
+  "cycles_requires": {
+    "leftover_count": 0,
+    "cycle": null
+  },
+  "cycles_all_edges": {
+    "leftover_count": 253,
+    "cycle": null
+  },
+  "chronology_violations": [],
+  "book_link_chronology_warnings": [
+    {
+      "from": "汉谟拉比法典",
+      "from_year": -1750,
+      "to": "成文法",
+      "to_year": -1754
+    },
+    {
+      "from": "十二铜表法",
+      "from_year": -450,
+      "to": "成文法",
+      "to_year": -1754
+    },
+    {
+      "from": "希波克拉底文集",
+      "from_year": -400,
+      "to": "草药",
+      "to_year": -3000
+    },
+    {
+      "from": "墨经",
+      "from_year": -350,
+      "to": "杠杆",
+      "to_year": -3000
+    },
+    {
+      "from": "几何原本",
+      "from_year": -300,
+      "to": "几何学",
+      "to_year": -3000
+    },
+    {
+      "from": "考工记",
+      "from_year": -300,
+      "to": "青铜冶炼",
+      "to_year": -3500
+    },
+    {
+      "from": "周髀算经",
+      "from_year": -100,
+      "to": "日晷",
+      "to_year": -1500
+    },
+    {
+      "from": "论农业",
+      "from_year": -37,
+      "to": "轮作",
+      "to_year": -2500
+    },
+    {
+      "from": "建筑十书",
+      "from_year": -30,
+      "to": "罗马混凝土",
+      "to_year": -200
+    },
+    {
+      "from": "建筑十书",
+      "from_year": -30,
+      "to": "拱券",
+      "to_year": -2500
+    },
+    {
+      "from": "建筑十书",
+      "from_year": -30,
+      "to": "罗马高架输水道",
+      "to_year": -312
+    },
+    {
+      "from": "九章算术",
+      "from_year": 100,
+      "to": "算术",
+      "to_year": -3000
+    },
+    {
+      "from": "神农本草经",
+      "from_year": 100,
+      "to": "草药",
+      "to_year": -3000
+    },
+    {
+      "from": "阇罗迦集",
+      "from_year": 100,
+      "to": "草药",
+      "to_year": -3000
+    },
+    {
+      "from": "天文学大成",
+      "from_year": 150,
+      "to": "浑仪",
+      "to_year": -100
+    },
+    {
+      "from": "伤寒杂病论",
+      "from_year": 210,
+      "to": "草药",
+      "to_year": -3000
+    },
+    {
+      "from": "针灸甲乙经",
+      "from_year": 282,
+      "to": "针灸",
+      "to_year": -200
+    },
+    {
+      "from": "肘后备急方",
+      "from_year": 341,
+      "to": "草药",
+      "to_year": -3000
+    },
+    {
+      "from": "阿耶波多历书",
+      "from_year": 499,
+      "to": "算术",
+      "to_year": -3000
+    },
+    {
+      "from": "齐民要术",
+      "from_year": 533,
+      "to": "轮作",
+      "to_year": -2500
+    },
+    {
+      "from": "齐民要术",
+      "from_year": 533,
+      "to": "堆肥",
+      "to_year": -2000
+    },
+    {
+      "from": "齐民要术",
+      "from_year": 533,
+      "to": "选种育种",
+      "to_year": -8000
+    },
+    {
+      "from": "婆罗摩笈多历书",
+      "from_year": 628,
+      "to": "阿拉伯数字",
+      "to_year": 600
+    },
+    {
+      "from": "唐律疏议",
+      "from_year": 653,
+      "to": "成文法",
+      "to_year": -1754
+    },
+    {
+      "from": "新修本草",
+      "from_year": 659,
+      "to": "草药",
+      "to_year": -3000
+    },
+    {
+      "from": "茶经",
+      "from_year": 780,
+      "to": "制茶",
+      "to_year": 700
+    },
+    {
+      "from": "代数学",
+      "from_year": 820,
+      "to": "阿拉伯数字",
+      "to_year": 600
+    },
+    {
+      "from": "医学集成",
+      "from_year": 900,
+      "to": "草药",
+      "to_year": -3000
+    },
+    {
+      "from": "秘典",
+      "from_year": 900,
+      "to": "蒸馏",
+      "to_year": 300
+    },
+    {
+      "from": "医典",
+      "from_year": 1025,
+      "to": "草药",
+      "to_year": -3000
+    },
+    {
+      "from": "武经总要",
+      "from_year": 1044,
+      "to": "黑火药",
+      "to_year": 850
+    },
+    {
+      "from": "梦溪笔谈",
+      "from_year": 1088,
+      "to": "活字印刷",
+      "to_year": 1040
+    },
+    {
+      "from": "梦溪笔谈",
+      "from_year": 1088,
+      "to": "指南针",
+      "to_year": 1080
+    },
+    {
+      "from": "营造法式",
+      "from_year": 1103,
+      "to": "榫卯",
+      "to_year": -5000
+    },
+    {
+      "from": "陈旉农书",
+      "from_year": 1149,
+      "to": "轮作",
+      "to_year": -2500
+    },
+    {
+      "from": "陈旉农书",
+      "from_year": 1149,
+      "to": "堆肥",
+      "to_year": -2000
+    },
+    {
+      "from": "利拉瓦蒂",
+      "from_year": 1150,
+      "to": "算术",
+      "to_year": -3000
+    },
+    {
+      "from": "精巧装置书",
+      "from_year": 1206,
+      "to": "齿轮",
+      "to_year": -300
+    },
+    {
+      "from": "精巧装置书",
+      "from_year": 1206,
+      "to": "曲柄",
+      "to_year": 100
+    },
+    {
+      "from": "精巧装置书",
+      "from_year": 1206,
+      "to": "活塞泵",
+      "to_year": -270
+    },
+    {
+      "from": "数书九章",
+      "from_year": 1247,
+      "to": "算术",
+      "to_year": -3000
+    },
+    {
+      "from": "王祯农书",
+      "from_year": 1313,
+      "to": "活字印刷",
+      "to_year": 1040
+    },
+    {
+      "from": "王祯农书",
+      "from_year": 1313,
+      "to": "水车",
+      "to_year": -300
+    },
+    {
+      "from": "王祯农书",
+      "from_year": 1313,
+      "to": "风扇车",
+      "to_year": -100
+    },
+    {
+      "from": "论绘画",
+      "from_year": 1435,
+      "to": "透视法",
+      "to_year": 1425
+    },
+    {
+      "from": "论建筑",
+      "from_year": 1452,
+      "to": "拱券",
+      "to_year": -2500
+    },
+    {
+      "from": "人体构造",
+      "from_year": 1543,
+      "to": "人体解剖",
+      "to_year": -300
+    },
+    {
+      "from": "矿冶全书",
+      "from_year": 1556,
+      "to": "块炼铁",
+      "to_year": -1200
+    },
+    {
+      "from": "矿冶全书",
+      "from_year": 1556,
+      "to": "矿井通风",
+      "to_year": 1550
+    },
+    {
+      "from": "矿冶全书",
+      "from_year": 1556,
+      "to": "活塞泵",
+      "to_year": -270
+    },
+    {
+      "from": "本草纲目",
+      "from_year": 1578,
+      "to": "草药",
+      "to_year": -3000
+    },
+    {
+      "from": "论磁石",
+      "from_year": 1600,
+      "to": "指南针",
+      "to_year": 1080
+    },
+    {
+      "from": "心血运动论",
+      "from_year": 1628,
+      "to": "人体解剖",
+      "to_year": -300
+    },
+    {
+      "from": "农政全书",
+      "from_year": 1633,
+      "to": "轮作",
+      "to_year": -2500
+    },
+    {
+      "from": "农政全书",
+      "from_year": 1633,
+      "to": "堆肥",
+      "to_year": -2000
+    },
+    {
+      "from": "农政全书",
+      "from_year": 1633,
+      "to": "水车",
+      "to_year": -300
+    },
+    {
+      "from": "天工开物",
+      "from_year": 1637,
+      "to": "造纸术",
+      "to_year": 105
+    },
+    {
+      "from": "天工开物",
+      "from_year": 1637,
+      "to": "活字印刷",
+      "to_year": 1040
+    },
+    {
+      "from": "天工开物",
+      "from_year": 1637,
+      "to": "块炼铁",
+      "to_year": -1200
+    },
+    {
+      "from": "瘟疫论",
+      "from_year": 1642,
+      "to": "隔离检疫",
+      "to_year": 1377
+    },
+    {
+      "from": "显微图谱",
+      "from_year": 1665,
+      "to": "显微镜",
+      "to_year": 1590
+    },
+    {
+      "from": "自然哲学的数学原理",
+      "from_year": 1687,
+      "to": "反射望远镜",
+      "to_year": 1668
+    },
+    {
+      "from": "光学",
+      "from_year": 1704,
+      "to": "反射望远镜",
+      "to_year": 1668
+    },
+    {
+      "from": "牛痘接种探究",
+      "from_year": 1798,
+      "to": "疫苗",
+      "to_year": 1796
+    },
+    {
+      "from": "关于火的动力之思考",
+      "from_year": 1824,
+      "to": "蒸汽机",
+      "to_year": 1712
+    },
+    {
+      "from": "电学实验研究",
+      "from_year": 1839,
+      "to": "发电机",
+      "to_year": 1832
+    },
+    {
+      "from": "电学实验研究",
+      "from_year": 1839,
+      "to": "电动机",
+      "to_year": 1834
+    },
+    {
+      "from": "物种起源",
+      "from_year": 1859,
+      "to": "选种育种",
+      "to_year": -8000
+    },
+    {
+      "from": "护理札记",
+      "from_year": 1859,
+      "to": "医院",
+      "to_year": 1000
+    },
+    {
+      "from": "基因论",
+      "from_year": 1926,
+      "to": "杂交育种",
+      "to_year": 1900
+    },
+    {
+      "from": "控制论",
+      "from_year": 1948,
+      "to": "电子计算机",
+      "to_year": 1946
+    },
+    {
+      "from": "通信的数学理论",
+      "from_year": 1948,
+      "to": "电子计算机",
+      "to_year": 1946
+    },
+    {
+      "from": "中国科学技术史",
+      "from_year": 1954,
+      "to": "造纸术",
+      "to_year": 105
+    },
+    {
+      "from": "中国科学技术史",
+      "from_year": 1954,
+      "to": "活字印刷",
+      "to_year": 1040
+    },
+    {
+      "from": "中国科学技术史",
+      "from_year": 1954,
+      "to": "指南针",
+      "to_year": 1080
+    },
+    {
+      "from": "中国科学技术史",
+      "from_year": 1954,
+      "to": "黑火药",
+      "to_year": 850
+    }
+  ],
+  "skill_zero": [
+    {
+      "id": "G04",
+      "name": "观察记录与实验",
+      "domain": "基础素养"
+    },
+    {
+      "id": "G05",
+      "name": "逻辑推理与论证",
+      "domain": "基础素养"
+    },
+    {
+      "id": "G06",
+      "name": "表达与说服",
+      "domain": "基础素养"
+    },
+    {
+      "id": "G07",
+      "name": "学习与教学",
+      "domain": "基础素养"
+    },
+    {
+      "id": "G08",
+      "name": "组织与协作",
+      "domain": "基础素养"
+    },
+    {
+      "id": "G09",
+      "name": "审美与设计",
+      "domain": "基础素养"
+    },
+    {
+      "id": "G10",
+      "name": "安全与急救",
+      "domain": "基础素养"
+    },
+    {
+      "id": "F09",
+      "name": "植物保护与林业",
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "I02",
+      "name": "机械操作与维护",
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "A02",
+      "name": "雕塑与工艺美术",
+      "domain": "艺术与休闲"
+    },
+    {
+      "id": "A04",
+      "name": "文学与写作",
+      "domain": "艺术与休闲"
+    }
+  ],
+  "skill_overrides_applied": 189,
+  "skill_overrides_missing": [],
+  "era_table": [
+    {
+      "era": "前10000–前3001",
+      "techs": 70
+    },
+    {
+      "era": "前3000–前1001",
+      "techs": 51
+    },
+    {
+      "era": "前1000–公元1",
+      "techs": 52
+    },
+    {
+      "era": "1–500",
+      "techs": 23
+    },
+    {
+      "era": "501–1500",
+      "techs": 57
+    },
+    {
+      "era": "1501–1750",
+      "techs": 44
+    },
+    {
+      "era": "1751–1850",
+      "techs": 96
+    },
+    {
+      "era": "1851–1900",
+      "techs": 96
+    },
+    {
+      "era": "1901–1950",
+      "techs": 58
+    },
+    {
+      "era": "1951以后",
+      "techs": 20
+    }
+  ],
+  "book_era_table": [
+    {
+      "era": "前3000–前1001",
+      "books": 2
+    },
+    {
+      "era": "前1000–公元1",
+      "books": 27
+    },
+    {
+      "era": "1–500",
+      "books": 12
+    },
+    {
+      "era": "501–1500",
+      "books": 33
+    },
+    {
+      "era": "1501–1750",
+      "books": 25
+    },
+    {
+      "era": "1751–1850",
+      "books": 20
+    },
+    {
+      "era": "1851–1900",
+      "books": 9
+    },
+    {
+      "era": "1901–1950",
+      "books": 9
+    },
+    {
+      "era": "1951以后",
+      "books": 2
+    }
+  ],
+  "book_link_coverage": {
+    "books_total": 139,
+    "books_with_knowledge_link": 67,
+    "books_without_knowledge_link": 72,
+    "techs_with_incoming_book_link": 55
+  },
+  "domain_table": [
+    {
+      "domain": "交通与信息",
+      "techs": 85
+    },
+    {
+      "domain": "采矿与冶金",
+      "techs": 72
+    },
+    {
+      "domain": "食物与生物资源",
+      "techs": 69
+    },
+    {
+      "domain": "制度、商业与军事",
+      "techs": 56
+    },
+    {
+      "domain": "医药卫生",
+      "techs": 53
+    },
+    {
+      "domain": "建筑与土木",
+      "techs": 52
+    },
+    {
+      "domain": "化学与材料",
+      "techs": 45
+    },
+    {
+      "domain": "能源与动力",
+      "techs": 42
+    },
+    {
+      "domain": "机械与仪器",
+      "techs": 41
+    },
+    {
+      "domain": "纺织与轻工",
+      "techs": 26
+    },
+    {
+      "domain": "基础素养",
+      "techs": 13
+    },
+    {
+      "domain": "艺术与休闲",
+      "techs": 13
+    }
+  ],
+  "longest_chain_length": 11,
+  "longest_chain": [
+    "用火",
+    "木炭",
+    "鼓风皮囊",
+    "块炼铁",
+    "生铁冶炼",
+    "高炉炼铁",
+    "蒸汽机",
+    "瓦特蒸汽机",
+    "高压蒸汽机",
+    "汽轮机",
+    "地热发电"
+  ],
+  "skill_catalog": [
+    {
+      "id": "G01",
+      "name": "识字与书写",
+      "domain": "基础素养",
+      "tech_count": 10
+    },
+    {
+      "id": "G02",
+      "name": "算术与统计",
+      "domain": "基础素养",
+      "tech_count": 1
+    },
+    {
+      "id": "G03",
+      "name": "测量与制图",
+      "domain": "基础素养",
+      "tech_count": 2
+    },
+    {
+      "id": "G04",
+      "name": "观察记录与实验",
+      "domain": "基础素养",
+      "tech_count": 0
+    },
+    {
+      "id": "G05",
+      "name": "逻辑推理与论证",
+      "domain": "基础素养",
+      "tech_count": 0
+    },
+    {
+      "id": "G06",
+      "name": "表达与说服",
+      "domain": "基础素养",
+      "tech_count": 0
+    },
+    {
+      "id": "G07",
+      "name": "学习与教学",
+      "domain": "基础素养",
+      "tech_count": 0
+    },
+    {
+      "id": "G08",
+      "name": "组织与协作",
+      "domain": "基础素养",
+      "tech_count": 0
+    },
+    {
+      "id": "G09",
+      "name": "审美与设计",
+      "domain": "基础素养",
+      "tech_count": 0
+    },
+    {
+      "id": "G10",
+      "name": "安全与急救",
+      "domain": "基础素养",
+      "tech_count": 0
+    },
+    {
+      "id": "F01",
+      "name": "野生采集",
+      "domain": "食物与生物资源",
+      "tech_count": 1
+    },
+    {
+      "id": "F02",
+      "name": "狩猎",
+      "domain": "食物与生物资源",
+      "tech_count": 1
+    },
+    {
+      "id": "F03",
+      "name": "捕捞与水产",
+      "domain": "食物与生物资源",
+      "tech_count": 3
+    },
+    {
+      "id": "F04",
+      "name": "农耕与土壤管理",
+      "domain": "食物与生物资源",
+      "tech_count": 19
+    },
+    {
+      "id": "F05",
+      "name": "畜牧与驯化",
+      "domain": "食物与生物资源",
+      "tech_count": 18
+    },
+    {
+      "id": "F06",
+      "name": "食品加工与保存",
+      "domain": "食物与生物资源",
+      "tech_count": 18
+    },
+    {
+      "id": "F07",
+      "name": "发酵与酿造",
+      "domain": "食物与生物资源",
+      "tech_count": 4
+    },
+    {
+      "id": "F08",
+      "name": "育种与选种",
+      "domain": "食物与生物资源",
+      "tech_count": 5
+    },
+    {
+      "id": "F09",
+      "name": "植物保护与林业",
+      "domain": "食物与生物资源",
+      "tech_count": 0
+    },
+    {
+      "id": "L01",
+      "name": "纤维处理与纺纱",
+      "domain": "纺织与轻工",
+      "tech_count": 9
+    },
+    {
+      "id": "L02",
+      "name": "织造",
+      "domain": "纺织与轻工",
+      "tech_count": 8
+    },
+    {
+      "id": "L03",
+      "name": "染色与整理",
+      "domain": "纺织与轻工",
+      "tech_count": 1
+    },
+    {
+      "id": "L04",
+      "name": "服装与缝制",
+      "domain": "纺织与轻工",
+      "tech_count": 2
+    },
+    {
+      "id": "L05",
+      "name": "皮革与毛皮",
+      "domain": "纺织与轻工",
+      "tech_count": 3
+    },
+    {
+      "id": "L06",
+      "name": "日用木作与编织",
+      "domain": "纺织与轻工",
+      "tech_count": 3
+    },
+    {
+      "id": "M01",
+      "name": "探矿与采矿",
+      "domain": "采矿与冶金",
+      "tech_count": 8
+    },
+    {
+      "id": "M02",
+      "name": "选矿与矿石处理",
+      "domain": "采矿与冶金",
+      "tech_count": 4
+    },
+    {
+      "id": "M03",
+      "name": "金属冶炼",
+      "domain": "采矿与冶金",
+      "tech_count": 29
+    },
+    {
+      "id": "M04",
+      "name": "铸造",
+      "domain": "采矿与冶金",
+      "tech_count": 4
+    },
+    {
+      "id": "M05",
+      "name": "锻造与轧制",
+      "domain": "采矿与冶金",
+      "tech_count": 9
+    },
+    {
+      "id": "M06",
+      "name": "金属切削与加工",
+      "domain": "采矿与冶金",
+      "tech_count": 6
+    },
+    {
+      "id": "M07",
+      "name": "焊接与铆接",
+      "domain": "采矿与冶金",
+      "tech_count": 7
+    },
+    {
+      "id": "M08",
+      "name": "热处理与表面处理",
+      "domain": "采矿与冶金",
+      "tech_count": 5
+    },
+    {
+      "id": "E01",
+      "name": "火与炉窑",
+      "domain": "能源与动力",
+      "tech_count": 3
+    },
+    {
+      "id": "E02",
+      "name": "水能与风能",
+      "domain": "能源与动力",
+      "tech_count": 3
+    },
+    {
+      "id": "E03",
+      "name": "蒸汽动力",
+      "domain": "能源与动力",
+      "tech_count": 4
+    },
+    {
+      "id": "E04",
+      "name": "内燃动力",
+      "domain": "能源与动力",
+      "tech_count": 6
+    },
+    {
+      "id": "E05",
+      "name": "电力与电网",
+      "domain": "能源与动力",
+      "tech_count": 18
+    },
+    {
+      "id": "E06",
+      "name": "油气与核能",
+      "domain": "能源与动力",
+      "tech_count": 8
+    },
+    {
+      "id": "I01",
+      "name": "机械设计与装配",
+      "domain": "机械与仪器",
+      "tech_count": 15
+    },
+    {
+      "id": "I02",
+      "name": "机械操作与维护",
+      "domain": "机械与仪器",
+      "tech_count": 0
+    },
+    {
+      "id": "I03",
+      "name": "精密机械与钟表",
+      "domain": "机械与仪器",
+      "tech_count": 5
+    },
+    {
+      "id": "I04",
+      "name": "仪器仪表与测量",
+      "domain": "机械与仪器",
+      "tech_count": 16
+    },
+    {
+      "id": "I05",
+      "name": "光学仪器与成像",
+      "domain": "机械与仪器",
+      "tech_count": 5
+    },
+    {
+      "id": "C01",
+      "name": "木结构与木作",
+      "domain": "建筑与土木",
+      "tech_count": 5
+    },
+    {
+      "id": "C02",
+      "name": "砌筑与混凝土",
+      "domain": "建筑与土木",
+      "tech_count": 14
+    },
+    {
+      "id": "C03",
+      "name": "土木与水利",
+      "domain": "建筑与土木",
+      "tech_count": 22
+    },
+    {
+      "id": "C04",
+      "name": "建筑设计与测绘",
+      "domain": "建筑与土木",
+      "tech_count": 1
+    },
+    {
+      "id": "C05",
+      "name": "给排水与市政卫生",
+      "domain": "建筑与土木",
+      "tech_count": 10
+    },
+    {
+      "id": "H01",
+      "name": "陶艺与玻璃",
+      "domain": "化学与材料",
+      "tech_count": 7
+    },
+    {
+      "id": "H02",
+      "name": "酸碱盐化工",
+      "domain": "化学与材料",
+      "tech_count": 14
+    },
+    {
+      "id": "H03",
+      "name": "有机化工与高分子",
+      "domain": "化学与材料",
+      "tech_count": 12
+    },
+    {
+      "id": "H04",
+      "name": "化肥与农药",
+      "domain": "化学与材料",
+      "tech_count": 3
+    },
+    {
+      "id": "H05",
+      "name": "石油与煤炭加工",
+      "domain": "化学与材料",
+      "tech_count": 6
+    },
+    {
+      "id": "H06",
+      "name": "火药与火工",
+      "domain": "化学与材料",
+      "tech_count": 3
+    },
+    {
+      "id": "D01",
+      "name": "疾病诊断与内科",
+      "domain": "医药卫生",
+      "tech_count": 6
+    },
+    {
+      "id": "D02",
+      "name": "外科与麻醉",
+      "domain": "医药卫生",
+      "tech_count": 12
+    },
+    {
+      "id": "D03",
+      "name": "护理与助产",
+      "domain": "医药卫生",
+      "tech_count": 1
+    },
+    {
+      "id": "D04",
+      "name": "药学与制药",
+      "domain": "医药卫生",
+      "tech_count": 18
+    },
+    {
+      "id": "D05",
+      "name": "公共卫生与防疫",
+      "domain": "医药卫生",
+      "tech_count": 13
+    },
+    {
+      "id": "D06",
+      "name": "医学检验与影像",
+      "domain": "医药卫生",
+      "tech_count": 3
+    },
+    {
+      "id": "T01",
+      "name": "道路与陆运",
+      "domain": "交通与信息",
+      "tech_count": 6
+    },
+    {
+      "id": "T02",
+      "name": "水运与航海",
+      "domain": "交通与信息",
+      "tech_count": 12
+    },
+    {
+      "id": "T03",
+      "name": "铁路运输",
+      "domain": "交通与信息",
+      "tech_count": 6
+    },
+    {
+      "id": "T04",
+      "name": "汽车运输",
+      "domain": "交通与信息",
+      "tech_count": 5
+    },
+    {
+      "id": "T05",
+      "name": "航空",
+      "domain": "交通与信息",
+      "tech_count": 7
+    },
+    {
+      "id": "T06",
+      "name": "邮政与电信",
+      "domain": "交通与信息",
+      "tech_count": 12
+    },
+    {
+      "id": "T07",
+      "name": "印刷与出版",
+      "domain": "交通与信息",
+      "tech_count": 13
+    },
+    {
+      "id": "T08",
+      "name": "摄影与影视",
+      "domain": "交通与信息",
+      "tech_count": 5
+    },
+    {
+      "id": "T09",
+      "name": "计算与信息处理",
+      "domain": "交通与信息",
+      "tech_count": 16
+    },
+    {
+      "id": "T10",
+      "name": "声音录制与广播",
+      "domain": "交通与信息",
+      "tech_count": 3
+    },
+    {
+      "id": "S01",
+      "name": "会计与审计",
+      "domain": "制度、商业与军事",
+      "tech_count": 2
+    },
+    {
+      "id": "S02",
+      "name": "货币与金融",
+      "domain": "制度、商业与军事",
+      "tech_count": 13
+    },
+    {
+      "id": "S03",
+      "name": "贸易与商务",
+      "domain": "制度、商业与军事",
+      "tech_count": 8
+    },
+    {
+      "id": "S04",
+      "name": "组织与管理",
+      "domain": "制度、商业与军事",
+      "tech_count": 1
+    },
+    {
+      "id": "S05",
+      "name": "法律与契约",
+      "domain": "制度、商业与军事",
+      "tech_count": 5
+    },
+    {
+      "id": "S06",
+      "name": "教育与学术",
+      "domain": "制度、商业与军事",
+      "tech_count": 4
+    },
+    {
+      "id": "S07",
+      "name": "公共行政与社会服务",
+      "domain": "制度、商业与军事",
+      "tech_count": 4
+    },
+    {
+      "id": "S08",
+      "name": "步兵与冷兵器",
+      "domain": "制度、商业与军事",
+      "tech_count": 4
+    },
+    {
+      "id": "S09",
+      "name": "火器与炮术",
+      "domain": "制度、商业与军事",
+      "tech_count": 10
+    },
+    {
+      "id": "S10",
+      "name": "工事与筑城",
+      "domain": "制度、商业与军事",
+      "tech_count": 3
+    },
+    {
+      "id": "S11",
+      "name": "海军与海战",
+      "domain": "制度、商业与军事",
+      "tech_count": 2
+    },
+    {
+      "id": "A01",
+      "name": "绘画与版画",
+      "domain": "艺术与休闲",
+      "tech_count": 5
+    },
+    {
+      "id": "A02",
+      "name": "雕塑与工艺美术",
+      "domain": "艺术与休闲",
+      "tech_count": 0
+    },
+    {
+      "id": "A03",
+      "name": "音乐与乐器",
+      "domain": "艺术与休闲",
+      "tech_count": 5
+    },
+    {
+      "id": "A04",
+      "name": "文学与写作",
+      "domain": "艺术与休闲",
+      "tech_count": 0
+    },
+    {
+      "id": "A05",
+      "name": "戏剧与表演",
+      "domain": "艺术与休闲",
+      "tech_count": 1
+    },
+    {
+      "id": "A06",
+      "name": "体育与娱乐",
+      "domain": "艺术与休闲",
+      "tech_count": 2
+    }
+  ]
+}

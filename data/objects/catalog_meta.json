@@ -1,0 +1,100 @@
+{
+  "schema_version": "0.2",
+  "generated_by": "scripts/build_objects_catalog.py",
+  "status": "设计草案：基础物件、合成/工艺工序与待联结候选；不是最终全系统连接",
+  "counts": {
+    "objects": 260,
+    "recipes": 260,
+    "processes": 260,
+    "object_tech_links": 260,
+    "tech_nodes_total": 567,
+    "entity_candidates": 314,
+    "tech_coverage_status": {
+      "covered_representative": 17,
+      "not_entity_by_review": 253,
+      "gap_needs_object_entry": 238,
+      "covered_object": 51,
+      "covered_material": 8
+    },
+    "recipes_with_alternatives": 100,
+    "processes_with_alternative_processes": 5,
+    "distinct_materials": 65,
+    "materials_with_candidate_hint": 54,
+    "materials_needing_resource_link": 11,
+    "processes_without_tech_refs": 35
+  },
+  "categories": {
+    "家居日用": 54,
+    "服饰与随身": 13,
+    "农牧与手工业": 59,
+    "公共设施与基础设施": 55,
+    "交通与军事": 29,
+    "测量与知识": 10,
+    "艺术与娱乐": 40
+  },
+  "controlled_vocab": {
+    "scope": [
+      "个人",
+      "家户",
+      "村社",
+      "行业",
+      "商户",
+      "公共",
+      "官府",
+      "军队",
+      "学校",
+      "宗教",
+      "组织"
+    ],
+    "portability": [
+      "随身携带",
+      "单人可搬",
+      "多人搬运",
+      "可拆装转运",
+      "固定安装",
+      "半固定/可迁移",
+      "牵引/拖行",
+      "水上浮动"
+    ],
+    "kind": [
+      "家具",
+      "容器",
+      "餐具炊具",
+      "灯具取暖",
+      "服饰配饰",
+      "日用小件",
+      "清洁卫生用具",
+      "文具",
+      "工具",
+      "仪器",
+      "乐器",
+      "玩具游艺",
+      "农畜器具",
+      "生产设施",
+      "仓储设施",
+      "建筑设施",
+      "交通舟车",
+      "军事装备",
+      "文体设施",
+      "表演道具",
+      "艺术品",
+      "丧葬用品",
+      "设施"
+    ],
+    "confidence": [
+      "高",
+      "中",
+      "低"
+    ]
+  },
+  "source_files": [
+    "scripts/objects_catalog_src/common.py",
+    "scripts/objects_catalog_src/resource_hints.py",
+    "scripts/objects_catalog_src/tech_entities.py",
+    "scripts/objects_catalog_src/s01_home.py",
+    "scripts/objects_catalog_src/s02_farm.py",
+    "scripts/objects_catalog_src/s03_infra.py",
+    "scripts/objects_catalog_src/s04_arts.py",
+    "scripts/objects_catalog_src/s05_gaps.py"
+  ]
+}

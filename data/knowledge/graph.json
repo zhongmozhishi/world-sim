@@ -1,0 +1,9767 @@
+{
+  "meta": {
+    "version": "0.1",
+    "generated": "2026-12-23T15:42:48+08:00",
+    "tech_count": 567,
+    "book_count": 139,
+    "edge_count": 962,
+    "skill_count": 88,
+    "note": "tech/书籍为种子表；需经过史实审查后再作为模拟参数。"
+  },
+  "nodes": [
+    {
+      "id": "T0001",
+      "kind": "tech",
+      "name": "轮子",
+      "year": -3500,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0002",
+      "kind": "tech",
+      "name": "几何学",
+      "year": -3000,
+      "domain": "基础素养"
+    },
+    {
+      "id": "T0003",
+      "kind": "tech",
+      "name": "杠杆",
+      "year": -3000,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0004",
+      "kind": "tech",
+      "name": "造纸术",
+      "year": 105,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0005",
+      "kind": "tech",
+      "name": "算术",
+      "year": -3000,
+      "domain": "基础素养"
+    },
+    {
+      "id": "T0006",
+      "kind": "tech",
+      "name": "显微镜",
+      "year": 1590,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0007",
+      "kind": "tech",
+      "name": "望远镜",
+      "year": 1608,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0008",
+      "kind": "tech",
+      "name": "活字印刷",
+      "year": 1040,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0009",
+      "kind": "tech",
+      "name": "电话",
+      "year": 1876,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0010",
+      "kind": "tech",
+      "name": "帆船",
+      "year": -3500,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0011",
+      "kind": "tech",
+      "name": "滑轮",
+      "year": -1000,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0012",
+      "kind": "tech",
+      "name": "避雷针",
+      "year": 1752,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0013",
+      "kind": "tech",
+      "name": "制茶",
+      "year": 700,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0014",
+      "kind": "tech",
+      "name": "打制石器",
+      "year": -500000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0015",
+      "kind": "tech",
+      "name": "用火",
+      "year": -400000,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0016",
+      "kind": "tech",
+      "name": "驯化",
+      "year": -20000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0017",
+      "kind": "tech",
+      "name": "弓箭",
+      "year": -20000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0018",
+      "kind": "tech",
+      "name": "陶器",
+      "year": -18000,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0019",
+      "kind": "tech",
+      "name": "骨针",
+      "year": -15000,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0020",
+      "kind": "tech",
+      "name": "石磨盘",
+      "year": -12000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0021",
+      "kind": "tech",
+      "name": "编织",
+      "year": -12000,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0022",
+      "kind": "tech",
+      "name": "磨制石斧",
+      "year": -10000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0023",
+      "kind": "tech",
+      "name": "鱼钩",
+      "year": -10000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0024",
+      "kind": "tech",
+      "name": "渔网",
+      "year": -9000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0025",
+      "kind": "tech",
+      "name": "小麦驯化",
+      "year": -9000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0026",
+      "kind": "tech",
+      "name": "绵羊驯化",
+      "year": -9000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0027",
+      "kind": "tech",
+      "name": "家猪驯化",
+      "year": -9000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0028",
+      "kind": "tech",
+      "name": "家牛驯化",
+      "year": -8500,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0029",
+      "kind": "tech",
+      "name": "独木舟",
+      "year": -8000,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0030",
+      "kind": "tech",
+      "name": "水稻驯化",
+      "year": -8000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0031",
+      "kind": "tech",
+      "name": "粟黍驯化",
+      "year": -8000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0032",
+      "kind": "tech",
+      "name": "火烧造田",
+      "year": -8000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0033",
+      "kind": "tech",
+      "name": "选种育种",
+      "year": -8000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0034",
+      "kind": "tech",
+      "name": "玉米驯化",
+      "year": -7000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0035",
+      "kind": "tech",
+      "name": "耒耜",
+      "year": -7000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0036",
+      "kind": "tech",
+      "name": "谷物酿酒",
+      "year": -7000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0037",
+      "kind": "tech",
+      "name": "家鸡驯化",
+      "year": -6000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0038",
+      "kind": "tech",
+      "name": "马铃薯驯化",
+      "year": -6000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0039",
+      "kind": "tech",
+      "name": "灌溉",
+      "year": -6000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0040",
+      "kind": "tech",
+      "name": "奶酪制作",
+      "year": -6000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0041",
+      "kind": "tech",
+      "name": "纺轮",
+      "year": -6000,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0042",
+      "kind": "tech",
+      "name": "甘蔗驯化",
+      "year": -5000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0043",
+      "kind": "tech",
+      "name": "陶甑",
+      "year": -5000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0044",
+      "kind": "tech",
+      "name": "制盐",
+      "year": -5000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0045",
+      "kind": "tech",
+      "name": "腰机",
+      "year": -5000,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0046",
+      "kind": "tech",
+      "name": "养蚕",
+      "year": -4000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0047",
+      "kind": "tech",
+      "name": "犁",
+      "year": -4000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0048",
+      "kind": "tech",
+      "name": "面包发酵",
+      "year": -4000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0049",
+      "kind": "tech",
+      "name": "马驯化",
+      "year": -3500,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0050",
+      "kind": "tech",
+      "name": "牛耕",
+      "year": -3500,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0051",
+      "kind": "tech",
+      "name": "棉花驯化",
+      "year": -3000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0052",
+      "kind": "tech",
+      "name": "游牧",
+      "year": -3000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0053",
+      "kind": "tech",
+      "name": "酒曲",
+      "year": -3000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0054",
+      "kind": "tech",
+      "name": "腌渍",
+      "year": -3000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0055",
+      "kind": "tech",
+      "name": "染色",
+      "year": -3000,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0056",
+      "kind": "tech",
+      "name": "缫丝",
+      "year": -3000,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0057",
+      "kind": "tech",
+      "name": "皮革鞣制",
+      "year": -3000,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0058",
+      "kind": "tech",
+      "name": "木炭",
+      "year": -4800,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0059",
+      "kind": "tech",
+      "name": "轮作",
+      "year": -2500,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0060",
+      "kind": "tech",
+      "name": "锯",
+      "year": -2500,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0061",
+      "kind": "tech",
+      "name": "堆肥",
+      "year": -2000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0062",
+      "kind": "tech",
+      "name": "榨油",
+      "year": -2000,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0063",
+      "kind": "tech",
+      "name": "大豆驯化",
+      "year": -1500,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0064",
+      "kind": "tech",
+      "name": "池塘养鱼",
+      "year": -500,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0065",
+      "kind": "tech",
+      "name": "石磨",
+      "year": -400,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0066",
+      "kind": "tech",
+      "name": "铁犁",
+      "year": -300,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0067",
+      "kind": "tech",
+      "name": "制糖",
+      "year": -300,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0068",
+      "kind": "tech",
+      "name": "踏板织机",
+      "year": -200,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0069",
+      "kind": "tech",
+      "name": "耧车",
+      "year": -100,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0070",
+      "kind": "tech",
+      "name": "风扇车",
+      "year": -100,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0071",
+      "kind": "tech",
+      "name": "水磨",
+      "year": -100,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0072",
+      "kind": "tech",
+      "name": "提花机",
+      "year": -100,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0073",
+      "kind": "tech",
+      "name": "豆腐",
+      "year": 100,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0074",
+      "kind": "tech",
+      "name": "木工刨",
+      "year": 100,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0075",
+      "kind": "tech",
+      "name": "蜡烛",
+      "year": -300,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0076",
+      "kind": "tech",
+      "name": "翻车",
+      "year": 200,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0077",
+      "kind": "tech",
+      "name": "铁锅",
+      "year": 200,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0078",
+      "kind": "tech",
+      "name": "手摇纺车",
+      "year": 400,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0079",
+      "kind": "tech",
+      "name": "水力锯木厂",
+      "year": 400,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0080",
+      "kind": "tech",
+      "name": "曲辕犁",
+      "year": 700,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0081",
+      "kind": "tech",
+      "name": "重犁",
+      "year": 800,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0082",
+      "kind": "tech",
+      "name": "三圃制",
+      "year": 900,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0083",
+      "kind": "tech",
+      "name": "框锯",
+      "year": 1400,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0084",
+      "kind": "tech",
+      "name": "飞梭",
+      "year": 1733,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0085",
+      "kind": "tech",
+      "name": "珍妮纺纱机",
+      "year": 1764,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0086",
+      "kind": "tech",
+      "name": "水力纺纱机",
+      "year": 1769,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0087",
+      "kind": "tech",
+      "name": "走锭纺纱机",
+      "year": 1779,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0088",
+      "kind": "tech",
+      "name": "圆锯",
+      "year": 1780,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0089",
+      "kind": "tech",
+      "name": "动力织机",
+      "year": 1785,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0090",
+      "kind": "tech",
+      "name": "蒸汽磨粉机",
+      "year": 1786,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0091",
+      "kind": "tech",
+      "name": "脱粒机",
+      "year": 1786,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0092",
+      "kind": "tech",
+      "name": "轧棉机",
+      "year": 1793,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0093",
+      "kind": "tech",
+      "name": "罐头",
+      "year": 1809,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0094",
+      "kind": "tech",
+      "name": "火柴",
+      "year": 1826,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0095",
+      "kind": "tech",
+      "name": "环锭纺纱机",
+      "year": 1830,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0096",
+      "kind": "tech",
+      "name": "机械收割机",
+      "year": 1830,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0097",
+      "kind": "tech",
+      "name": "辊式磨粉机",
+      "year": 1834,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0098",
+      "kind": "tech",
+      "name": "缝纫机",
+      "year": 1846,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0099",
+      "kind": "tech",
+      "name": "机械制冷",
+      "year": 1851,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0100",
+      "kind": "tech",
+      "name": "曲木",
+      "year": 1856,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0101",
+      "kind": "tech",
+      "name": "铬鞣法",
+      "year": 1858,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0102",
+      "kind": "tech",
+      "name": "巴氏灭菌",
+      "year": 1864,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0103",
+      "kind": "tech",
+      "name": "制革转鼓",
+      "year": 1870,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0104",
+      "kind": "tech",
+      "name": "联合收割机",
+      "year": 1836,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0105",
+      "kind": "tech",
+      "name": "配合饲料",
+      "year": 1890,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0106",
+      "kind": "tech",
+      "name": "杂交育种",
+      "year": 1900,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0107",
+      "kind": "tech",
+      "name": "拖拉机",
+      "year": 1900,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0108",
+      "kind": "tech",
+      "name": "电冰箱",
+      "year": 1913,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0109",
+      "kind": "tech",
+      "name": "杂交玉米",
+      "year": 1920,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0110",
+      "kind": "tech",
+      "name": "工厂化养鸡",
+      "year": 1955,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0111",
+      "kind": "tech",
+      "name": "矮秆小麦",
+      "year": 1960,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0112",
+      "kind": "tech",
+      "name": "杂交水稻",
+      "year": 1973,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0113",
+      "kind": "tech",
+      "name": "石镐",
+      "year": -8000,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0114",
+      "kind": "tech",
+      "name": "自然铜冷锻",
+      "year": -7000,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0115",
+      "kind": "tech",
+      "name": "坩埚",
+      "year": -5500,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0116",
+      "kind": "tech",
+      "name": "红铜冶炼",
+      "year": -5000,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0117",
+      "kind": "tech",
+      "name": "砷铜冶炼",
+      "year": -4500,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0118",
+      "kind": "tech",
+      "name": "鹿角镐",
+      "year": -4200,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0119",
+      "kind": "tech",
+      "name": "燧石矿井",
+      "year": -4000,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0120",
+      "kind": "tech",
+      "name": "青铜冶炼",
+      "year": -3500,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0121",
+      "kind": "tech",
+      "name": "铅冶炼",
+      "year": -3500,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0122",
+      "kind": "tech",
+      "name": "陨铁锻打",
+      "year": -3200,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0123",
+      "kind": "tech",
+      "name": "石范铸造",
+      "year": -3000,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0124",
+      "kind": "tech",
+      "name": "热锻",
+      "year": -3000,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0125",
+      "kind": "tech",
+      "name": "鼓风皮囊",
+      "year": -3000,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0126",
+      "kind": "tech",
+      "name": "失蜡法",
+      "year": -3000,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0127",
+      "kind": "tech",
+      "name": "淘金",
+      "year": -3000,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0128",
+      "kind": "tech",
+      "name": "竖井采矿",
+      "year": -2500,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0129",
+      "kind": "tech",
+      "name": "灰吹法炼银",
+      "year": -2500,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0130",
+      "kind": "tech",
+      "name": "泥范铸造",
+      "year": -1600,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0131",
+      "kind": "tech",
+      "name": "块炼铁",
+      "year": -1200,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0132",
+      "kind": "tech",
+      "name": "锻焊",
+      "year": -1000,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0133",
+      "kind": "tech",
+      "name": "生铁冶炼",
+      "year": -600,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0134",
+      "kind": "tech",
+      "name": "铸铁柔化",
+      "year": -400,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0135",
+      "kind": "tech",
+      "name": "坩埚钢",
+      "year": -300,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0136",
+      "kind": "tech",
+      "name": "渗碳",
+      "year": -300,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0137",
+      "kind": "tech",
+      "name": "水车",
+      "year": -300,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0138",
+      "kind": "tech",
+      "name": "淬火",
+      "year": -250,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0139",
+      "kind": "tech",
+      "name": "天然气井",
+      "year": -200,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0140",
+      "kind": "tech",
+      "name": "炒钢",
+      "year": -150,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0141",
+      "kind": "tech",
+      "name": "水排",
+      "year": 31,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0142",
+      "kind": "tech",
+      "name": "采煤",
+      "year": 100,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0143",
+      "kind": "tech",
+      "name": "百炼钢",
+      "year": 100,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0144",
+      "kind": "tech",
+      "name": "高炉炼铁",
+      "year": 100,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0145",
+      "kind": "tech",
+      "name": "灌钢法",
+      "year": 550,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0146",
+      "kind": "tech",
+      "name": "风车",
+      "year": 700,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0147",
+      "kind": "tech",
+      "name": "卓筒井",
+      "year": 1041,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0148",
+      "kind": "tech",
+      "name": "坩埚炼锌",
+      "year": 1100,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0149",
+      "kind": "tech",
+      "name": "胆铜法",
+      "year": 1100,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0150",
+      "kind": "tech",
+      "name": "金属拉丝",
+      "year": 1100,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0151",
+      "kind": "tech",
+      "name": "矿井通风",
+      "year": 1550,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0152",
+      "kind": "tech",
+      "name": "混汞法提金",
+      "year": 1557,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0153",
+      "kind": "tech",
+      "name": "反射炉",
+      "year": 1600,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0154",
+      "kind": "tech",
+      "name": "焦炭",
+      "year": 1700,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0155",
+      "kind": "tech",
+      "name": "焦炭炼铁",
+      "year": 1709,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0156",
+      "kind": "tech",
+      "name": "蒸汽机",
+      "year": 1712,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0157",
+      "kind": "tech",
+      "name": "冲天炉",
+      "year": 1720,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0158",
+      "kind": "tech",
+      "name": "热镀锌",
+      "year": 1742,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0159",
+      "kind": "tech",
+      "name": "瓦特蒸汽机",
+      "year": 1769,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0160",
+      "kind": "tech",
+      "name": "搅炼法",
+      "year": 1783,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0161",
+      "kind": "tech",
+      "name": "轧钢机",
+      "year": 1785,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0162",
+      "kind": "tech",
+      "name": "煤制气",
+      "year": 1792,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0163",
+      "kind": "tech",
+      "name": "伏打电堆",
+      "year": 1800,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0164",
+      "kind": "tech",
+      "name": "高压蒸汽机",
+      "year": 1802,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0165",
+      "kind": "tech",
+      "name": "煤气灯",
+      "year": 1807,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0166",
+      "kind": "tech",
+      "name": "电解法",
+      "year": 1807,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0167",
+      "kind": "tech",
+      "name": "电弧灯",
+      "year": 1808,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0168",
+      "kind": "tech",
+      "name": "安全矿灯",
+      "year": 1815,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0169",
+      "kind": "tech",
+      "name": "电磁铁",
+      "year": 1825,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0170",
+      "kind": "tech",
+      "name": "水轮机",
+      "year": 1827,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0171",
+      "kind": "tech",
+      "name": "热风炉",
+      "year": 1828,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0172",
+      "kind": "tech",
+      "name": "发电机",
+      "year": 1832,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0173",
+      "kind": "tech",
+      "name": "电动机",
+      "year": 1834,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0174",
+      "kind": "tech",
+      "name": "钢丝绳",
+      "year": 1834,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0175",
+      "kind": "tech",
+      "name": "燃料电池",
+      "year": 1839,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0176",
+      "kind": "tech",
+      "name": "电镀",
+      "year": 1840,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0177",
+      "kind": "tech",
+      "name": "贝塞麦转炉",
+      "year": 1856,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0178",
+      "kind": "tech",
+      "name": "颚式破碎机",
+      "year": 1858,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0179",
+      "kind": "tech",
+      "name": "石油钻井",
+      "year": 1859,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0180",
+      "kind": "tech",
+      "name": "铅酸蓄电池",
+      "year": 1859,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0181",
+      "kind": "tech",
+      "name": "煤气机",
+      "year": 1860,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0182",
+      "kind": "tech",
+      "name": "平炉炼钢",
+      "year": 1864,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0183",
+      "kind": "tech",
+      "name": "交流发电机",
+      "year": 1866,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0184",
+      "kind": "tech",
+      "name": "电解精炼铜",
+      "year": 1867,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0185",
+      "kind": "tech",
+      "name": "球磨机",
+      "year": 1876,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0186",
+      "kind": "tech",
+      "name": "四冲程内燃机",
+      "year": 1876,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0187",
+      "kind": "tech",
+      "name": "碱性转炉炼钢",
+      "year": 1878,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0188",
+      "kind": "tech",
+      "name": "白炽灯",
+      "year": 1879,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0189",
+      "kind": "tech",
+      "name": "电弧焊",
+      "year": 1881,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0190",
+      "kind": "tech",
+      "name": "水电站",
+      "year": 1882,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0191",
+      "kind": "tech",
+      "name": "电力网",
+      "year": 1882,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0192",
+      "kind": "tech",
+      "name": "汽油机",
+      "year": 1883,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0193",
+      "kind": "tech",
+      "name": "汽轮机",
+      "year": 1884,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0194",
+      "kind": "tech",
+      "name": "变压器",
+      "year": 1885,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0195",
+      "kind": "tech",
+      "name": "铝电解",
+      "year": 1886,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0196",
+      "kind": "tech",
+      "name": "电阻焊",
+      "year": 1886,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0197",
+      "kind": "tech",
+      "name": "氰化提金",
+      "year": 1887,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0198",
+      "kind": "tech",
+      "name": "感应电动机",
+      "year": 1888,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0199",
+      "kind": "tech",
+      "name": "风力发电机",
+      "year": 1888,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0200",
+      "kind": "tech",
+      "name": "三相交流系统",
+      "year": 1891,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0201",
+      "kind": "tech",
+      "name": "柴油机",
+      "year": 1893,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0202",
+      "kind": "tech",
+      "name": "深冷制氧",
+      "year": 1895,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0203",
+      "kind": "tech",
+      "name": "铝热焊",
+      "year": 1895,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0204",
+      "kind": "tech",
+      "name": "电弧炉炼钢",
+      "year": 1900,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0205",
+      "kind": "tech",
+      "name": "旋转钻探",
+      "year": 1901,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0206",
+      "kind": "tech",
+      "name": "氧乙炔焊",
+      "year": 1903,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0207",
+      "kind": "tech",
+      "name": "地热发电",
+      "year": 1904,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0208",
+      "kind": "tech",
+      "name": "浮选法",
+      "year": 1905,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0209",
+      "kind": "tech",
+      "name": "硬铝",
+      "year": 1906,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0210",
+      "kind": "tech",
+      "name": "不锈钢",
+      "year": 1913,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0211",
+      "kind": "tech",
+      "name": "游梁式抽油机",
+      "year": 1920,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0212",
+      "kind": "tech",
+      "name": "燃气轮机",
+      "year": 1939,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0213",
+      "kind": "tech",
+      "name": "氩弧焊",
+      "year": 1941,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0214",
+      "kind": "tech",
+      "name": "核反应堆",
+      "year": 1942,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0215",
+      "kind": "tech",
+      "name": "水力压裂",
+      "year": 1947,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0216",
+      "kind": "tech",
+      "name": "氧气顶吹转炉",
+      "year": 1952,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0217",
+      "kind": "tech",
+      "name": "核电站",
+      "year": 1954,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0218",
+      "kind": "tech",
+      "name": "光伏电池",
+      "year": 1954,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0219",
+      "kind": "tech",
+      "name": "页岩气开采",
+      "year": 2005,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0220",
+      "kind": "tech",
+      "name": "泥砖",
+      "year": -7000,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0221",
+      "kind": "tech",
+      "name": "灌溉渠",
+      "year": -6000,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0222",
+      "kind": "tech",
+      "name": "织机",
+      "year": -5000,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0223",
+      "kind": "tech",
+      "name": "榫卯",
+      "year": -5000,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0224",
+      "kind": "tech",
+      "name": "夯土",
+      "year": -4000,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0225",
+      "kind": "tech",
+      "name": "烧结砖",
+      "year": -3500,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0226",
+      "kind": "tech",
+      "name": "石灰砂浆",
+      "year": -3000,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0227",
+      "kind": "tech",
+      "name": "天平",
+      "year": -2500,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0228",
+      "kind": "tech",
+      "name": "城市下水道",
+      "year": -2500,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0229",
+      "kind": "tech",
+      "name": "拱券",
+      "year": -2500,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0230",
+      "kind": "tech",
+      "name": "日晷",
+      "year": -1500,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0231",
+      "kind": "tech",
+      "name": "车床",
+      "year": -1300,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0232",
+      "kind": "tech",
+      "name": "马里卜大坝",
+      "year": -700,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0233",
+      "kind": "tech",
+      "name": "坎儿井",
+      "year": -500,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0234",
+      "kind": "tech",
+      "name": "运河",
+      "year": -2000,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0235",
+      "kind": "tech",
+      "name": "杆秤",
+      "year": -400,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0236",
+      "kind": "tech",
+      "name": "罗马高架输水道",
+      "year": -312,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0237",
+      "kind": "tech",
+      "name": "齿轮",
+      "year": -300,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0238",
+      "kind": "tech",
+      "name": "活塞泵",
+      "year": -270,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0239",
+      "kind": "tech",
+      "name": "都江堰",
+      "year": -256,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0240",
+      "kind": "tech",
+      "name": "螺旋泵",
+      "year": -250,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0241",
+      "kind": "tech",
+      "name": "灵渠",
+      "year": -214,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0242",
+      "kind": "tech",
+      "name": "罗马混凝土",
+      "year": -200,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0243",
+      "kind": "tech",
+      "name": "浑仪",
+      "year": -100,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0244",
+      "kind": "tech",
+      "name": "曲柄",
+      "year": 100,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0245",
+      "kind": "tech",
+      "name": "穹顶",
+      "year": 126,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0246",
+      "kind": "tech",
+      "name": "候风地动仪",
+      "year": 132,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0247",
+      "kind": "tech",
+      "name": "龙骨水车",
+      "year": 186,
+      "domain": "食物与生物资源"
+    },
+    {
+      "id": "T0248",
+      "kind": "tech",
+      "name": "纺车",
+      "year": 500,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0249",
+      "kind": "tech",
+      "name": "石拱桥",
+      "year": 605,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0250",
+      "kind": "tech",
+      "name": "大运河",
+      "year": 610,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0251",
+      "kind": "tech",
+      "name": "船闸",
+      "year": 984,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0252",
+      "kind": "tech",
+      "name": "石梁桥",
+      "year": 1059,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0253",
+      "kind": "tech",
+      "name": "水运仪象台",
+      "year": 1092,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0254",
+      "kind": "tech",
+      "name": "飞扶壁",
+      "year": 1150,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0255",
+      "kind": "tech",
+      "name": "机械钟",
+      "year": 1300,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0256",
+      "kind": "tech",
+      "name": "温度计",
+      "year": 1593,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0257",
+      "kind": "tech",
+      "name": "抽水马桶",
+      "year": 1596,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0258",
+      "kind": "tech",
+      "name": "游标卡尺",
+      "year": 1631,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0259",
+      "kind": "tech",
+      "name": "气压计",
+      "year": 1643,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0260",
+      "kind": "tech",
+      "name": "摆钟",
+      "year": 1656,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0261",
+      "kind": "tech",
+      "name": "反射望远镜",
+      "year": 1668,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0262",
+      "kind": "tech",
+      "name": "游丝摆轮",
+      "year": 1675,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0263",
+      "kind": "tech",
+      "name": "离心泵",
+      "year": 1689,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0264",
+      "kind": "tech",
+      "name": "铁索桥",
+      "year": 1706,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0265",
+      "kind": "tech",
+      "name": "水银温度计",
+      "year": 1714,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0266",
+      "kind": "tech",
+      "name": "六分仪",
+      "year": 1731,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0267",
+      "kind": "tech",
+      "name": "航海天文钟",
+      "year": 1761,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0268",
+      "kind": "tech",
+      "name": "汽缸镗床",
+      "year": 1775,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0269",
+      "kind": "tech",
+      "name": "铸铁桥",
+      "year": 1779,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0270",
+      "kind": "tech",
+      "name": "滚珠轴承",
+      "year": 1794,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0271",
+      "kind": "tech",
+      "name": "液压机",
+      "year": 1795,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0272",
+      "kind": "tech",
+      "name": "互换零件",
+      "year": 1798,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0273",
+      "kind": "tech",
+      "name": "螺纹车床",
+      "year": 1800,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0274",
+      "kind": "tech",
+      "name": "提花织机",
+      "year": 1804,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0275",
+      "kind": "tech",
+      "name": "铣床",
+      "year": 1818,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0276",
+      "kind": "tech",
+      "name": "桁架桥",
+      "year": 1820,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0277",
+      "kind": "tech",
+      "name": "水泥",
+      "year": 1824,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0278",
+      "kind": "tech",
+      "name": "盾构",
+      "year": 1825,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0279",
+      "kind": "tech",
+      "name": "差速器",
+      "year": 1827,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0280",
+      "kind": "tech",
+      "name": "慢砂过滤",
+      "year": 1829,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0281",
+      "kind": "tech",
+      "name": "蒸汽锤",
+      "year": 1839,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0282",
+      "kind": "tech",
+      "name": "蒸汽铲",
+      "year": 1839,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0283",
+      "kind": "tech",
+      "name": "磨床",
+      "year": 1840,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0284",
+      "kind": "tech",
+      "name": "铆接",
+      "year": 1840,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0285",
+      "kind": "tech",
+      "name": "标准螺纹",
+      "year": 1841,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0286",
+      "kind": "tech",
+      "name": "千分尺",
+      "year": 1848,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0287",
+      "kind": "tech",
+      "name": "压力表",
+      "year": 1849,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0288",
+      "kind": "tech",
+      "name": "压气沉箱",
+      "year": 1851,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0289",
+      "kind": "tech",
+      "name": "安全电梯",
+      "year": 1853,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0290",
+      "kind": "tech",
+      "name": "暖气",
+      "year": 1855,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0291",
+      "kind": "tech",
+      "name": "截流式下水道",
+      "year": 1865,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0292",
+      "kind": "tech",
+      "name": "钢筋混凝土",
+      "year": 1867,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0293",
+      "kind": "tech",
+      "name": "苏伊士运河",
+      "year": 1869,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0294",
+      "kind": "tech",
+      "name": "极限量规",
+      "year": 1870,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0295",
+      "kind": "tech",
+      "name": "滚子链",
+      "year": 1880,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0296",
+      "kind": "tech",
+      "name": "悬索桥",
+      "year": 1883,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0297",
+      "kind": "tech",
+      "name": "钢框架",
+      "year": 1885,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0298",
+      "kind": "tech",
+      "name": "自动织机",
+      "year": 1894,
+      "domain": "纺织与轻工"
+    },
+    {
+      "id": "T0299",
+      "kind": "tech",
+      "name": "自动扶梯",
+      "year": 1899,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0300",
+      "kind": "tech",
+      "name": "量块",
+      "year": 1900,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0301",
+      "kind": "tech",
+      "name": "空调",
+      "year": 1902,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0302",
+      "kind": "tech",
+      "name": "流水线",
+      "year": 1913,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0303",
+      "kind": "tech",
+      "name": "巴拿马运河",
+      "year": 1914,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0304",
+      "kind": "tech",
+      "name": "推土机",
+      "year": 1923,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0305",
+      "kind": "tech",
+      "name": "预应力混凝土",
+      "year": 1928,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0306",
+      "kind": "tech",
+      "name": "电子显微镜",
+      "year": 1931,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0307",
+      "kind": "tech",
+      "name": "混凝土拱坝",
+      "year": 1936,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0308",
+      "kind": "tech",
+      "name": "数控机床",
+      "year": 1952,
+      "domain": "采矿与冶金"
+    },
+    {
+      "id": "T0309",
+      "kind": "tech",
+      "name": "陶窑",
+      "year": -7000,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0310",
+      "kind": "tech",
+      "name": "砖",
+      "year": -7000,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0311",
+      "kind": "tech",
+      "name": "石灰",
+      "year": -6000,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0312",
+      "kind": "tech",
+      "name": "环钻术",
+      "year": -5000,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0313",
+      "kind": "tech",
+      "name": "天然漆",
+      "year": -5000,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0314",
+      "kind": "tech",
+      "name": "釉",
+      "year": -4000,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0315",
+      "kind": "tech",
+      "name": "陶轮",
+      "year": -4000,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0316",
+      "kind": "tech",
+      "name": "玻璃",
+      "year": -3500,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0317",
+      "kind": "tech",
+      "name": "草药",
+      "year": -3000,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0318",
+      "kind": "tech",
+      "name": "肥皂",
+      "year": -2800,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0319",
+      "kind": "tech",
+      "name": "硫黄",
+      "year": -2000,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0320",
+      "kind": "tech",
+      "name": "橡胶",
+      "year": -1600,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0321",
+      "kind": "tech",
+      "name": "手术刀",
+      "year": -1500,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0322",
+      "kind": "tech",
+      "name": "外科手术",
+      "year": -500,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0323",
+      "kind": "tech",
+      "name": "硝石",
+      "year": -300,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0324",
+      "kind": "tech",
+      "name": "人体解剖",
+      "year": -300,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0325",
+      "kind": "tech",
+      "name": "针灸",
+      "year": -200,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0326",
+      "kind": "tech",
+      "name": "玻璃吹制",
+      "year": -50,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0327",
+      "kind": "tech",
+      "name": "瓷器",
+      "year": 100,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0328",
+      "kind": "tech",
+      "name": "蒸馏",
+      "year": 300,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0329",
+      "kind": "tech",
+      "name": "黑火药",
+      "year": 850,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0330",
+      "kind": "tech",
+      "name": "人痘接种",
+      "year": 1000,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0331",
+      "kind": "tech",
+      "name": "油漆",
+      "year": 1200,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0332",
+      "kind": "tech",
+      "name": "眼镜",
+      "year": 1286,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0333",
+      "kind": "tech",
+      "name": "硫酸",
+      "year": 1300,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0334",
+      "kind": "tech",
+      "name": "隔离检疫",
+      "year": 1377,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0335",
+      "kind": "tech",
+      "name": "乙醚",
+      "year": 1540,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0336",
+      "kind": "tech",
+      "name": "产钳",
+      "year": 1600,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0337",
+      "kind": "tech",
+      "name": "硝酸",
+      "year": 1648,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0338",
+      "kind": "tech",
+      "name": "体温计",
+      "year": 1714,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0339",
+      "kind": "tech",
+      "name": "甘油",
+      "year": 1779,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0340",
+      "kind": "tech",
+      "name": "煤焦油",
+      "year": 1780,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0341",
+      "kind": "tech",
+      "name": "纯碱",
+      "year": 1791,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0342",
+      "kind": "tech",
+      "name": "疫苗",
+      "year": 1796,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0343",
+      "kind": "tech",
+      "name": "漂白粉",
+      "year": 1799,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0344",
+      "kind": "tech",
+      "name": "吗啡",
+      "year": 1804,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0345",
+      "kind": "tech",
+      "name": "自来水",
+      "year": 1804,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0346",
+      "kind": "tech",
+      "name": "听诊器",
+      "year": 1816,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0347",
+      "kind": "tech",
+      "name": "奎宁",
+      "year": 1820,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0348",
+      "kind": "tech",
+      "name": "静脉输液",
+      "year": 1831,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0349",
+      "kind": "tech",
+      "name": "橡胶硫化",
+      "year": 1839,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0350",
+      "kind": "tech",
+      "name": "磷肥",
+      "year": 1842,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0351",
+      "kind": "tech",
+      "name": "避孕套",
+      "year": 1844,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0352",
+      "kind": "tech",
+      "name": "麻醉",
+      "year": 1846,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0353",
+      "kind": "tech",
+      "name": "洗手消毒",
+      "year": 1847,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0354",
+      "kind": "tech",
+      "name": "硝化甘油",
+      "year": 1847,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0355",
+      "kind": "tech",
+      "name": "烧碱",
+      "year": 1850,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0356",
+      "kind": "tech",
+      "name": "注射器",
+      "year": 1853,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0357",
+      "kind": "tech",
+      "name": "皮下注射",
+      "year": 1855,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0358",
+      "kind": "tech",
+      "name": "合成染料",
+      "year": 1856,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0359",
+      "kind": "tech",
+      "name": "石油炼制",
+      "year": 1856,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0360",
+      "kind": "tech",
+      "name": "巴氏消毒",
+      "year": 1862,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0361",
+      "kind": "tech",
+      "name": "梯恩梯",
+      "year": 1863,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0362",
+      "kind": "tech",
+      "name": "石炭酸消毒",
+      "year": 1867,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0363",
+      "kind": "tech",
+      "name": "赛璐珞",
+      "year": 1869,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0364",
+      "kind": "tech",
+      "name": "止血钳",
+      "year": 1873,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0365",
+      "kind": "tech",
+      "name": "剖宫产",
+      "year": 1882,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0366",
+      "kind": "tech",
+      "name": "高压灭菌",
+      "year": 1884,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0367",
+      "kind": "tech",
+      "name": "局部麻醉",
+      "year": 1884,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0368",
+      "kind": "tech",
+      "name": "狂犬病疫苗",
+      "year": 1885,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0369",
+      "kind": "tech",
+      "name": "回转窑",
+      "year": 1885,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0370",
+      "kind": "tech",
+      "name": "白喉抗毒素",
+      "year": 1891,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0371",
+      "kind": "tech",
+      "name": "X光机",
+      "year": 1895,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0372",
+      "kind": "tech",
+      "name": "X光摄影",
+      "year": 1896,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0373",
+      "kind": "tech",
+      "name": "血压计",
+      "year": 1896,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0374",
+      "kind": "tech",
+      "name": "阿司匹林",
+      "year": 1897,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0375",
+      "kind": "tech",
+      "name": "靛蓝合成",
+      "year": 1897,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0376",
+      "kind": "tech",
+      "name": "医用口罩",
+      "year": 1897,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0377",
+      "kind": "tech",
+      "name": "输血",
+      "year": 1901,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0378",
+      "kind": "tech",
+      "name": "灭蚊防病",
+      "year": 1901,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0379",
+      "kind": "tech",
+      "name": "心电图仪",
+      "year": 1903,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0380",
+      "kind": "tech",
+      "name": "塑料",
+      "year": 1907,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0381",
+      "kind": "tech",
+      "name": "氯气消毒",
+      "year": 1908,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0382",
+      "kind": "tech",
+      "name": "合成橡胶",
+      "year": 1910,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0383",
+      "kind": "tech",
+      "name": "合成氨",
+      "year": 1913,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0384",
+      "kind": "tech",
+      "name": "合成氮肥",
+      "year": 1920,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0385",
+      "kind": "tech",
+      "name": "胰岛素",
+      "year": 1921,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0386",
+      "kind": "tech",
+      "name": "卡介苗",
+      "year": 1921,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0387",
+      "kind": "tech",
+      "name": "青霉素",
+      "year": 1928,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0388",
+      "kind": "tech",
+      "name": "铁肺",
+      "year": 1928,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0389",
+      "kind": "tech",
+      "name": "聚乙烯",
+      "year": 1933,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0390",
+      "kind": "tech",
+      "name": "氯喹",
+      "year": 1934,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0391",
+      "kind": "tech",
+      "name": "尼龙",
+      "year": 1935,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0392",
+      "kind": "tech",
+      "name": "磺胺药",
+      "year": 1935,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0393",
+      "kind": "tech",
+      "name": "催化裂化",
+      "year": 1936,
+      "domain": "化学与材料"
+    },
+    {
+      "id": "T0394",
+      "kind": "tech",
+      "name": "血库",
+      "year": 1937,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0395",
+      "kind": "tech",
+      "name": "滴滴涕",
+      "year": 1939,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0396",
+      "kind": "tech",
+      "name": "青霉素量产",
+      "year": 1943,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0397",
+      "kind": "tech",
+      "name": "链霉素",
+      "year": 1944,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0398",
+      "kind": "tech",
+      "name": "四环素",
+      "year": 1948,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0399",
+      "kind": "tech",
+      "name": "脊髓灰质炎疫苗",
+      "year": 1955,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0400",
+      "kind": "tech",
+      "name": "口服避孕药",
+      "year": 1960,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0401",
+      "kind": "tech",
+      "name": "CT扫描仪",
+      "year": 1972,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0402",
+      "kind": "tech",
+      "name": "DNA重组",
+      "year": 1973,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0403",
+      "kind": "tech",
+      "name": "陶符",
+      "year": -5000,
+      "domain": "基础素养"
+    },
+    {
+      "id": "T0404",
+      "kind": "tech",
+      "name": "泥板",
+      "year": -3300,
+      "domain": "基础素养"
+    },
+    {
+      "id": "T0405",
+      "kind": "tech",
+      "name": "楔形文字",
+      "year": -3200,
+      "domain": "基础素养"
+    },
+    {
+      "id": "T0406",
+      "kind": "tech",
+      "name": "圣书字",
+      "year": -3200,
+      "domain": "基础素养"
+    },
+    {
+      "id": "T0407",
+      "kind": "tech",
+      "name": "莎草纸",
+      "year": -3000,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0408",
+      "kind": "tech",
+      "name": "结绳记事",
+      "year": -2500,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0409",
+      "kind": "tech",
+      "name": "木板船",
+      "year": -2500,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0410",
+      "kind": "tech",
+      "name": "辐条轮",
+      "year": -2100,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0411",
+      "kind": "tech",
+      "name": "马车",
+      "year": -2000,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0412",
+      "kind": "tech",
+      "name": "甲骨文",
+      "year": -1250,
+      "domain": "基础素养"
+    },
+    {
+      "id": "T0413",
+      "kind": "tech",
+      "name": "腓尼基字母",
+      "year": -1100,
+      "domain": "基础素养"
+    },
+    {
+      "id": "T0414",
+      "kind": "tech",
+      "name": "希腊字母",
+      "year": -800,
+      "domain": "基础素养"
+    },
+    {
+      "id": "T0415",
+      "kind": "tech",
+      "name": "烽火台",
+      "year": -800,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0416",
+      "kind": "tech",
+      "name": "算筹",
+      "year": -500,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0417",
+      "kind": "tech",
+      "name": "毛笔",
+      "year": -400,
+      "domain": "基础素养"
+    },
+    {
+      "id": "T0418",
+      "kind": "tech",
+      "name": "竹简",
+      "year": -350,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0419",
+      "kind": "tech",
+      "name": "灯塔",
+      "year": -280,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0420",
+      "kind": "tech",
+      "name": "驿站",
+      "year": -200,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0421",
+      "kind": "tech",
+      "name": "羊皮纸",
+      "year": -200,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0422",
+      "kind": "tech",
+      "name": "舵",
+      "year": 100,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0423",
+      "kind": "tech",
+      "name": "独轮车",
+      "year": 100,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0424",
+      "kind": "tech",
+      "name": "三角帆",
+      "year": 200,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0425",
+      "kind": "tech",
+      "name": "马镫",
+      "year": 300,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0426",
+      "kind": "tech",
+      "name": "阿拉伯数字",
+      "year": 600,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0427",
+      "kind": "tech",
+      "name": "水密隔舱",
+      "year": 700,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0428",
+      "kind": "tech",
+      "name": "雕版印刷",
+      "year": 700,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0429",
+      "kind": "tech",
+      "name": "马蹄铁",
+      "year": 900,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0430",
+      "kind": "tech",
+      "name": "硬帆",
+      "year": 1000,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0431",
+      "kind": "tech",
+      "name": "暗箱",
+      "year": 1000,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0432",
+      "kind": "tech",
+      "name": "指南针",
+      "year": 1080,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0433",
+      "kind": "tech",
+      "name": "算盘",
+      "year": 1300,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0434",
+      "kind": "tech",
+      "name": "印刷机",
+      "year": 1450,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0435",
+      "kind": "tech",
+      "name": "金属活字",
+      "year": 1450,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0436",
+      "kind": "tech",
+      "name": "铅笔",
+      "year": 1565,
+      "domain": "基础素养"
+    },
+    {
+      "id": "T0437",
+      "kind": "tech",
+      "name": "墨卡托投影",
+      "year": 1569,
+      "domain": "基础素养"
+    },
+    {
+      "id": "T0438",
+      "kind": "tech",
+      "name": "计算尺",
+      "year": 1622,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0439",
+      "kind": "tech",
+      "name": "机械计算机",
+      "year": 1642,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0440",
+      "kind": "tech",
+      "name": "公共马车",
+      "year": 1650,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0441",
+      "kind": "tech",
+      "name": "铁轨",
+      "year": 1767,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0442",
+      "kind": "tech",
+      "name": "热气球",
+      "year": 1783,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0443",
+      "kind": "tech",
+      "name": "旗语电报",
+      "year": 1794,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0444",
+      "kind": "tech",
+      "name": "石版印刷",
+      "year": 1796,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0445",
+      "kind": "tech",
+      "name": "蒸汽机车",
+      "year": 1804,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0446",
+      "kind": "tech",
+      "name": "穿孔卡",
+      "year": 1804,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0447",
+      "kind": "tech",
+      "name": "蒸汽轮船",
+      "year": 1807,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0448",
+      "kind": "tech",
+      "name": "自行车",
+      "year": 1818,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0449",
+      "kind": "tech",
+      "name": "铁壳轮船",
+      "year": 1820,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0450",
+      "kind": "tech",
+      "name": "盲文",
+      "year": 1824,
+      "domain": "基础素养"
+    },
+    {
+      "id": "T0451",
+      "kind": "tech",
+      "name": "铁路",
+      "year": 1825,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0452",
+      "kind": "tech",
+      "name": "螺旋桨",
+      "year": 1836,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0453",
+      "kind": "tech",
+      "name": "分析机",
+      "year": 1837,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0454",
+      "kind": "tech",
+      "name": "莫尔斯电报机",
+      "year": 1837,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0455",
+      "kind": "tech",
+      "name": "银版摄影",
+      "year": 1839,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0456",
+      "kind": "tech",
+      "name": "邮票",
+      "year": 1840,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0457",
+      "kind": "tech",
+      "name": "传真",
+      "year": 1843,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0458",
+      "kind": "tech",
+      "name": "轮转印刷机",
+      "year": 1846,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0459",
+      "kind": "tech",
+      "name": "海底电报电缆",
+      "year": 1851,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0460",
+      "kind": "tech",
+      "name": "飞艇",
+      "year": 1852,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0461",
+      "kind": "tech",
+      "name": "地铁",
+      "year": 1863,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0462",
+      "kind": "tech",
+      "name": "打字机",
+      "year": 1874,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0463",
+      "kind": "tech",
+      "name": "留声机",
+      "year": 1877,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0464",
+      "kind": "tech",
+      "name": "电话交换机",
+      "year": 1878,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0465",
+      "kind": "tech",
+      "name": "有轨电车",
+      "year": 1881,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0466",
+      "kind": "tech",
+      "name": "摩托车",
+      "year": 1885,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0467",
+      "kind": "tech",
+      "name": "汽车",
+      "year": 1886,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0468",
+      "kind": "tech",
+      "name": "充气轮胎",
+      "year": 1888,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0469",
+      "kind": "tech",
+      "name": "胶片",
+      "year": 1889,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0470",
+      "kind": "tech",
+      "name": "霍尔瑞斯制表机",
+      "year": 1890,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0471",
+      "kind": "tech",
+      "name": "自动电话交换机",
+      "year": 1891,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0472",
+      "kind": "tech",
+      "name": "滑翔机",
+      "year": 1891,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0473",
+      "kind": "tech",
+      "name": "电影",
+      "year": 1895,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0474",
+      "kind": "tech",
+      "name": "无线电",
+      "year": 1896,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0475",
+      "kind": "tech",
+      "name": "飞机",
+      "year": 1903,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0476",
+      "kind": "tech",
+      "name": "履带",
+      "year": 1904,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0477",
+      "kind": "tech",
+      "name": "胶版印刷",
+      "year": 1904,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0478",
+      "kind": "tech",
+      "name": "电子管",
+      "year": 1906,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0479",
+      "kind": "tech",
+      "name": "坦克",
+      "year": 1916,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0480",
+      "kind": "tech",
+      "name": "无线电广播",
+      "year": 1920,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0481",
+      "kind": "tech",
+      "name": "电视",
+      "year": 1926,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0482",
+      "kind": "tech",
+      "name": "雷达",
+      "year": 1935,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0483",
+      "kind": "tech",
+      "name": "磁带录音",
+      "year": 1935,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0484",
+      "kind": "tech",
+      "name": "喷气发动机",
+      "year": 1937,
+      "domain": "能源与动力"
+    },
+    {
+      "id": "T0485",
+      "kind": "tech",
+      "name": "直升机",
+      "year": 1939,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0486",
+      "kind": "tech",
+      "name": "喷气式飞机",
+      "year": 1939,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0487",
+      "kind": "tech",
+      "name": "电子计算机",
+      "year": 1946,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0488",
+      "kind": "tech",
+      "name": "晶体管",
+      "year": 1947,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0489",
+      "kind": "tech",
+      "name": "喷气式客机",
+      "year": 1952,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0490",
+      "kind": "tech",
+      "name": "集装箱",
+      "year": 1956,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0491",
+      "kind": "tech",
+      "name": "人工智能",
+      "year": 1956,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0492",
+      "kind": "tech",
+      "name": "集成电路",
+      "year": 1958,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0493",
+      "kind": "tech",
+      "name": "静电复印",
+      "year": 1959,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0494",
+      "kind": "tech",
+      "name": "互联网",
+      "year": 1969,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0495",
+      "kind": "tech",
+      "name": "手机",
+      "year": 1973,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0496",
+      "kind": "tech",
+      "name": "全球定位系统",
+      "year": 1978,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0497",
+      "kind": "tech",
+      "name": "货币",
+      "year": -3000,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0498",
+      "kind": "tech",
+      "name": "信用",
+      "year": -1800,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0499",
+      "kind": "tech",
+      "name": "成文法",
+      "year": -1754,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0500",
+      "kind": "tech",
+      "name": "抵押",
+      "year": -1750,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0501",
+      "kind": "tech",
+      "name": "硬币",
+      "year": -600,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0502",
+      "kind": "tech",
+      "name": "图书馆",
+      "year": -300,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0503",
+      "kind": "tech",
+      "name": "度量衡",
+      "year": -221,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0504",
+      "kind": "tech",
+      "name": "拍卖",
+      "year": -125,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0505",
+      "kind": "tech",
+      "name": "地暖",
+      "year": -100,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0506",
+      "kind": "tech",
+      "name": "公共浴场",
+      "year": -25,
+      "domain": "建筑与土木"
+    },
+    {
+      "id": "T0507",
+      "kind": "tech",
+      "name": "消防队",
+      "year": 6,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0508",
+      "kind": "tech",
+      "name": "罗马法",
+      "year": 533,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0509",
+      "kind": "tech",
+      "name": "科举制",
+      "year": 605,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0510",
+      "kind": "tech",
+      "name": "飞钱",
+      "year": 800,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0511",
+      "kind": "tech",
+      "name": "医院",
+      "year": 1000,
+      "domain": "医药卫生"
+    },
+    {
+      "id": "T0512",
+      "kind": "tech",
+      "name": "纸币",
+      "year": 1024,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0513",
+      "kind": "tech",
+      "name": "大学",
+      "year": 1088,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0514",
+      "kind": "tech",
+      "name": "行会",
+      "year": 1100,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0515",
+      "kind": "tech",
+      "name": "汇票",
+      "year": 1200,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0516",
+      "kind": "tech",
+      "name": "公证",
+      "year": 1250,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0517",
+      "kind": "tech",
+      "name": "保险",
+      "year": 1347,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0518",
+      "kind": "tech",
+      "name": "商业银行",
+      "year": 1397,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0519",
+      "kind": "tech",
+      "name": "专利制度",
+      "year": 1474,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0520",
+      "kind": "tech",
+      "name": "复式簿记",
+      "year": 1494,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0521",
+      "kind": "tech",
+      "name": "济贫法",
+      "year": 1601,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0522",
+      "kind": "tech",
+      "name": "股份公司",
+      "year": 1602,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0523",
+      "kind": "tech",
+      "name": "报纸",
+      "year": 1605,
+      "domain": "交通与信息"
+    },
+    {
+      "id": "T0524",
+      "kind": "tech",
+      "name": "证券交易所",
+      "year": 1611,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0525",
+      "kind": "tech",
+      "name": "广告",
+      "year": 1625,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0526",
+      "kind": "tech",
+      "name": "中央银行",
+      "year": 1668,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0527",
+      "kind": "tech",
+      "name": "政府预算",
+      "year": 1689,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0528",
+      "kind": "tech",
+      "name": "义务教育",
+      "year": 1763,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0529",
+      "kind": "tech",
+      "name": "清算所",
+      "year": 1773,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0530",
+      "kind": "tech",
+      "name": "公制",
+      "year": 1799,
+      "domain": "机械与仪器"
+    },
+    {
+      "id": "T0531",
+      "kind": "tech",
+      "name": "审计",
+      "year": 1807,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0532",
+      "kind": "tech",
+      "name": "合作社",
+      "year": 1844,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0533",
+      "kind": "tech",
+      "name": "百货商店",
+      "year": 1852,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0534",
+      "kind": "tech",
+      "name": "有限责任",
+      "year": 1855,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0535",
+      "kind": "tech",
+      "name": "分期付款",
+      "year": 1856,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0536",
+      "kind": "tech",
+      "name": "邮购",
+      "year": 1861,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0537",
+      "kind": "tech",
+      "name": "商标制度",
+      "year": 1875,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0538",
+      "kind": "tech",
+      "name": "社会保障",
+      "year": 1889,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0539",
+      "kind": "tech",
+      "name": "城墙",
+      "year": -3000,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0540",
+      "kind": "tech",
+      "name": "青铜剑",
+      "year": -2500,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0541",
+      "kind": "tech",
+      "name": "甲胄",
+      "year": -1500,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0542",
+      "kind": "tech",
+      "name": "十字弓",
+      "year": -400,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0543",
+      "kind": "tech",
+      "name": "火门枪",
+      "year": 1300,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0544",
+      "kind": "tech",
+      "name": "火炮",
+      "year": 1330,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0545",
+      "kind": "tech",
+      "name": "火绳枪",
+      "year": 1450,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0546",
+      "kind": "tech",
+      "name": "棱堡",
+      "year": 1500,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0547",
+      "kind": "tech",
+      "name": "刺刀",
+      "year": 1570,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0548",
+      "kind": "tech",
+      "name": "燧发枪",
+      "year": 1610,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0549",
+      "kind": "tech",
+      "name": "潜艇",
+      "year": 1620,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0550",
+      "kind": "tech",
+      "name": "金属定装弹",
+      "year": 1845,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0551",
+      "kind": "tech",
+      "name": "铁甲舰",
+      "year": 1859,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0552",
+      "kind": "tech",
+      "name": "机枪",
+      "year": 1884,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0553",
+      "kind": "tech",
+      "name": "毒气弹",
+      "year": 1915,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0554",
+      "kind": "tech",
+      "name": "原子弹",
+      "year": 1945,
+      "domain": "制度、商业与军事"
+    },
+    {
+      "id": "T0555",
+      "kind": "tech",
+      "name": "壁画",
+      "year": -7000,
+      "domain": "艺术与休闲"
+    },
+    {
+      "id": "T0556",
+      "kind": "tech",
+      "name": "贾湖骨笛",
+      "year": -7000,
+      "domain": "艺术与休闲"
+    },
+    {
+      "id": "T0557",
+      "kind": "tech",
+      "name": "镶嵌画",
+      "year": -3000,
+      "domain": "艺术与休闲"
+    },
+    {
+      "id": "T0558",
+      "kind": "tech",
+      "name": "管风琴",
+      "year": -250,
+      "domain": "艺术与休闲"
+    },
+    {
+      "id": "T0559",
+      "kind": "tech",
+      "name": "国际象棋",
+      "year": 600,
+      "domain": "艺术与休闲"
+    },
+    {
+      "id": "T0560",
+      "kind": "tech",
+      "name": "版画",
+      "year": 868,
+      "domain": "艺术与休闲"
+    },
+    {
+      "id": "T0561",
+      "kind": "tech",
+      "name": "五线谱",
+      "year": 1025,
+      "domain": "艺术与休闲"
+    },
+    {
+      "id": "T0562",
+      "kind": "tech",
+      "name": "油画",
+      "year": 1420,
+      "domain": "艺术与休闲"
+    },
+    {
+      "id": "T0563",
+      "kind": "tech",
+      "name": "透视法",
+      "year": 1425,
+      "domain": "艺术与休闲"
+    },
+    {
+      "id": "T0564",
+      "kind": "tech",
+      "name": "乐谱印刷",
+      "year": 1501,
+      "domain": "艺术与休闲"
+    },
+    {
+      "id": "T0565",
+      "kind": "tech",
+      "name": "歌剧院",
+      "year": 1637,
+      "domain": "艺术与休闲"
+    },
+    {
+      "id": "T0566",
+      "kind": "tech",
+      "name": "钢琴",
+      "year": 1700,
+      "domain": "艺术与休闲"
+    },
+    {
+      "id": "T0567",
+      "kind": "tech",
+      "name": "足球",
+      "year": 1863,
+      "domain": "艺术与休闲"
+    },
+    {
+      "id": "B0001",
+      "kind": "book",
+      "name": "吉尔伽美什史诗",
+      "year": -2100,
+      "field": "文学"
+    },
+    {
+      "id": "B0002",
+      "kind": "book",
+      "name": "汉谟拉比法典",
+      "year": -1750,
+      "field": "法律"
+    },
+    {
+      "id": "B0003",
+      "kind": "book",
+      "name": "荷马史诗",
+      "year": -750,
+      "field": "文学"
+    },
+    {
+      "id": "B0004",
+      "kind": "book",
+      "name": "奥义书",
+      "year": -700,
+      "field": "哲学"
+    },
+    {
+      "id": "B0005",
+      "kind": "book",
+      "name": "诗经",
+      "year": -600,
+      "field": "文学"
+    },
+    {
+      "id": "B0006",
+      "kind": "book",
+      "name": "孙子兵法",
+      "year": -500,
+      "field": "军事"
+    },
+    {
+      "id": "B0007",
+      "kind": "book",
+      "name": "妙闻集",
+      "year": -500,
+      "field": "医学"
+    },
+    {
+      "id": "B0008",
+      "kind": "book",
+      "name": "论语",
+      "year": -450,
+      "field": "哲学"
+    },
+    {
+      "id": "B0009",
+      "kind": "book",
+      "name": "十二铜表法",
+      "year": -450,
+      "field": "法律"
+    },
+    {
+      "id": "B0010",
+      "kind": "book",
+      "name": "希罗多德历史",
+      "year": -440,
+      "field": "历史"
+    },
+    {
+      "id": "B0011",
+      "kind": "book",
+      "name": "伯罗奔尼撒战争史",
+      "year": -400,
+      "field": "历史"
+    },
+    {
+      "id": "B0012",
+      "kind": "book",
+      "name": "希波克拉底文集",
+      "year": -400,
+      "field": "医学"
+    },
+    {
+      "id": "B0013",
+      "kind": "book",
+      "name": "道德经",
+      "year": -400,
+      "field": "哲学"
+    },
+    {
+      "id": "B0014",
+      "kind": "book",
+      "name": "理想国",
+      "year": -375,
+      "field": "哲学"
+    },
+    {
+      "id": "B0015",
+      "kind": "book",
+      "name": "墨经",
+      "year": -350,
+      "field": "物理"
+    },
+    {
+      "id": "B0016",
+      "kind": "book",
+      "name": "动物志",
+      "year": -340,
+      "field": "生物"
+    },
+    {
+      "id": "B0017",
+      "kind": "book",
+      "name": "政治学",
+      "year": -330,
+      "field": "政治"
+    },
+    {
+      "id": "B0018",
+      "kind": "book",
+      "name": "植物志",
+      "year": -310,
+      "field": "生物"
+    },
+    {
+      "id": "B0019",
+      "kind": "book",
+      "name": "几何原本",
+      "year": -300,
+      "field": "数学"
+    },
+    {
+      "id": "B0020",
+      "kind": "book",
+      "name": "政事论",
+      "year": -300,
+      "field": "政治"
+    },
+    {
+      "id": "B0021",
+      "kind": "book",
+      "name": "考工记",
+      "year": -300,
+      "field": "工程"
+    },
+    {
+      "id": "B0022",
+      "kind": "book",
+      "name": "摩诃婆罗多",
+      "year": -300,
+      "field": "文学"
+    },
+    {
+      "id": "B0023",
+      "kind": "book",
+      "name": "论浮体",
+      "year": -250,
+      "field": "物理"
+    },
+    {
+      "id": "B0024",
+      "kind": "book",
+      "name": "黄帝内经",
+      "year": -200,
+      "field": "医学"
+    },
+    {
+      "id": "B0025",
+      "kind": "book",
+      "name": "摩奴法典",
+      "year": -200,
+      "field": "法律"
+    },
+    {
+      "id": "B0026",
+      "kind": "book",
+      "name": "周髀算经",
+      "year": -100,
+      "field": "天文"
+    },
+    {
+      "id": "B0027",
+      "kind": "book",
+      "name": "史记",
+      "year": -91,
+      "field": "历史"
+    },
+    {
+      "id": "B0028",
+      "kind": "book",
+      "name": "论农业",
+      "year": -37,
+      "field": "农学"
+    },
+    {
+      "id": "B0029",
+      "kind": "book",
+      "name": "建筑十书",
+      "year": -30,
+      "field": "工程"
+    },
+    {
+      "id": "B0030",
+      "kind": "book",
+      "name": "地理学",
+      "year": 20,
+      "field": "地理"
+    },
+    {
+      "id": "B0031",
+      "kind": "book",
+      "name": "自然史（老普林尼）",
+      "year": 77,
+      "field": "自然史"
+    },
+    {
+      "id": "B0032",
+      "kind": "book",
+      "name": "圣经",
+      "year": 100,
+      "field": "宗教"
+    },
+    {
+      "id": "B0033",
+      "kind": "book",
+      "name": "九章算术",
+      "year": 100,
+      "field": "数学"
+    },
+    {
+      "id": "B0034",
+      "kind": "book",
+      "name": "神农本草经",
+      "year": 100,
+      "field": "医学"
+    },
+    {
+      "id": "B0035",
+      "kind": "book",
+      "name": "阇罗迦集",
+      "year": 100,
+      "field": "医学"
+    },
+    {
+      "id": "B0036",
+      "kind": "book",
+      "name": "天文学大成",
+      "year": 150,
+      "field": "天文"
+    },
+    {
+      "id": "B0037",
+      "kind": "book",
+      "name": "舞论",
+      "year": 200,
+      "field": "艺术"
+    },
+    {
+      "id": "B0038",
+      "kind": "book",
+      "name": "伤寒杂病论",
+      "year": 210,
+      "field": "医学"
+    },
+    {
+      "id": "B0039",
+      "kind": "book",
+      "name": "针灸甲乙经",
+      "year": 282,
+      "field": "医学"
+    },
+    {
+      "id": "B0040",
+      "kind": "book",
+      "name": "肘后备急方",
+      "year": 341,
+      "field": "医学"
+    },
+    {
+      "id": "B0041",
+      "kind": "book",
+      "name": "阿耶波多历书",
+      "year": 499,
+      "field": "天文"
+    },
+    {
+      "id": "B0042",
+      "kind": "book",
+      "name": "文心雕龙",
+      "year": 501,
+      "field": "文学"
+    },
+    {
+      "id": "B0043",
+      "kind": "book",
+      "name": "水经注",
+      "year": 527,
+      "field": "地理"
+    },
+    {
+      "id": "B0044",
+      "kind": "book",
+      "name": "齐民要术",
+      "year": 533,
+      "field": "农学"
+    },
+    {
+      "id": "B0045",
+      "kind": "book",
+      "name": "查士丁尼民法大全",
+      "year": 533,
+      "field": "法律"
+    },
+    {
+      "id": "B0046",
+      "kind": "book",
+      "name": "婆罗摩笈多历书",
+      "year": 628,
+      "field": "数学"
+    },
+    {
+      "id": "B0047",
+      "kind": "book",
+      "name": "大唐西域记",
+      "year": 646,
+      "field": "地理"
+    },
+    {
+      "id": "B0048",
+      "kind": "book",
+      "name": "古兰经",
+      "year": 650,
+      "field": "宗教"
+    },
+    {
+      "id": "B0049",
+      "kind": "book",
+      "name": "唐律疏议",
+      "year": 653,
+      "field": "法律"
+    },
+    {
+      "id": "B0050",
+      "kind": "book",
+      "name": "新修本草",
+      "year": 659,
+      "field": "医学"
+    },
+    {
+      "id": "B0051",
+      "kind": "book",
+      "name": "茶经",
+      "year": 780,
+      "field": "农学"
+    },
+    {
+      "id": "B0052",
+      "kind": "book",
+      "name": "代数学",
+      "year": 820,
+      "field": "数学"
+    },
+    {
+      "id": "B0053",
+      "kind": "book",
+      "name": "医学集成",
+      "year": 900,
+      "field": "医学"
+    },
+    {
+      "id": "B0054",
+      "kind": "book",
+      "name": "秘典",
+      "year": 900,
+      "field": "化学"
+    },
+    {
+      "id": "B0055",
+      "kind": "book",
+      "name": "光学之书",
+      "year": 1021,
+      "field": "物理"
+    },
+    {
+      "id": "B0056",
+      "kind": "book",
+      "name": "医典",
+      "year": 1025,
+      "field": "医学"
+    },
+    {
+      "id": "B0057",
+      "kind": "book",
+      "name": "印度志",
+      "year": 1030,
+      "field": "地理"
+    },
+    {
+      "id": "B0058",
+      "kind": "book",
+      "name": "武经总要",
+      "year": 1044,
+      "field": "军事"
+    },
+    {
+      "id": "B0059",
+      "kind": "book",
+      "name": "资治通鉴",
+      "year": 1084,
+      "field": "历史"
+    },
+    {
+      "id": "B0060",
+      "kind": "book",
+      "name": "梦溪笔谈",
+      "year": 1088,
+      "field": "工程"
+    },
+    {
+      "id": "B0061",
+      "kind": "book",
+      "name": "营造法式",
+      "year": 1103,
+      "field": "工程"
+    },
+    {
+      "id": "B0062",
+      "kind": "book",
+      "name": "陈旉农书",
+      "year": 1149,
+      "field": "农学"
+    },
+    {
+      "id": "B0063",
+      "kind": "book",
+      "name": "利拉瓦蒂",
+      "year": 1150,
+      "field": "数学"
+    },
+    {
+      "id": "B0064",
+      "kind": "book",
+      "name": "精巧装置书",
+      "year": 1206,
+      "field": "工程"
+    },
+    {
+      "id": "B0065",
+      "kind": "book",
+      "name": "数书九章",
+      "year": 1247,
+      "field": "数学"
+    },
+    {
+      "id": "B0066",
+      "kind": "book",
+      "name": "洗冤集录",
+      "year": 1247,
+      "field": "医学"
+    },
+    {
+      "id": "B0067",
+      "kind": "book",
+      "name": "神学大全",
+      "year": 1265,
+      "field": "哲学"
+    },
+    {
+      "id": "B0068",
+      "kind": "book",
+      "name": "伊尔汗星表",
+      "year": 1272,
+      "field": "天文"
+    },
+    {
+      "id": "B0069",
+      "kind": "book",
+      "name": "马可·波罗游记",
+      "year": 1298,
+      "field": "地理"
+    },
+    {
+      "id": "B0070",
+      "kind": "book",
+      "name": "王祯农书",
+      "year": 1313,
+      "field": "农学"
+    },
+    {
+      "id": "B0071",
+      "kind": "book",
+      "name": "伊本·白图泰游记",
+      "year": 1355,
+      "field": "地理"
+    },
+    {
+      "id": "B0072",
+      "kind": "book",
+      "name": "历史绪论",
+      "year": 1377,
+      "field": "历史"
+    },
+    {
+      "id": "B0073",
+      "kind": "book",
+      "name": "论绘画",
+      "year": 1435,
+      "field": "艺术"
+    },
+    {
+      "id": "B0074",
+      "kind": "book",
+      "name": "论建筑",
+      "year": 1452,
+      "field": "工程"
+    },
+    {
+      "id": "B0075",
+      "kind": "book",
+      "name": "君主论",
+      "year": 1513,
+      "field": "政治"
+    },
+    {
+      "id": "B0076",
+      "kind": "book",
+      "name": "天体运行论",
+      "year": 1543,
+      "field": "天文"
+    },
+    {
+      "id": "B0077",
+      "kind": "book",
+      "name": "人体构造",
+      "year": 1543,
+      "field": "医学"
+    },
+    {
+      "id": "B0078",
+      "kind": "book",
+      "name": "非洲记述",
+      "year": 1550,
+      "field": "地理"
+    },
+    {
+      "id": "B0079",
+      "kind": "book",
+      "name": "矿冶全书",
+      "year": 1556,
+      "field": "工程"
+    },
+    {
+      "id": "B0080",
+      "kind": "book",
+      "name": "佛罗伦萨法典",
+      "year": 1577,
+      "field": "历史"
+    },
+    {
+      "id": "B0081",
+      "kind": "book",
+      "name": "本草纲目",
+      "year": 1578,
+      "field": "医学"
+    },
+    {
+      "id": "B0082",
+      "kind": "book",
+      "name": "论磁石",
+      "year": 1600,
+      "field": "物理"
+    },
+    {
+      "id": "B0083",
+      "kind": "book",
+      "name": "印加王室评论",
+      "year": 1609,
+      "field": "历史"
+    },
+    {
+      "id": "B0084",
+      "kind": "book",
+      "name": "新工具",
+      "year": 1620,
+      "field": "哲学"
+    },
+    {
+      "id": "B0085",
+      "kind": "book",
+      "name": "莎士比亚第一对开本",
+      "year": 1623,
+      "field": "文学"
+    },
+    {
+      "id": "B0086",
+      "kind": "book",
+      "name": "心血运动论",
+      "year": 1628,
+      "field": "医学"
+    },
+    {
+      "id": "B0087",
+      "kind": "book",
+      "name": "农政全书",
+      "year": 1633,
+      "field": "农学"
+    },
+    {
+      "id": "B0088",
+      "kind": "book",
+      "name": "天工开物",
+      "year": 1637,
+      "field": "工程"
+    },
+    {
+      "id": "B0089",
+      "kind": "book",
+      "name": "方法论",
+      "year": 1637,
+      "field": "哲学"
+    },
+    {
+      "id": "B0090",
+      "kind": "book",
+      "name": "两种新科学的对话",
+      "year": 1638,
+      "field": "物理"
+    },
+    {
+      "id": "B0091",
+      "kind": "book",
+      "name": "徐霞客游记",
+      "year": 1641,
+      "field": "地理"
+    },
+    {
+      "id": "B0092",
+      "kind": "book",
+      "name": "瘟疫论",
+      "year": 1642,
+      "field": "医学"
+    },
+    {
+      "id": "B0093",
+      "kind": "book",
+      "name": "利维坦",
+      "year": 1651,
+      "field": "政治"
+    },
+    {
+      "id": "B0094",
+      "kind": "book",
+      "name": "怀疑派化学家",
+      "year": 1661,
+      "field": "化学"
+    },
+    {
+      "id": "B0095",
+      "kind": "book",
+      "name": "显微图谱",
+      "year": 1665,
+      "field": "生物"
+    },
+    {
+      "id": "B0096",
+      "kind": "book",
+      "name": "自然哲学的数学原理",
+      "year": 1687,
+      "field": "物理"
+    },
+    {
+      "id": "B0097",
+      "kind": "book",
+      "name": "光学",
+      "year": 1704,
+      "field": "物理"
+    },
+    {
+      "id": "B0098",
+      "kind": "book",
+      "name": "自然系统",
+      "year": 1735,
+      "field": "生物"
+    },
+    {
+      "id": "B0099",
+      "kind": "book",
+      "name": "自然史（布丰）",
+      "year": 1749,
+      "field": "自然史"
+    },
+    {
+      "id": "B0100",
+      "kind": "book",
+      "name": "电学实验与观察",
+      "year": 1751,
+      "field": "物理"
+    },
+    {
+      "id": "B0101",
+      "kind": "book",
+      "name": "百科全书",
+      "year": 1751,
+      "field": "综合"
+    },
+    {
+      "id": "B0102",
+      "kind": "book",
+      "name": "社会契约论",
+      "year": 1762,
+      "field": "政治"
+    },
+    {
+      "id": "B0103",
+      "kind": "book",
+      "name": "论犯罪与刑罚",
+      "year": 1764,
+      "field": "法律"
+    },
+    {
+      "id": "B0104",
+      "kind": "book",
+      "name": "国富论",
+      "year": 1776,
+      "field": "经济"
+    },
+    {
+      "id": "B0105",
+      "kind": "book",
+      "name": "纯粹理性批判",
+      "year": 1781,
+      "field": "哲学"
+    },
+    {
+      "id": "B0106",
+      "kind": "book",
+      "name": "联邦党人文集",
+      "year": 1788,
+      "field": "政治"
+    },
+    {
+      "id": "B0107",
+      "kind": "book",
+      "name": "化学基本论述",
+      "year": 1789,
+      "field": "化学"
+    },
+    {
+      "id": "B0108",
+      "kind": "book",
+      "name": "牛痘接种探究",
+      "year": 1798,
+      "field": "医学"
+    },
+    {
+      "id": "B0109",
+      "kind": "book",
+      "name": "人口原理",
+      "year": 1798,
+      "field": "经济"
+    },
+    {
+      "id": "B0110",
+      "kind": "book",
+      "name": "化学哲学新体系",
+      "year": 1808,
+      "field": "化学"
+    },
+    {
+      "id": "B0111",
+      "kind": "book",
+      "name": "政治经济学及赋税原理",
+      "year": 1817,
+      "field": "经济"
+    },
+    {
+      "id": "B0112",
+      "kind": "book",
+      "name": "关于火的动力之思考",
+      "year": 1824,
+      "field": "物理"
+    },
+    {
+      "id": "B0113",
+      "kind": "book",
+      "name": "地质学原理",
+      "year": 1830,
+      "field": "地质"
+    },
+    {
+      "id": "B0114",
+      "kind": "book",
+      "name": "战争论",
+      "year": 1832,
+      "field": "军事"
+    },
+    {
+      "id": "B0115",
+      "kind": "book",
+      "name": "论美国的民主",
+      "year": 1835,
+      "field": "政治"
+    },
+    {
+      "id": "B0116",
+      "kind": "book",
+      "name": "电学实验研究",
+      "year": 1839,
+      "field": "物理"
+    },
+    {
+      "id": "B0117",
+      "kind": "book",
+      "name": "有机化学在农业和生理学中的应用",
+      "year": 1840,
+      "field": "化学"
+    },
+    {
+      "id": "B0118",
+      "kind": "book",
+      "name": "海国图志",
+      "year": 1843,
+      "field": "地理"
+    },
+    {
+      "id": "B0119",
+      "kind": "book",
+      "name": "宇宙",
+      "year": 1845,
+      "field": "地理"
+    },
+    {
+      "id": "B0120",
+      "kind": "book",
+      "name": "物种起源",
+      "year": 1859,
+      "field": "生物"
+    },
+    {
+      "id": "B0121",
+      "kind": "book",
+      "name": "论自由",
+      "year": 1859,
+      "field": "政治"
+    },
+    {
+      "id": "B0122",
+      "kind": "book",
+      "name": "护理札记",
+      "year": 1859,
+      "field": "医学"
+    },
+    {
+      "id": "B0123",
+      "kind": "book",
+      "name": "古代法",
+      "year": 1861,
+      "field": "法律"
+    },
+    {
+      "id": "B0124",
+      "kind": "book",
+      "name": "植物杂交试验",
+      "year": 1866,
+      "field": "生物"
+    },
+    {
+      "id": "B0125",
+      "kind": "book",
+      "name": "资本论",
+      "year": 1867,
+      "field": "经济"
+    },
+    {
+      "id": "B0126",
+      "kind": "book",
+      "name": "化学原理",
+      "year": 1869,
+      "field": "化学"
+    },
+    {
+      "id": "B0127",
+      "kind": "book",
+      "name": "电磁学通论",
+      "year": 1873,
+      "field": "物理"
+    },
+    {
+      "id": "B0128",
+      "kind": "book",
+      "name": "梦的解析",
+      "year": 1899,
+      "field": "心理"
+    },
+    {
+      "id": "B0129",
+      "kind": "book",
+      "name": "印度自治",
+      "year": 1909,
+      "field": "政治"
+    },
+    {
+      "id": "B0130",
+      "kind": "book",
+      "name": "科学管理原理",
+      "year": 1911,
+      "field": "管理"
+    },
+    {
+      "id": "B0131",
+      "kind": "book",
+      "name": "狭义与广义相对论浅说",
+      "year": 1916,
+      "field": "物理"
+    },
+    {
+      "id": "B0132",
+      "kind": "book",
+      "name": "普通语言学教程",
+      "year": 1916,
+      "field": "语言"
+    },
+    {
+      "id": "B0133",
+      "kind": "book",
+      "name": "基因论",
+      "year": 1926,
+      "field": "生物"
+    },
+    {
+      "id": "B0134",
+      "kind": "book",
+      "name": "就业、利息和货币通论",
+      "year": 1936,
+      "field": "经济"
+    },
+    {
+      "id": "B0135",
+      "kind": "book",
+      "name": "博弈论与经济行为",
+      "year": 1944,
+      "field": "经济"
+    },
+    {
+      "id": "B0136",
+      "kind": "book",
+      "name": "控制论",
+      "year": 1948,
+      "field": "信息"
+    },
+    {
+      "id": "B0137",
+      "kind": "book",
+      "name": "通信的数学理论",
+      "year": 1948,
+      "field": "信息"
+    },
+    {
+      "id": "B0138",
+      "kind": "book",
+      "name": "核酸的分子结构",
+      "year": 1953,
+      "field": "生物"
+    },
+    {
+      "id": "B0139",
+      "kind": "book",
+      "name": "中国科学技术史",
+      "year": 1954,
+      "field": "历史"
+    }
+  ],
+  "edges": [
+    {
+      "from": "T0428",
+      "to": "T0008",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0454",
+      "to": "T0009",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0029",
+      "to": "T0010",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0011",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0014",
+      "to": "T0017",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0015",
+      "to": "T0018",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0014",
+      "to": "T0019",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0014",
+      "to": "T0020",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0014",
+      "to": "T0021",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0014",
+      "to": "T0022",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0014",
+      "to": "T0023",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0021",
+      "to": "T0024",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0016",
+      "to": "T0025",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0016",
+      "to": "T0026",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0016",
+      "to": "T0027",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0016",
+      "to": "T0028",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0022",
+      "to": "T0029",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0016",
+      "to": "T0030",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0016",
+      "to": "T0031",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0015",
+      "to": "T0032",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0022",
+      "to": "T0032",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0016",
+      "to": "T0033",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0016",
+      "to": "T0034",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0022",
+      "to": "T0035",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0018",
+      "to": "T0036",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0016",
+      "to": "T0037",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0016",
+      "to": "T0038",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0035",
+      "to": "T0039",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0026",
+      "to": "T0040",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0028",
+      "to": "T0040",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0021",
+      "to": "T0041",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0016",
+      "to": "T0042",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0018",
+      "to": "T0043",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0018",
+      "to": "T0044",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0041",
+      "to": "T0045",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0016",
+      "to": "T0046",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0035",
+      "to": "T0047",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0025",
+      "to": "T0048",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0016",
+      "to": "T0049",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0047",
+      "to": "T0050",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0028",
+      "to": "T0050",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0016",
+      "to": "T0051",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0049",
+      "to": "T0052",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0026",
+      "to": "T0052",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0036",
+      "to": "T0053",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0044",
+      "to": "T0054",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0018",
+      "to": "T0054",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0018",
+      "to": "T0055",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0041",
+      "to": "T0055",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0046",
+      "to": "T0056",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0018",
+      "to": "T0056",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0014",
+      "to": "T0057",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0015",
+      "to": "T0058",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0047",
+      "to": "T0059",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0120",
+      "to": "T0060",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0028",
+      "to": "T0061",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0027",
+      "to": "T0061",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0003",
+      "to": "T0062",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0016",
+      "to": "T0063",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0024",
+      "to": "T0064",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0039",
+      "to": "T0064",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0020",
+      "to": "T0065",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0047",
+      "to": "T0066",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0066",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0042",
+      "to": "T0067",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0045",
+      "to": "T0068",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0066",
+      "to": "T0069",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0070",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0003",
+      "to": "T0070",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0065",
+      "to": "T0071",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0137",
+      "to": "T0071",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0068",
+      "to": "T0072",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0063",
+      "to": "T0073",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0065",
+      "to": "T0073",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0074",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0015",
+      "to": "T0075",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0076",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0003",
+      "to": "T0076",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0077",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0041",
+      "to": "T0078",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0060",
+      "to": "T0079",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0137",
+      "to": "T0079",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0066",
+      "to": "T0080",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0066",
+      "to": "T0081",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0081",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0081",
+      "to": "T0082",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0060",
+      "to": "T0083",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0083",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0068",
+      "to": "T0084",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0084",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0222",
+      "to": "T0084",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0248",
+      "to": "T0085",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0078",
+      "to": "T0085",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0078",
+      "to": "T0086",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0137",
+      "to": "T0086",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0248",
+      "to": "T0086",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0085",
+      "to": "T0087",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0086",
+      "to": "T0087",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0088",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0079",
+      "to": "T0088",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0084",
+      "to": "T0089",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0089",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0222",
+      "to": "T0089",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0137",
+      "to": "T0089",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0065",
+      "to": "T0090",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0090",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0091",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0091",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0237",
+      "to": "T0091",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0051",
+      "to": "T0092",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0092",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0092",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0237",
+      "to": "T0092",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0015",
+      "to": "T0093",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0319",
+      "to": "T0094",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0060",
+      "to": "T0094",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0074",
+      "to": "T0094",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0087",
+      "to": "T0095",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0095",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0096",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0096",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0097",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0090",
+      "to": "T0097",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0019",
+      "to": "T0098",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0098",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0231",
+      "to": "T0098",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0099",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0100",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0057",
+      "to": "T0101",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0015",
+      "to": "T0102",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0006",
+      "to": "T0102",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0057",
+      "to": "T0103",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0103",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0091",
+      "to": "T0104",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0096",
+      "to": "T0104",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0065",
+      "to": "T0105",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0033",
+      "to": "T0106",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0181",
+      "to": "T0107",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0107",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0099",
+      "to": "T0108",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0108",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0106",
+      "to": "T0109",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0034",
+      "to": "T0109",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0037",
+      "to": "T0110",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0105",
+      "to": "T0110",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0110",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0106",
+      "to": "T0111",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0106",
+      "to": "T0112",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0015",
+      "to": "T0115",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0015",
+      "to": "T0116",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0115",
+      "to": "T0116",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0116",
+      "to": "T0117",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0115",
+      "to": "T0117",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0113",
+      "to": "T0118",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0118",
+      "to": "T0119",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0113",
+      "to": "T0119",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0116",
+      "to": "T0120",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0058",
+      "to": "T0120",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0116",
+      "to": "T0121",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0058",
+      "to": "T0121",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0015",
+      "to": "T0122",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0116",
+      "to": "T0123",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0116",
+      "to": "T0124",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0058",
+      "to": "T0124",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0015",
+      "to": "T0125",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0058",
+      "to": "T0125",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0120",
+      "to": "T0126",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0116",
+      "to": "T0126",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0115",
+      "to": "T0126",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0119",
+      "to": "T0128",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0118",
+      "to": "T0128",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0121",
+      "to": "T0129",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0125",
+      "to": "T0129",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0120",
+      "to": "T0130",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0058",
+      "to": "T0130",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0058",
+      "to": "T0131",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0125",
+      "to": "T0131",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0132",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0058",
+      "to": "T0132",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0133",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0058",
+      "to": "T0133",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0125",
+      "to": "T0133",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0133",
+      "to": "T0134",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0058",
+      "to": "T0134",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0135",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0115",
+      "to": "T0135",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0058",
+      "to": "T0135",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0136",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0058",
+      "to": "T0136",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0137",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0136",
+      "to": "T0138",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0138",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0133",
+      "to": "T0140",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0058",
+      "to": "T0140",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0137",
+      "to": "T0141",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0125",
+      "to": "T0141",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0113",
+      "to": "T0142",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0140",
+      "to": "T0143",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0124",
+      "to": "T0143",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0133",
+      "to": "T0144",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0141",
+      "to": "T0144",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0058",
+      "to": "T0144",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0133",
+      "to": "T0145",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0140",
+      "to": "T0145",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0058",
+      "to": "T0145",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0146",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0133",
+      "to": "T0147",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0058",
+      "to": "T0147",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0115",
+      "to": "T0148",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0058",
+      "to": "T0148",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0133",
+      "to": "T0149",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0116",
+      "to": "T0149",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0124",
+      "to": "T0150",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0128",
+      "to": "T0151",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0125",
+      "to": "T0151",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0127",
+      "to": "T0152",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0015",
+      "to": "T0152",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0015",
+      "to": "T0153",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0142",
+      "to": "T0154",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0015",
+      "to": "T0154",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0144",
+      "to": "T0155",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0154",
+      "to": "T0155",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0015",
+      "to": "T0156",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0003",
+      "to": "T0156",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0144",
+      "to": "T0156",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0144",
+      "to": "T0157",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0154",
+      "to": "T0157",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0148",
+      "to": "T0158",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0158",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0159",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0153",
+      "to": "T0160",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0133",
+      "to": "T0160",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0160",
+      "to": "T0161",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0137",
+      "to": "T0161",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0142",
+      "to": "T0162",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0015",
+      "to": "T0162",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0116",
+      "to": "T0163",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0148",
+      "to": "T0163",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0159",
+      "to": "T0164",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0144",
+      "to": "T0164",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0162",
+      "to": "T0165",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0163",
+      "to": "T0166",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0163",
+      "to": "T0167",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0058",
+      "to": "T0167",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0015",
+      "to": "T0168",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0150",
+      "to": "T0168",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0163",
+      "to": "T0169",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0150",
+      "to": "T0169",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0137",
+      "to": "T0170",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0144",
+      "to": "T0171",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0171",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0169",
+      "to": "T0172",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0150",
+      "to": "T0172",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0173",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0169",
+      "to": "T0173",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0150",
+      "to": "T0174",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0163",
+      "to": "T0175",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0166",
+      "to": "T0175",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0163",
+      "to": "T0176",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0166",
+      "to": "T0176",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0133",
+      "to": "T0177",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0144",
+      "to": "T0177",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0125",
+      "to": "T0177",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0178",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0144",
+      "to": "T0178",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0179",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0163",
+      "to": "T0180",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0121",
+      "to": "T0180",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0162",
+      "to": "T0181",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0181",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0133",
+      "to": "T0182",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0153",
+      "to": "T0182",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0162",
+      "to": "T0182",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0183",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0169",
+      "to": "T0183",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0166",
+      "to": "T0184",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0184",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0178",
+      "to": "T0185",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0185",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0181",
+      "to": "T0186",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0177",
+      "to": "T0187",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0188",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0189",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0058",
+      "to": "T0189",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0189",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0170",
+      "to": "T0190",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0190",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0191",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0188",
+      "to": "T0191",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0186",
+      "to": "T0192",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0164",
+      "to": "T0193",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0170",
+      "to": "T0193",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0183",
+      "to": "T0194",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0169",
+      "to": "T0194",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0166",
+      "to": "T0195",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0195",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0196",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0194",
+      "to": "T0196",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0178",
+      "to": "T0197",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0152",
+      "to": "T0197",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0183",
+      "to": "T0198",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0169",
+      "to": "T0198",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0146",
+      "to": "T0199",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0199",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0183",
+      "to": "T0200",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0194",
+      "to": "T0200",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0198",
+      "to": "T0200",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0186",
+      "to": "T0201",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0202",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0195",
+      "to": "T0203",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0115",
+      "to": "T0203",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0204",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0167",
+      "to": "T0204",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0179",
+      "to": "T0205",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0205",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0202",
+      "to": "T0206",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0193",
+      "to": "T0207",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0207",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0185",
+      "to": "T0208",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0195",
+      "to": "T0209",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0204",
+      "to": "T0210",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0179",
+      "to": "T0211",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0173",
+      "to": "T0211",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0193",
+      "to": "T0212",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0189",
+      "to": "T0213",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0202",
+      "to": "T0213",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0179",
+      "to": "T0215",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0205",
+      "to": "T0215",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0177",
+      "to": "T0216",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0202",
+      "to": "T0216",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0214",
+      "to": "T0217",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0193",
+      "to": "T0217",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0217",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0215",
+      "to": "T0219",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0205",
+      "to": "T0219",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0220",
+      "to": "T0225",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0310",
+      "to": "T0225",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0309",
+      "to": "T0225",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0311",
+      "to": "T0226",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0003",
+      "to": "T0227",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0310",
+      "to": "T0228",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0225",
+      "to": "T0228",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0225",
+      "to": "T0229",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0002",
+      "to": "T0230",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0224",
+      "to": "T0232",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0221",
+      "to": "T0233",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0221",
+      "to": "T0234",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0003",
+      "to": "T0235",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0227",
+      "to": "T0235",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0229",
+      "to": "T0236",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0237",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0120",
+      "to": "T0237",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0120",
+      "to": "T0238",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0003",
+      "to": "T0238",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0221",
+      "to": "T0239",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0224",
+      "to": "T0239",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0002",
+      "to": "T0240",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0234",
+      "to": "T0241",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0226",
+      "to": "T0242",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0002",
+      "to": "T0243",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0003",
+      "to": "T0244",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0244",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0229",
+      "to": "T0245",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0242",
+      "to": "T0245",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0003",
+      "to": "T0246",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0120",
+      "to": "T0246",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0237",
+      "to": "T0247",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0223",
+      "to": "T0247",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0248",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0229",
+      "to": "T0249",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0234",
+      "to": "T0250",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0234",
+      "to": "T0251",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0252",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0237",
+      "to": "T0253",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0137",
+      "to": "T0253",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0229",
+      "to": "T0254",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0237",
+      "to": "T0255",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0255",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0228",
+      "to": "T0257",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0002",
+      "to": "T0258",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0255",
+      "to": "T0260",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0007",
+      "to": "T0261",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0260",
+      "to": "T0262",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0262",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0237",
+      "to": "T0263",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0263",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0264",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0256",
+      "to": "T0265",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0007",
+      "to": "T0266",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0262",
+      "to": "T0267",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0255",
+      "to": "T0267",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0231",
+      "to": "T0268",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0268",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0269",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0229",
+      "to": "T0269",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0270",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0268",
+      "to": "T0271",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0271",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0272",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0231",
+      "to": "T0273",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0237",
+      "to": "T0273",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0222",
+      "to": "T0274",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0231",
+      "to": "T0275",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0002",
+      "to": "T0276",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0311",
+      "to": "T0277",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0226",
+      "to": "T0277",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0278",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0278",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0237",
+      "to": "T0279",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0345",
+      "to": "T0280",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0281",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0281",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0282",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0282",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0231",
+      "to": "T0283",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0275",
+      "to": "T0283",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0284",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0273",
+      "to": "T0285",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0272",
+      "to": "T0285",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0258",
+      "to": "T0286",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0273",
+      "to": "T0286",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0287",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0287",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0288",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0288",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0011",
+      "to": "T0289",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0289",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0290",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0290",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0228",
+      "to": "T0291",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0277",
+      "to": "T0291",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0277",
+      "to": "T0292",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0292",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0234",
+      "to": "T0293",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0282",
+      "to": "T0293",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0272",
+      "to": "T0294",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0237",
+      "to": "T0295",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0295",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0264",
+      "to": "T0296",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0296",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0297",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0284",
+      "to": "T0297",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0089",
+      "to": "T0298",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0289",
+      "to": "T0299",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0299",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0283",
+      "to": "T0300",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0301",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0272",
+      "to": "T0302",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0302",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0234",
+      "to": "T0303",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0251",
+      "to": "T0303",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0282",
+      "to": "T0303",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0107",
+      "to": "T0304",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0292",
+      "to": "T0305",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0006",
+      "to": "T0306",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0306",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0292",
+      "to": "T0307",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0275",
+      "to": "T0308",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0308",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0018",
+      "to": "T0309",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0309",
+      "to": "T0311",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0018",
+      "to": "T0314",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0309",
+      "to": "T0314",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0018",
+      "to": "T0315",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0309",
+      "to": "T0316",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0120",
+      "to": "T0321",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0312",
+      "to": "T0322",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0321",
+      "to": "T0322",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0321",
+      "to": "T0324",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0316",
+      "to": "T0326",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0309",
+      "to": "T0327",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0314",
+      "to": "T0327",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0018",
+      "to": "T0328",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0323",
+      "to": "T0329",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0319",
+      "to": "T0329",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0316",
+      "to": "T0332",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0319",
+      "to": "T0333",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0333",
+      "to": "T0335",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0328",
+      "to": "T0335",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0321",
+      "to": "T0336",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0336",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0323",
+      "to": "T0337",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0333",
+      "to": "T0337",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0326",
+      "to": "T0338",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0318",
+      "to": "T0339",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0328",
+      "to": "T0340",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0333",
+      "to": "T0341",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0311",
+      "to": "T0341",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0330",
+      "to": "T0342",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0311",
+      "to": "T0343",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0317",
+      "to": "T0344",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0324",
+      "to": "T0346",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0317",
+      "to": "T0347",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0320",
+      "to": "T0349",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0319",
+      "to": "T0349",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0333",
+      "to": "T0350",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0349",
+      "to": "T0351",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0335",
+      "to": "T0352",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0322",
+      "to": "T0352",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0343",
+      "to": "T0353",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0339",
+      "to": "T0354",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0337",
+      "to": "T0354",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0333",
+      "to": "T0354",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0341",
+      "to": "T0355",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0311",
+      "to": "T0355",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0326",
+      "to": "T0356",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0356",
+      "to": "T0357",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0340",
+      "to": "T0358",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0328",
+      "to": "T0359",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0006",
+      "to": "T0360",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0337",
+      "to": "T0361",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0333",
+      "to": "T0361",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0340",
+      "to": "T0362",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0322",
+      "to": "T0362",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0337",
+      "to": "T0363",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0321",
+      "to": "T0364",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0352",
+      "to": "T0365",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0362",
+      "to": "T0365",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0322",
+      "to": "T0365",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0366",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0360",
+      "to": "T0366",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0352",
+      "to": "T0367",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0342",
+      "to": "T0368",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0277",
+      "to": "T0369",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0369",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0342",
+      "to": "T0370",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0356",
+      "to": "T0370",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0371",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0371",
+      "to": "T0372",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0455",
+      "to": "T0372",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0349",
+      "to": "T0373",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0346",
+      "to": "T0373",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0340",
+      "to": "T0374",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0358",
+      "to": "T0375",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0340",
+      "to": "T0375",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0322",
+      "to": "T0376",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0356",
+      "to": "T0377",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0379",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0340",
+      "to": "T0380",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0343",
+      "to": "T0381",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0349",
+      "to": "T0382",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0340",
+      "to": "T0382",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0383",
+      "to": "T0384",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0333",
+      "to": "T0384",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0356",
+      "to": "T0385",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0342",
+      "to": "T0386",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0006",
+      "to": "T0387",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0388",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0380",
+      "to": "T0389",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0358",
+      "to": "T0390",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0340",
+      "to": "T0391",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0380",
+      "to": "T0391",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0358",
+      "to": "T0392",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0359",
+      "to": "T0393",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0377",
+      "to": "T0394",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0394",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0340",
+      "to": "T0395",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0387",
+      "to": "T0396",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0387",
+      "to": "T0397",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0387",
+      "to": "T0398",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0342",
+      "to": "T0399",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0371",
+      "to": "T0401",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0401",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0404",
+      "to": "T0405",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0410",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0410",
+      "to": "T0411",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0406",
+      "to": "T0413",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0413",
+      "to": "T0414",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0417",
+      "to": "T0418",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0411",
+      "to": "T0420",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0409",
+      "to": "T0422",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0423",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0010",
+      "to": "T0424",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0425",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0409",
+      "to": "T0427",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0004",
+      "to": "T0428",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0429",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0010",
+      "to": "T0430",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0432",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0416",
+      "to": "T0433",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0008",
+      "to": "T0434",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0003",
+      "to": "T0434",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0008",
+      "to": "T0435",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0002",
+      "to": "T0437",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0432",
+      "to": "T0437",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0005",
+      "to": "T0438",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0005",
+      "to": "T0439",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0411",
+      "to": "T0440",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0441",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0441",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0007",
+      "to": "T0443",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0428",
+      "to": "T0444",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0445",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0441",
+      "to": "T0445",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0004",
+      "to": "T0446",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0447",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0409",
+      "to": "T0447",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0448",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0449",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0447",
+      "to": "T0449",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0004",
+      "to": "T0450",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0445",
+      "to": "T0451",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0441",
+      "to": "T0451",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0452",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0439",
+      "to": "T0453",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0446",
+      "to": "T0453",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0454",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0431",
+      "to": "T0455",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0428",
+      "to": "T0456",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0004",
+      "to": "T0456",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0434",
+      "to": "T0456",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0457",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0434",
+      "to": "T0458",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0458",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0454",
+      "to": "T0459",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0459",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0442",
+      "to": "T0460",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0460",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0451",
+      "to": "T0461",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0445",
+      "to": "T0461",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0003",
+      "to": "T0462",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0009",
+      "to": "T0464",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0464",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0465",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0441",
+      "to": "T0465",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0181",
+      "to": "T0466",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0448",
+      "to": "T0466",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0181",
+      "to": "T0467",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0467",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0448",
+      "to": "T0468",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0455",
+      "to": "T0469",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0446",
+      "to": "T0470",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0470",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0464",
+      "to": "T0471",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0471",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0455",
+      "to": "T0473",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0469",
+      "to": "T0473",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0454",
+      "to": "T0474",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0474",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0181",
+      "to": "T0475",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0472",
+      "to": "T0475",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0001",
+      "to": "T0476",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0444",
+      "to": "T0477",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0458",
+      "to": "T0477",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0478",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0181",
+      "to": "T0479",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0479",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0544",
+      "to": "T0479",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0476",
+      "to": "T0479",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0474",
+      "to": "T0480",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0478",
+      "to": "T0480",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0474",
+      "to": "T0481",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0478",
+      "to": "T0481",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0474",
+      "to": "T0482",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0478",
+      "to": "T0482",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0482",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0454",
+      "to": "T0482",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0483",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0478",
+      "to": "T0483",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0181",
+      "to": "T0485",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0452",
+      "to": "T0485",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0475",
+      "to": "T0486",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0484",
+      "to": "T0486",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0478",
+      "to": "T0487",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0487",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0486",
+      "to": "T0489",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0451",
+      "to": "T0490",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0467",
+      "to": "T0490",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0487",
+      "to": "T0491",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0488",
+      "to": "T0492",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0455",
+      "to": "T0493",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0172",
+      "to": "T0493",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0487",
+      "to": "T0494",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0009",
+      "to": "T0494",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0009",
+      "to": "T0495",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0474",
+      "to": "T0495",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0474",
+      "to": "T0496",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0487",
+      "to": "T0496",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "T0498",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "T0499",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0498",
+      "to": "T0500",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0497",
+      "to": "T0501",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "T0502",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0005",
+      "to": "T0503",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0497",
+      "to": "T0504",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0505",
+      "to": "T0506",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0499",
+      "to": "T0508",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "T0509",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0004",
+      "to": "T0509",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0004",
+      "to": "T0510",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "T0510",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "T0511",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0510",
+      "to": "T0512",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0004",
+      "to": "T0512",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0428",
+      "to": "T0512",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "T0513",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0497",
+      "to": "T0514",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "T0515",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0497",
+      "to": "T0515",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0508",
+      "to": "T0516",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "T0516",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "T0517",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0497",
+      "to": "T0517",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0515",
+      "to": "T0518",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0499",
+      "to": "T0519",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "T0520",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0005",
+      "to": "T0520",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0499",
+      "to": "T0521",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0520",
+      "to": "T0522",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0518",
+      "to": "T0522",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0428",
+      "to": "T0523",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0004",
+      "to": "T0523",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0522",
+      "to": "T0524",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0523",
+      "to": "T0525",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0428",
+      "to": "T0525",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0518",
+      "to": "T0526",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0512",
+      "to": "T0526",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0499",
+      "to": "T0528",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0518",
+      "to": "T0529",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0515",
+      "to": "T0529",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0503",
+      "to": "T0530",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0527",
+      "to": "T0531",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0520",
+      "to": "T0531",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0522",
+      "to": "T0532",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0525",
+      "to": "T0533",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0520",
+      "to": "T0533",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0522",
+      "to": "T0534",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0499",
+      "to": "T0534",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0498",
+      "to": "T0535",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0456",
+      "to": "T0536",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0525",
+      "to": "T0536",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0428",
+      "to": "T0536",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0514",
+      "to": "T0537",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0519",
+      "to": "T0537",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0517",
+      "to": "T0538",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0527",
+      "to": "T0538",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0120",
+      "to": "T0540",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0120",
+      "to": "T0541",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0017",
+      "to": "T0542",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0329",
+      "to": "T0543",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0120",
+      "to": "T0543",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0329",
+      "to": "T0544",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0120",
+      "to": "T0544",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0544",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0543",
+      "to": "T0545",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0329",
+      "to": "T0545",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0545",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0539",
+      "to": "T0546",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0544",
+      "to": "T0546",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0545",
+      "to": "T0547",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0547",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0545",
+      "to": "T0548",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0329",
+      "to": "T0548",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0548",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0329",
+      "to": "T0550",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0120",
+      "to": "T0550",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "T0551",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0551",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0544",
+      "to": "T0551",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0550",
+      "to": "T0552",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0131",
+      "to": "T0552",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0544",
+      "to": "T0553",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0004",
+      "to": "T0560",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0428",
+      "to": "T0560",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "T0561",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0002",
+      "to": "T0563",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0008",
+      "to": "T0564",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0561",
+      "to": "T0564",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0564",
+      "to": "T0565",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0563",
+      "to": "T0565",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "B0001",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "B0002",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0002",
+      "to": "T0499",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "T0405",
+      "to": "B0003",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "B0004",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "B0005",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "B0006",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0007",
+      "to": "T0322",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "T0405",
+      "to": "B0008",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "B0009",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0009",
+      "to": "T0499",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0009",
+      "to": "T0508",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "T0405",
+      "to": "B0010",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "B0011",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "B0012",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0012",
+      "to": "T0317",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "T0405",
+      "to": "B0014",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0015",
+      "to": "T0003",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "T0405",
+      "to": "B0017",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0002",
+      "to": "B0019",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0019",
+      "to": "T0002",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0020",
+      "to": "T0527",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "T0120",
+      "to": "B0021",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0021",
+      "to": "T0120",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "T0405",
+      "to": "B0022",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0002",
+      "to": "B0023",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0024",
+      "to": "T0325",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "T0005",
+      "to": "B0026",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0026",
+      "to": "T0230",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "T0405",
+      "to": "B0027",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0028",
+      "to": "T0059",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "T0002",
+      "to": "B0029",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0029",
+      "to": "T0242",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0029",
+      "to": "T0229",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0029",
+      "to": "T0236",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "T0405",
+      "to": "B0031",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "B0032",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0005",
+      "to": "B0033",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0033",
+      "to": "T0005",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0034",
+      "to": "T0317",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0035",
+      "to": "T0317",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "T0002",
+      "to": "B0036",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0036",
+      "to": "T0243",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0024",
+      "to": "B0038",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0038",
+      "to": "T0317",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0024",
+      "to": "B0039",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0039",
+      "to": "T0325",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0038",
+      "to": "B0040",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0040",
+      "to": "T0317",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0041",
+      "to": "T0005",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "T0405",
+      "to": "B0042",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "B0043",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0044",
+      "to": "T0059",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0044",
+      "to": "T0061",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0044",
+      "to": "T0033",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0009",
+      "to": "B0045",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0045",
+      "to": "T0508",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0041",
+      "to": "B0046",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0046",
+      "to": "T0426",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "T0405",
+      "to": "B0047",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "B0048",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0405",
+      "to": "B0049",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0049",
+      "to": "T0499",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0034",
+      "to": "B0050",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0050",
+      "to": "T0317",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0051",
+      "to": "T0013",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "T0005",
+      "to": "B0052",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0052",
+      "to": "T0426",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0012",
+      "to": "B0053",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0053",
+      "to": "T0317",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0054",
+      "to": "T0328",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "T0002",
+      "to": "B0055",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0055",
+      "to": "T0006",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0055",
+      "to": "T0007",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0012",
+      "to": "B0056",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0053",
+      "to": "B0056",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0056",
+      "to": "T0317",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0006",
+      "to": "B0058",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0058",
+      "to": "T0329",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0058",
+      "to": "T0432",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0027",
+      "to": "B0059",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0060",
+      "to": "T0008",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0060",
+      "to": "T0432",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0021",
+      "to": "B0061",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0061",
+      "to": "T0223",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0044",
+      "to": "B0062",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0062",
+      "to": "T0059",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0062",
+      "to": "T0061",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0046",
+      "to": "B0063",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0063",
+      "to": "T0005",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "T0002",
+      "to": "B0064",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0064",
+      "to": "T0237",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0064",
+      "to": "T0244",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0064",
+      "to": "T0238",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0033",
+      "to": "B0065",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0065",
+      "to": "T0005",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0032",
+      "to": "B0067",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0036",
+      "to": "B0068",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0044",
+      "to": "B0070",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0062",
+      "to": "B0070",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0070",
+      "to": "T0008",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0070",
+      "to": "T0137",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0070",
+      "to": "T0070",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "T0002",
+      "to": "B0073",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0073",
+      "to": "T0563",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0029",
+      "to": "B0074",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0074",
+      "to": "T0229",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0036",
+      "to": "B0076",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0077",
+      "to": "T0324",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0079",
+      "to": "T0131",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0079",
+      "to": "T0151",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0079",
+      "to": "T0238",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0034",
+      "to": "B0081",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0050",
+      "to": "B0081",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0081",
+      "to": "T0317",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0082",
+      "to": "T0432",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0077",
+      "to": "B0086",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0086",
+      "to": "T0324",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0044",
+      "to": "B0087",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0070",
+      "to": "B0087",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0087",
+      "to": "T0059",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0087",
+      "to": "T0061",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0087",
+      "to": "T0137",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0021",
+      "to": "B0088",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0060",
+      "to": "B0088",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0088",
+      "to": "T0004",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0088",
+      "to": "T0008",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0088",
+      "to": "T0131",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0019",
+      "to": "B0089",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0019",
+      "to": "B0090",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0024",
+      "to": "B0092",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0092",
+      "to": "T0334",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0014",
+      "to": "B0093",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0054",
+      "to": "B0094",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0006",
+      "to": "B0095",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0095",
+      "to": "T0006",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0019",
+      "to": "B0096",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0090",
+      "to": "B0096",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0096",
+      "to": "T0261",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0019",
+      "to": "B0097",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0007",
+      "to": "B0097",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0097",
+      "to": "T0261",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0100",
+      "to": "T0012",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0084",
+      "to": "B0101",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0093",
+      "to": "B0102",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0014",
+      "to": "B0103",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0089",
+      "to": "B0105",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0102",
+      "to": "B0106",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0094",
+      "to": "B0107",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0108",
+      "to": "T0342",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0104",
+      "to": "B0109",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0107",
+      "to": "B0110",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0104",
+      "to": "B0111",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "T0156",
+      "to": "B0112",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0112",
+      "to": "T0181",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0112",
+      "to": "T0156",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0006",
+      "to": "B0114",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0100",
+      "to": "B0116",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0116",
+      "to": "T0172",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0116",
+      "to": "T0173",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0107",
+      "to": "B0117",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0117",
+      "to": "T0383",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0117",
+      "to": "T0384",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0030",
+      "to": "B0118",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0113",
+      "to": "B0120",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0120",
+      "to": "T0033",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0122",
+      "to": "T0511",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0045",
+      "to": "B0123",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0124",
+      "to": "T0106",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0104",
+      "to": "B0125",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0111",
+      "to": "B0125",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0110",
+      "to": "B0126",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0116",
+      "to": "B0127",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0127",
+      "to": "T0474",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0104",
+      "to": "B0130",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0130",
+      "to": "T0302",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0120",
+      "to": "B0133",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0124",
+      "to": "B0133",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0133",
+      "to": "T0106",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0104",
+      "to": "B0134",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0136",
+      "to": "T0487",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0136",
+      "to": "T0491",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0137",
+      "to": "T0487",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0137",
+      "to": "T0494",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0133",
+      "to": "B0138",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0138",
+      "to": "T0402",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0060",
+      "to": "B0139",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0088",
+      "to": "B0139",
+      "kind": "prerequisite"
+    },
+    {
+      "from": "B0139",
+      "to": "T0004",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0139",
+      "to": "T0008",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0139",
+      "to": "T0432",
+      "kind": "knowledge_link"
+    },
+    {
+      "from": "B0139",
+      "to": "T0329",
+      "kind": "knowledge_link"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+# 讨论存档索引
+
+| 轮次 | 主题 | 文件 |
+|---|---|---|
+| 第 1 轮 | 可行性、参考实验与游戏 | [round-01](round-01-feasibility-and-references.md) |
+| 第 2 轮 | 著名实验清单 | [round-02](round-02-famous-experiments.md) |
+| 第 3 轮 | 性能分级、多维人物评价、LLM、大地图与「降临」观察 | [round-03](round-03-attention-lod-llm-ui.md) |
+| 第 4 轮 | 可行性复核 | [round-04](round-04-feasibility-assessment.md) |
+| 第 5 轮 | 个体模型与先天禀赋 | [round-05](round-05-individual-model.md) |
+| 第 6 轮 | 判定速率化、隐因子、后天状态 | [round-06](round-06-rate-latent-state.md) |
+| 第 7 轮 | 更多隐因子、祖源与遗传、技能—工具—教育、离散情绪、遗传与母婴词条、选 B | [round-07](round-07-diversity-genetics-skills-emotions.md) |
+| 第 8 轮 | 近亲婚配；43 项技能清单的来源与待审状态 | [round-08](round-08-consanguinity-and-skill-provenance.md) |
+| 第 9 轮 | 历史技术—工具—书籍—技能知识基线：567 个技术—工具、139 本书、88 项技能、前置图与审核 | [round-09](round-09-knowledge-graph-and-skill-audit.md) |
+| 第 10 轮 | 世界运行设计起步：知识载体 C、六类组织、能力驱动创新、书籍体系、野生种驯化粒度 | [round-10](round-10-world-rules-and-domestication.md) |
+| 第 11 轮 | 野生动植物驯化：五轴性状、四阶段、首批 14 条驯化里程碑与三个手算样例 | [round-11](round-11-domestication-five-traits.md) |
+| 第 12 轮 | 随机性校正（全员滚动）与事件卡 | [round-12](round-12-randomness-and-event-cards.md) |
+| 第 13 轮 | 行为全景；违法是法律体系判定，不是固化标签 | [round-13](round-13-behavior-taxonomy.md) |
+| 第 14 轮 | 物件/合成表、资源基线、基准补齐与独立评审后的修复 | [round-14](round-14-objects-resources-and-benchmarks.md) |
+| 第 15 轮 | 独立评审问题逐项修复：时基/随机/状态/两阶段/MVP/接口收口与复评 | [round-15](round-15-review-fixes.md) |
+| 第 16 轮 | C1 物件创新范围裁定（方案 B）：粗原型留 C1，验证/采用/stable 与 E2E-2 归 C2 | [round-16](round-16-c1-scope-ruling-b.md) |
+| 第 17 轮 | 玩法设想：种子世界、游猎起点与纯观察者 3D 视角 | [round-17](round-17-gameplay-vision.md) |
+| 第 18 轮 | 确认方案 A：玩法原型归 C2；玩法骨架三选一 | [round-18](round-18-gameplay-prototype-scope.md) |
+| 第 19 轮 | 骨架选 1+2（自然纪录片 + 文明编年史）；种子决定什么待定 | [round-19](round-19-documentary-and-chronicle.md) |
+| 第 20 轮 | 种子选乙（世界性格卡）；一局的时间跨度待定 | [round-20](round-20-world-trait-card-time-span.md) |
+| 第 21 轮 | 路线选 3：首版游猎营地切片，再向文明长剧扩；首版规模待定 | [round-21](round-21-roadmap-3-first-slice-scale.md) |
+| 第 22 轮 | 首版选丙：5,000 人级；用注意力机制承载规模；5,000 人如何组成待定 | [round-22](round-22-first-slice-5000-and-attention.md) |
+| 第 23 轮 | 撤销预设营地/部落三选一；世界要建模级/连续网状，群体由个人互动涌现 | [round-23](round-23-mesh-world-and-emergent-groups.md) |
+| 第 24 轮 | 可行性：三维网格世界可行；5,000 人长期模拟要事件驱动并实测；群体涌现靠规则，不保戏剧性 | [round-24](round-24-feasibility-of-mesh-world-and-emergent-groups.md) |
+| 第 25 轮 | 体量估为中大型独立模拟游戏；方块通模+遗传表型；每天两存档点可行，但需事件日志和增量，不减少逐时模拟 | [round-25](round-25-scope-blocky-models-and-storage.md) |
+| 第 26 轮 | 本机实测：Ultra 9 275HX + 32GB + RTX 5060 8GB + 1TB NVMe；5,000 人舒适目标，2–5 万轻量人是压力区 | [round-26](round-26-machine-capacity.md) |
+| 第 27 轮 | 首版规模锁定 5,000 活人；改称「游猎生活切片」，逐块收束玩法设计 | [round-27](round-27-lock-5000.md) |
+| 第 28 轮 | 改口：不是游猎生活切片，而是文明发展进程；首版至少走到定居，取食等沿用 CheckResolver 掷骰 | [round-28](round-28-civilization-not-forager-slice.md) |
+| 第 29 轮 | 玩家要看的是每个人的禀赋、经历、技能、关系；长相靠边，只留最低限度辨认外观 | [round-29](round-29-character-record-over-appearance.md) |
+| 第 30 轮 | 世界最小几何单位为方块/体素，区块负责生成/存储/渲染而非社会组织；准备全栈开发，待定技术栈 | [round-30](round-30-voxel-blocks-and-fullstack-start.md) |
+
+## 每轮格式
+
+- 日期
+- 用户原话
+- 助手回复要点
+- 本轮确定事项 / 待办
+
+第 30 轮之后的新讨论，按 round-31……继续编号。

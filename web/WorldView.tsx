@@ -2,6 +2,14 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { Overview, PersonLite, WorldData } from '../src/core/contracts.js';
+import {
+  CAMERA_TURN_RATE,
+  clampOrbitTarget,
+  horizontalMove,
+  isResetViewKey,
+  navigationInput,
+  panSpeedForDistance
+} from './cameraNavigation.js';
 
 interface WorldViewProps {
   world: WorldData | null;
@@ -36,6 +44,18 @@ const SETTLEMENT_COLORS = [
   '#e4da9a'
 ];
 const UNSETTLED_COLOR = '#f0dcb8';
+const NAVIGATION_CODES = new Set([
+  'KeyW',
+  'KeyA',
+  'KeyS',
+  'KeyD',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'KeyQ',
+  'KeyE'
+]);
 
 function hash2(x: number, z: number, seed: number): number {
   let h = (x * 374761393 + z * 668265263 + (seed >>> 0) * 2654435761) >>> 0;
@@ -64,10 +84,12 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
   const peopleRef = useRef<PersonLite[]>([]);
   const onSelectRef = useRef(onSelect);
   const selectedRef = useRef(selectedId);
+  const worldRef = useRef<WorldData | null>(null);
 
   peopleRef.current = overview?.people ?? [];
   onSelectRef.current = onSelect;
   selectedRef.current = selectedId;
+  worldRef.current = world;
 
   // Scene, camera, controls, lights, animation loop.
   useEffect(() => {
@@ -90,6 +112,8 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
 
     const controls = new OrbitControls(camera, canvas);
     controls.target.set(0, 6, 0);
+    controls.enablePan = true;
+    controls.screenSpacePanning = false;
     controls.enableDamping = true;
     controls.dampingFactor = 0.075;
     controls.rotateSpeed = 0.52;
@@ -100,6 +124,7 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
     controls.minPolarAngle = 0.1;
     controls.maxPolarAngle = Math.PI / 2 - 0.05;
     controls.update();
+    controls.saveState();
 
     scene.add(new THREE.HemisphereLight(0xe2f3dc, 0x182c25, 1.55));
     const sun = new THREE.DirectionalLight(0xffe6b8, 2.7);
@@ -221,16 +246,80 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
       downAt = null;
     };
     const onContextMenu = (event: MouseEvent) => event.preventDefault();
+    const onPointerDownCapture = (event: PointerEvent) => {
+      if (event.button !== 0) return;
+      // Trackpads have no right button: Shift + left-drag is the pan gesture.
+      controls.mouseButtons.LEFT = event.shiftKey ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    };
+
+    const pressedKeys = new Set<string>();
+    const isTypingTarget = (target: EventTarget | null): boolean => {
+      const element =
+        target instanceof HTMLElement
+          ? target
+          : document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null;
+      return Boolean(
+        element?.isContentEditable || element?.closest('input, textarea, select, [contenteditable="true"]')
+      );
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (isTypingTarget(event.target)) return;
+      if (isResetViewKey(event.code)) {
+        event.preventDefault();
+        pressedKeys.clear();
+        controls.reset();
+        return;
+      }
+      if (!NAVIGATION_CODES.has(event.code)) return;
+      event.preventDefault();
+      pressedKeys.add(event.code);
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      pressedKeys.delete(event.code);
+    };
+    const onWindowBlur = () => pressedKeys.clear();
 
     canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointerdown', onPointerDownCapture, true);
     canvas.addEventListener('pointerup', onPointerUp);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerleave', onPointerLeave);
     canvas.addEventListener('contextmenu', onContextMenu);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onWindowBlur);
     canvas.style.cursor = 'grab';
 
-    const animate = () => {
+    const viewDirection = new THREE.Vector3();
+    let lastFrame = performance.now();
+    const animate = (now: number) => {
       const t = performance.now() / 1000;
+      const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
+      lastFrame = now;
+      const input = navigationInput(pressedKeys);
+      if (input.turn !== 0) controls.rotateLeft(input.turn * CAMERA_TURN_RATE * dt);
+      if (input.forward !== 0 || input.right !== 0) {
+        camera.getWorldDirection(viewDirection);
+        const move = horizontalMove({ x: viewDirection.x, z: viewDirection.z }, input.forward, input.right);
+        const step = panSpeedForDistance(controls.getDistance()) * dt;
+        const nextTarget = clampOrbitTarget(
+          {
+            x: controls.target.x + move.x * step,
+            y: controls.target.y,
+            z: controls.target.z + move.z * step
+          },
+          (worldRef.current?.size ?? 128) / 2
+        );
+        const dx = nextTarget.x - controls.target.x;
+        const dz = nextTarget.z - controls.target.z;
+        controls.target.x = nextTarget.x;
+        controls.target.z = nextTarget.z;
+        camera.position.x += dx;
+        camera.position.z += dz;
+      }
       controls.update();
       if (runtime.water) runtime.water.position.y = runtime.waterBaseY + Math.sin(t * 0.8) * 0.035;
       if (runtime.marker?.visible) {
@@ -251,10 +340,14 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
       if (hoverFrame) cancelAnimationFrame(hoverFrame);
       observer.disconnect();
       canvas.removeEventListener('pointerdown', onPointerDown);
+      canvas.removeEventListener('pointerdown', onPointerDownCapture, true);
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerleave', onPointerLeave);
       canvas.removeEventListener('contextmenu', onContextMenu);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onWindowBlur);
       controls.dispose();
       disposeObject(scene);
       renderer.dispose();
@@ -440,7 +533,7 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
       <canvas
         ref={canvasRef}
         className="world-canvas"
-        aria-label="可旋转、缩放、点击人物的方块河谷三维地图"
+        aria-label="可旋转、平移、缩放、点击人物的方块河谷三维地图"
       />
       <div ref={tooltipRef} className="world-tooltip" role="status" aria-live="off" />
       <div className="world-coordinates">
@@ -469,7 +562,13 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
         <span className="hint-dot">·</span>
         <span>滚轮缩放</span>
         <span className="hint-dot">·</span>
-        <span>右键平移</span>
+        <span>右键 / Shift+拖动 平移</span>
+        <span className="hint-dot">·</span>
+        <span>WASD / 方向键 移动</span>
+        <span className="hint-dot">·</span>
+        <span>Q/E 转视角</span>
+        <span className="hint-dot">·</span>
+        <span>R 回正</span>
         <span className="hint-dot">·</span>
         <span>点击小人打开档案</span>
       </div>

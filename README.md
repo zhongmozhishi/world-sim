@@ -22,17 +22,17 @@ npm start          # 生产模式同进程托管页面与 API：http://127.0.0.1
 
 ## 首片做了什么
 
-- **世界**：种子确定的 256×256 表面方块，8×8 一区块；含高度、生物群系、水距、可采集量。玩家视角是可旋转、缩放的 Three.js 场景，显示远处简化地形、近处方块、植被与人物实例。
+- **世界**：种子确定的 256×256 表面方块，8×8 一区块；含高度、生物群系、水距、可采集量。玩家视角是可旋转、平移、缩放的 Three.js 场景，显示远处简化地形、近处方块、植被与人物实例。左键拖动旋转，右键或 Shift+左键拖动平移，滚轮缩放；WASD/方向键移动，Q/E 转视角，R 回正。
 - **时间与掷骰**：1 tick = 1 游戏小时；24 tick/日、720 tick/月、8640 tick/年。检定走 `d20 + floor((属性-10)/2) + floor(技能等级/10) + 状态/处境修正`，天然 1 大失败、天然 20 大成功；随机只来自 `R(domain,tick,人物,动作,stepNo,attempt,drawTag)` 的 SHA-256 派生。
 - **人与生存**：5,000 人，24 项禀赋、12 项情绪、稀疏技能、初始亲属关系。饥饿、口渴、健康随时间变化；在所在地块用 F01 野生采集尝试获得食物，失败不产出，采集消耗地块存量。
 - **从觅食到定居**：成年人携带足够食物、在水边的合适陆地经过观察期后，用 WIS + F04 农耕与土壤管理检定尝试留下。先有个人固定居所；每日黎明把相邻住地的人连通成组，达到 8 人才记为聚落。没有预置部落、氏族、聚落 ID。
 - **档案与时间线**：点人物看禀赋、情绪、技能、亲属、出现与安家记录；死亡会留下死因与「†」档案。左侧有聚落列表、最近事件与世界统计；公共事件流可点回当事人。
 - **存档**：SQLite 最新完整快照，自动在日界落盘并支持手动保存；恢复后可以接着逐小时推演。种子重置、单步、推进一日/七日、暂停/继续都在界面里。
-- **验证**：`npm test` 31 项通过，`npm run typecheck` 与 `npm run build` 通过。同机 5,000 人 bench 实测：初始化 1.9s；推进第 1–10 日单日 205–511ms；生产模式 1 tick 630ms、7 日 2.09s。这些只是本机该切片的测量，不是长期保证。
+- **验证**：`npm test` 39 项通过，`npm run typecheck` 与 `npm run build` 通过。同机 5,000 人 bench 实测：初始化 1.9s；推进第 1–10 日单日 205–511ms；生产模式 1 tick 630ms、7 日 2.09s。这些只是本机该切片的测量，不是长期保证。
 
 截图在 [docs/screenshots/](docs/screenshots/)：初态、24 个聚落出现时、人物档案、生产服务从存档恢复后。
 
-实现记录：[第 31 轮](docs/discussions/round-31-first-playable-world.md)；实现计划与验收记录在 [docs/superpowers/plans/2026-12-24-first-civilization-slice.md](docs/superpowers/plans/2026-12-24-first-civilization-slice.md)。
+实现记录：[第 31 轮](docs/discussions/round-31-first-playable-world.md)、[第 32 轮](docs/discussions/round-32-observer-camera-navigation.md)；实现计划与验收记录在 [docs/superpowers/plans/2026-12-24-first-civilization-slice.md](docs/superpowers/plans/2026-12-24-first-civilization-slice.md)。
 
 ## 长期设计基线（先读）
 

@@ -54,7 +54,8 @@ export interface SkillEntry {
   xp: number;
 }
 
-export type RelationKind = 'mother' | 'father' | 'child' | 'partner';
+/** Stored relations use the first four; 'co-parent' is a read-time projection of shared children. */
+export type RelationKind = 'mother' | 'father' | 'child' | 'partner' | 'co-parent';
 
 export interface Relation {
   otherId: string;
@@ -201,6 +202,8 @@ export interface RelationView {
   label: string;
   intensity: number;
   otherAlive: boolean;
+  /** Number of recorded children this person shares with the related person. */
+  sharedChildren?: number;
 }
 
 export interface PersonDetail {

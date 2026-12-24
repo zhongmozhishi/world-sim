@@ -157,8 +157,15 @@ function PersonDossier({
   onRandom: () => void;
 }) {
   const [tab, setTab] = useState<DossierTab>('traits');
+  const preserveTabFor = useRef<string | null>(null);
 
   useEffect(() => {
+    if (!detail) return;
+    if (preserveTabFor.current === detail.id) {
+      preserveTabFor.current = null;
+      return;
+    }
+    preserveTabFor.current = null;
     setTab('traits');
   }, [detail?.id]);
 
@@ -383,22 +390,37 @@ function PersonDossier({
             <span>身边被记下的人</span>
             <span>{detail.relations.length} 条</span>
           </div>
+          <p className="relation-note">伴侣是这一版开局时的两两配对；共育者按共同生育的子女列出，不等同于伴侣，可以不止一人。</p>
           {detail.relations.length === 0 ? (
-            <p className="empty-note">没有记录下任何亲属或伴侣。</p>
+            <p className="empty-note">没有记录下任何亲属、伴侣或共育关系。</p>
           ) : (
             <div className="relation-list">
               {detail.relations.map((relation) => (
                 <button
                   type="button"
-                  className="relation-row"
+                  className={`relation-row relation-${relation.kind}`}
                   key={`${relation.kind}-${relation.otherId}`}
-                  onClick={() => onSelect(relation.otherId)}
-                  title={`关系强度 ${relation.intensity} · 点击查看 ${relation.otherName}`}
+                  onClick={() => {
+                    preserveTabFor.current = relation.otherId;
+                    onSelect(relation.otherId);
+                  }}
+                  title={
+                    relation.kind === 'co-parent'
+                      ? `共同生育 ${relation.sharedChildren} 名子女 · 点击查看 ${relation.otherName}`
+                      : `${relation.sharedChildren ? `共育 ${relation.sharedChildren} 名子女 · ` : ''}关系强度 ${relation.intensity} · 点击查看 ${relation.otherName}`
+                  }
                 >
-                  <span className="relation-kind">{relation.label}</span>
+                  <span className={`relation-kind kind-${relation.kind}`}>{relation.label}</span>
                   <span className="relation-name">{relation.otherName}</span>
                   {!relation.otherAlive && <span className="relation-gone">已故</span>}
-                  <span className="relation-strength">{Math.round(relation.intensity)}</span>
+                  <span className="relation-meta">
+                    {relation.sharedChildren !== undefined && (
+                      <span className="relation-shared">共育 {relation.sharedChildren} 名子女</span>
+                    )}
+                    {relation.kind !== 'co-parent' && (
+                      <span className="relation-strength">{Math.round(relation.intensity)}</span>
+                    )}
+                  </span>
                   <span className="relation-id">{relation.otherId}</span>
                 </button>
               ))}

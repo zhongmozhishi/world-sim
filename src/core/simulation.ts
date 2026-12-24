@@ -8,12 +8,12 @@ import {
   type Overview,
   type Person,
   type PersonDetail,
-  type RelationView,
   type Settlement,
   type SkillDef,
   type SkillView,
   type WorldData
 } from './contracts.js';
+import { buildRelationViews } from './relations.js';
 import { RandomSource } from './rng.js';
 import { resolveCheck } from './checks.js';
 import { ageYearsAt, calendarAt, formatTick, TICKS_PER_YEAR } from './calendar.js';
@@ -53,19 +53,6 @@ export interface SimSnapshot {
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
-}
-
-function relationLabel(kind: RelationView['kind']): string {
-  switch (kind) {
-    case 'mother':
-      return '母亲';
-    case 'father':
-      return '父亲';
-    case 'child':
-      return '子女';
-    case 'partner':
-      return '伴侣';
-  }
 }
 
 export class WorldSimulation {
@@ -671,19 +658,7 @@ export class WorldSimulation {
         xp: v.xp
       }))
       .sort((a, b) => b.grade - a.grade || a.id.localeCompare(b.id));
-    const relations: RelationView[] = [...p.relations]
-      .sort((a, b) => a.kind.localeCompare(b.kind) || b.intensity - a.intensity)
-      .map((r) => {
-        const other = this.byId.get(r.otherId);
-        return {
-          otherId: r.otherId,
-          otherName: other?.name ?? r.otherId,
-          kind: r.kind,
-          label: relationLabel(r.kind),
-          intensity: r.intensity,
-          otherAlive: other?.alive ?? false
-        };
-      });
+    const relations = buildRelationViews(p, this.byId);
     const timeline = [...p.history]
       .sort((a, b) => b.tick - a.tick)
       .map((h) => ({ ...h, timeLabel: formatTick(h.tick) }));

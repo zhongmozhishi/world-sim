@@ -1640,6 +1640,13 @@ input:focus-visible {
   margin-top: 18px;
 }
 
+.relation-note {
+  margin: -4px 0 8px;
+  color: var(--faint);
+  font-size: 8px;
+  line-height: 1.55;
+}
+
 .relation-list {
   display: flex;
   flex-direction: column;
@@ -1675,6 +1682,11 @@ input:focus-visible {
   font-size: 8.5px;
 }
 
+.relation-kind.kind-co-parent {
+  color: var(--sage);
+  background: rgba(139, 199, 164, 0.1);
+}
+
 .relation-name {
   overflow: hidden;
   color: var(--ink);
@@ -1688,8 +1700,21 @@ input:focus-visible {
   font-size: 8px;
 }
 
-.relation-strength {
+.relation-meta {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
   margin-left: auto;
+}
+
+.relation-shared {
+  color: var(--sage);
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.relation-strength {
   color: var(--gold-soft);
   font-family: var(--font-mono);
   font-size: 9px;

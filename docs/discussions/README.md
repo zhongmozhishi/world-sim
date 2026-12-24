@@ -34,6 +34,7 @@
 | 第 30 轮 | 世界最小几何单位为方块/体素，区块负责生成/存储/渲染而非社会组织；准备全栈开发，待定技术栈 | [round-30](round-30-voxel-blocks-and-fullstack-start.md) |
 | 第 31 轮 | 方案 A 全栈开工；第一片可运行世界落地：种子方块河谷、5,000 人觅食定居、人物档案、SQLite 存档与浏览器观察台 | [round-31](round-31-first-playable-world.md) |
 | 第 32 轮 | 优化观察者视角：WASD/方向键水平移动、Q/E 旋转、R 回正、Shift+拖动平移；保留鼠标手势与点击人物 | [round-32](round-32-observer-camera-navigation.md) |
+| 第 33 轮 | 查清伴侣与共育是两套关系；关系列补全共育者与共育人数；跳转人物保留关系页签 | [round-33](round-33-partner-and-coparent-relations.md) |
 
 ## 每轮格式
 

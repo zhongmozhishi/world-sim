@@ -29,7 +29,7 @@ describe('initial 5000-person population (sampled at 300)', () => {
       expect(p.settledTick).toBeNull();
       expect(p.homeCell).toBeNull();
       expect(p.settlementId).toBeNull();
-      expect(p.relations.every((r) => ['mother', 'father', 'child', 'partner'].includes(r.kind))).toBe(true);
+      expect(p.relations.every((r) => ['mother', 'father', 'child', 'partner', 'co-parent'].includes(r.kind))).toBe(true);
       expect(p.x).toBeGreaterThanOrEqual(0);
       expect(p.x).toBeLessThan(64);
       expect(p.z).toBeGreaterThanOrEqual(0);

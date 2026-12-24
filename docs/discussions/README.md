@@ -35,6 +35,7 @@
 | 第 31 轮 | 方案 A 全栈开工；第一片可运行世界落地：种子方块河谷、5,000 人觅食定居、人物档案、SQLite 存档与浏览器观察台 | [round-31](round-31-first-playable-world.md) |
 | 第 32 轮 | 优化观察者视角：WASD/方向键水平移动、Q/E 旋转、R 回正、Shift+拖动平移；保留鼠标手势与点击人物 | [round-32](round-32-observer-camera-navigation.md) |
 | 第 33 轮 | 查清伴侣与共育是两套关系；关系列补全共育者与共育人数；跳转人物保留关系页签 | [round-33](round-33-partner-and-coparent-relations.md) |
+| 第 34 轮 | 选丙走大垂切：生态演替、物品制作与使用、家户财产、债劳、身份与公权雏形；阶段只是观察者判定 | [round-34](round-34-civilization-vertical-slice-design.md) |
 
 ## 每轮格式
 

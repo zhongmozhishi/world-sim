@@ -42,7 +42,7 @@ npm start          # 生产模式同进程托管页面与 API：http://127.0.0.1
 - [00 集成契约 v1.0.2](docs/design-workstreams/00-integration-contract.md)：跨文件裁决（时基、随机、状态、两阶段创新、MVP-0、所有权）。
 - [01–13 设计工作流](docs/design-workstreams/)：主循环与调度、状态数据模型、生态生产、决策情绪、组织产权法律、知识技能创新、事件网络声誉、世界生成、健康人口、CheckResolver 与动作、LLM/观察者、RecipeCompiler/单位、校准登记。
 - [首次独立评审（原件，不改）](docs/reviews/independent-review.md)、[复评 v2](docs/reviews/independent-review-v2.md)。
-- [讨论存档索引](docs/discussions/README.md)，最新第 33 轮：关系列补全共育者，查看伴侣的伴侣可以沿原路返回。
+- [讨论存档索引](docs/discussions/README.md)，最新第 34 轮：选丙做“原始人群→奴隶社会早期雏形”的大垂切设计论证；尚未批准实现。
 
 ## 数据与基线
 

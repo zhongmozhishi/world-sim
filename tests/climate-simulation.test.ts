@@ -22,7 +22,6 @@ function onlySettledAdult(sim: WorldSimulation, temperatureC: number, precipitat
   const p = sim.people.find((q) => q.alive);
   if (!p) throw new Error('test population has no living person');
   sim.people = [p];
-  const size = sim.world.size;
   p.x = 0.5;
   p.z = 0.5;
   p.settledTick = 1;
@@ -59,6 +58,28 @@ describe('climate in hourly survival', () => {
     expect(p.alive).toBe(false);
     expect(p.deathCause).toBe('受寒');
     expect(p.health).toBe(0);
+  });
+
+  it('attributes death to cold only when cold damage makes an alive person cross zero', () => {
+    const weak = makeSim(2, 10, 24);
+    const p = onlySettledAdult(weak, -10, 800);
+    p.health = 0.2;
+    p.satiety = 5;
+    p.thirst = 100;
+    weak.advance(1);
+    expect(p.alive).toBe(false);
+    expect(p.deathCause).toBe('衰竭');
+
+    // 让所在格远离水源：否则口渴为 0 的人会先被饮水救回，测不到「干渴」优先。
+    for (const [field, cause] of [['satiety', '饥饿'], ['thirst', '干渴']] as const) {
+      const sim = makeSim(2, 10, 24);
+      const q = onlySettledAdult(sim, -10, 800);
+      sim.world.waterDist[0] = 9999;
+      q[field] = 0;
+      sim.advance(1);
+      expect(q.alive).toBe(false);
+      expect(q.deathCause).toBe(cause);
+    }
   });
 
   it('speeds/slows dawn forage regrowth by gT×gP and never caps above forageCap', () => {

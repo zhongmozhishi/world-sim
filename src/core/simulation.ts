@@ -229,10 +229,13 @@ export class WorldSimulation {
 
     if (p.satiety <= 8) p.health -= 0.42;
     if (p.thirst <= 8) p.health -= 0.5;
-    p.health -= coldLossPerHour(climate.coldIntensity, this.outfitProtection(p));
+    const coldLoss = coldLossPerHour(climate.coldIntensity, this.outfitProtection(p));
+    const healthBeforeCold = p.health;
+    p.health -= coldLoss;
     if (p.satiety > 55 && p.thirst > 45) p.health = Math.min(100, p.health + 0.02);
     if (p.health <= 0 || p.satiety <= 0 || p.thirst <= 0) {
-      const cause = p.satiety <= 0 ? '饥饿' : p.thirst <= 0 ? '干渴' : climate.coldIntensity > 0 ? '受寒' : '衰竭';
+      const cause = p.satiety <= 0 ? '饥饿' : p.thirst <= 0 ? '干渴'
+        : coldLoss > 0 && healthBeforeCold > 0 ? '受寒' : '衰竭';
       this.kill(p, T, cause);
       return;
     }

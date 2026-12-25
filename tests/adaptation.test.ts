@@ -574,6 +574,26 @@ describe('material ledger and gathering', () => {
     expect(sim.civ.adaptation.ledger).toEqual([]);
   });
 
+  it('invalidates a cached overview immediately after gathering material', () => {
+    const sim = settledSim();
+    const settlement = chosenSettlement(sim);
+    const household = sim.civ.households.find((h) => h.settlementId === settlement.id);
+    expect(household).toBeDefined();
+    const cached = sim.getOverview();
+    expect(cached.civic.adaptation.materials).toEqual([]);
+
+    floodRadius8(sim, settlement);
+    rewriteCell(sim, Math.floor(settlement.x), Math.floor(settlement.z), { land: true, biome: 2, waterDist: 1 });
+    expect(gatherOneMaterial(sim, household!.id, 'fiber')).toBe(true);
+
+    const fresh = sim.getOverview();
+    expect(fresh).not.toBe(cached);
+    expect(fresh.civic.adaptation.materials).toEqual([
+      { householdId: household!.id, headName: sim.getPersonById(household!.headId)!.name, stock: { fiber: 1, wood: 0, stone: 0, clay: 0 } }
+    ]);
+    expect(fresh.civic.adaptation.recentLedger).toHaveLength(1);
+  });
+
   it('shows household stocks and the latest 24 material ledger lines newest-first in the overview', () => {
     const sim = settledSim();
     const settlement = chosenSettlement(sim);

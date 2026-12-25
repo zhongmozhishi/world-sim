@@ -1,5 +1,5 @@
 import type {
-  AdaptationOverview, AdaptationOutfit, AdaptationState, AdaptationWork,
+  AdaptationOverview, AdaptationOutfit, AdaptationState,
   MaterialId, MaterialLedgerLine, MaterialStock, WorkKind
 } from './contracts.js';
 import type { WorldSimulation } from './simulation.js';
@@ -107,6 +107,7 @@ export function gatherOneMaterial(sim: WorldSimulation, householdId: string, mat
     amount: 1,
     note: `采集${MATERIAL_LABELS[material]}`
   });
+  sim.revision++;
   return true;
 }
 

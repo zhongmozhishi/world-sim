@@ -53,5 +53,6 @@ console.log(`hash=${sim.getStateHash()}`);
 console.log(`elapsedMs=${(performance.now() - t0).toFixed(0)}`);
 console.log(
   `REPORT: seed ${seed} reached S4 at ${s4Tick ?? 'not reached'}; alive=${overview.stats.population}; ` +
-    `coldDeaths=${overview.stats.coldDeaths}; droughtFailures=${s.droughtFailures}; food=${overview.stats.food}`
+    `deaths=${overview.stats.deaths}; coldDeaths=${overview.stats.coldDeaths}; ` +
+    `droughtFailures=${s.droughtFailures}; foodCarried=${overview.stats.food}`
 );

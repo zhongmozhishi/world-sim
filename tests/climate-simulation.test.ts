@@ -58,6 +58,8 @@ describe('climate in hourly survival', () => {
     expect(p.alive).toBe(false);
     expect(p.deathCause).toBe('受寒');
     expect(p.health).toBe(0);
+    expect(sim.getOverview().stats.deaths).toBe(1);
+    expect(sim.getOverview().stats.coldDeaths).toBe(1);
   });
 
   it('attributes death to cold only when cold damage makes an alive person cross zero', () => {
@@ -69,6 +71,7 @@ describe('climate in hourly survival', () => {
     weak.advance(1);
     expect(p.alive).toBe(false);
     expect(p.deathCause).toBe('衰竭');
+    expect(weak.getOverview().stats.coldDeaths).toBe(0);
 
     // 让所在格远离水源：否则口渴为 0 的人会先被饮水救回，测不到「干渴」优先。
     for (const [field, cause] of [['satiety', '饥饿'], ['thirst', '干渴']] as const) {
@@ -79,6 +82,8 @@ describe('climate in hourly survival', () => {
       sim.advance(1);
       expect(q.alive).toBe(false);
       expect(q.deathCause).toBe(cause);
+      expect(sim.getOverview().stats.deaths).toBe(1);
+      expect(sim.getOverview().stats.coldDeaths).toBe(0);
     }
   });
 

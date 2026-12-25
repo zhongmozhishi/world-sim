@@ -2759,6 +2759,71 @@ input:focus-visible {
   white-space: nowrap;
 }
 
+.civic-field-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  margin: 10px 0 0;
+  list-style: none;
+}
+
+.civic-field-card {
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--faint);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.017);
+}
+
+.civic-field-card.is-ripe {
+  border-left-color: var(--gold);
+}
+
+.civic-field-top,
+.civic-field-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.civic-field-top {
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+}
+
+.civic-field-household {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 12px;
+}
+
+.civic-field-cell {
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+}
+
+.civic-field-climate {
+  display: block;
+  margin-top: 4px;
+  color: var(--gold-soft);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.civic-fields-note,
+.civic-fields-more {
+  margin: 4px 0 0;
+  color: var(--faint);
+  font-size: 9px;
+  line-height: 1.55;
+}
+
 .civic-obligation-list {
   display: flex;
   flex-direction: column;

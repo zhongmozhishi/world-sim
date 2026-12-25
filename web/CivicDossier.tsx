@@ -258,7 +258,7 @@ export function FieldSection({ fields, total }: { fields: CivicFieldView[]; tota
         <span className="civic-section-meta">共 {total} 块 · 按农时排列</span>
       </div>
       <p className="civic-fields-note">
-        地力与旱歉基线只看这块田所在的格子，和播种、抽穗、歉收用的是同一份气候。旱歉基线是每次收割遇到旱歉的几率，不是对将来收成的承诺；尚未有气候数据的世界按中性值显示。
+        地力与旱歉基线只看这块田所在的格子，和播种、收成、歉收用的是同一份气候。旱歉基线是每次收割遇到旱歉的几率，不是对将来收成的承诺；尚未有气候数据的世界按中性值显示。
       </p>
       {shown.length === 0 ? (
         <p className="empty-note">这个聚落还没有开垦的田块。</p>
@@ -461,7 +461,7 @@ export function CivicDossier({
                 )}
               </section>
 
-              <FieldSection fields={focusedDetail.fields} total={focusedDetail.summary.fields} />
+              <FieldSection fields={focusedDetail.fields ?? []} total={focusedDetail.summary.fields} />
 
               <section className="civic-section">
                 <div className="civic-section-head">

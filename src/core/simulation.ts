@@ -20,6 +20,7 @@ import { buildWorldProgress } from './progress.js';
 import { RandomSource } from './rng.js';
 import { resolveCheck } from './checks.js';
 import { ageYearsAt, calendarAt, formatTick, TICKS_PER_YEAR } from './calendar.js';
+import { climateAt, coldLossPerHour, type ClimateFactors } from './climate.js';
 import { type WorldMap, generateWorld, normalizeSeed } from './worldgen.js';
 import { createPopulation } from './population.js';
 import {
@@ -34,7 +35,7 @@ import {
   type CivicState
 } from './civ.js';
 
-export const SIM_VERSION = '0.5.0';
+export const SIM_VERSION = '0.6.0';
 const ACTION_EVERY = 4;
 const SETTLE_MIN_TICK = 48;
 const SETTLE_FOOD_NEED = 6;
@@ -215,10 +216,11 @@ export class WorldSimulation {
   private stepPerson(p: Person, index: number, T: number): void {
     const age = ageYearsAt(p.birthTick, T);
     const child = age < 14 ? 0.62 : 1;
-    p.satiety = Math.max(0, p.satiety - 0.22 * child);
-    p.thirst = Math.max(0, p.thirst - 0.35 * (age < 14 ? 0.72 : 1));
-
     const cell = this.cellIndex(p.x, p.z);
+    const climate = climateAt(this.world, cell);
+    p.satiety = Math.max(0, p.satiety - 0.22 * child * climate.foodMultiplier);
+    p.thirst = Math.max(0, p.thirst - 0.35 * (age < 14 ? 0.72 : 1) * climate.thirstMultiplier);
+
     const waterDist = this.world.waterDist[cell] ?? 9999;
     if (p.thirst < 82 && waterDist <= 5) {
       p.thirst = Math.min(100, p.thirst + 60);
@@ -227,15 +229,21 @@ export class WorldSimulation {
 
     if (p.satiety <= 8) p.health -= 0.42;
     if (p.thirst <= 8) p.health -= 0.5;
+    p.health -= coldLossPerHour(climate.coldIntensity, this.outfitProtection(p));
     if (p.satiety > 55 && p.thirst > 45) p.health = Math.min(100, p.health + 0.02);
     if (p.health <= 0 || p.satiety <= 0 || p.thirst <= 0) {
-      this.kill(p, T, p.satiety <= 0 ? '饥饿' : p.thirst <= 0 ? '干渴' : '衰竭');
+      const cause = p.satiety <= 0 ? '饥饿' : p.thirst <= 0 ? '干渴' : climate.coldIntensity > 0 ? '受寒' : '衰竭';
+      this.kill(p, T, cause);
       return;
     }
 
     if (p.settledTick === null) this.movePerson(p, T);
     else this.moveSettledPerson(p, T);
     if ((T + index) % ACTION_EVERY === 0) this.act(p, age, T);
+  }
+
+  private outfitProtection(_p: Person): number {
+    return 0; // B2 改成从 this.civ.adaptation.outfits 读取
   }
 
   /** A child too young to forage is fed from the mother's carried food; otherwise the person eats own food. */
@@ -677,7 +685,9 @@ export class WorldSimulation {
     for (let i = 0; i < this.world.forageCap.length; i++) {
       const cap = this.world.forageCap[i];
       if (cap > 0) {
-        this.world.forageStock[i] = Math.min(cap, Math.round((this.world.forageStock[i] + cap * 0.08 + 0.05) * 100) / 100);
+        const factors: ClimateFactors = climateAt(this.world, i);
+        const regen = (cap * 0.08 + 0.05) * factors.vegetationRegenMultiplier;
+        this.world.forageStock[i] = Math.min(cap, Math.round((this.world.forageStock[i] + regen) * 100) / 100);
       }
     }
     this.refreshSettlements(now);

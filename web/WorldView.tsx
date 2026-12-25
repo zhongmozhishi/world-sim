@@ -11,7 +11,7 @@ import {
   panSpeedForDistance
 } from './cameraNavigation.js';
 import { describeTerrainAt, terrainAltitudeLabel, terrainSnowLineLabel } from './terrainHover.js';
-import { describeViewpointCell } from './viewpoint.js';
+import { describeViewpointCell, firstSurfaceCellUnderRay, WATER_SURFACE_OFFSET } from './viewpoint.js';
 
 interface WorldViewProps {
   world: WorldData | null;
@@ -194,7 +194,6 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-    const hitPoint = new THREE.Vector3();
     let downAt: { x: number; y: number } | null = null;
     let hoverFrame = 0;
     const tooltip = tooltipRef.current;
@@ -210,27 +209,11 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
       return hits.length > 0 && hits[0].instanceId !== undefined ? hits[0].instanceId : -1;
     };
 
-    // Walks the current raycaster ray down the height field until it meets the
-    // same voxel column surface the mouse hover uses. Center HUD and hover share it.
+    // Center HUD and mouse hover share one first-visible-surface walk: land
+    // columns and the water plane that WorldView renders below waterLevel.
     const tileUnderRay = (): number => {
       const world = worldRef.current;
-      if (!world) return -1;
-      const ray = raycaster.ray;
-      if (ray.direction.y >= -0.0001) return -1;
-      const half = world.size / 2;
-      const top = 40;
-      let t = ray.origin.y > top ? (ray.origin.y - top) / -ray.direction.y : 0;
-      const bottomT = ray.origin.y > 0 ? ray.origin.y / -ray.direction.y : 0;
-      const limit = Math.min(1800, bottomT + 1);
-      for (; t <= limit; t += 0.25) {
-        hitPoint.copy(ray.origin).addScaledVector(ray.direction, t);
-        const x = Math.floor(hitPoint.x + half);
-        const z = Math.floor(hitPoint.z + half);
-        if (x < 0 || z < 0 || x >= world.size || z >= world.size) continue;
-        const index = z * world.size + x;
-        if (hitPoint.y <= world.heights[index] + 0.04) return index;
-      }
-      return -1;
+      return world ? firstSurfaceCellUnderRay(world, raycaster.ray.origin, raycaster.ray.direction) : -1;
     };
 
     const pickTile = (clientX: number, clientY: number): number => {
@@ -461,11 +444,11 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
       })
     );
     water.rotation.x = -Math.PI / 2;
-    water.position.set(0, waterLevel - 0.82, 0);
+    water.position.set(0, waterLevel - WATER_SURFACE_OFFSET, 0);
     water.renderOrder = 2;
     group.add(water);
     runtime.water = water;
-    runtime.waterBaseY = waterLevel - 0.82;
+    runtime.waterBaseY = waterLevel - WATER_SURFACE_OFFSET;
 
     // Sparse voxel groves make forest and shrubland legible from above.
     const trees: Array<{ x: number; z: number; y: number; s: number; v: number }> = [];

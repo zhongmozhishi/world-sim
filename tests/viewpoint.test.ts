@@ -10,8 +10,9 @@ import {
   type WorldData
 } from '../src/core/contracts.js';
 import { WorldSimulation } from '../src/core/simulation.js';
+import { generateWorld } from '../src/core/worldgen.js';
 import { describeClimateLine } from '../web/terrainHover.js';
-import { describeViewpointCell } from '../web/viewpoint.js';
+import { describeViewpointCell, firstSurfaceCellUnderRay } from '../web/viewpoint.js';
 
 describe('climate display', () => {
   it('shows old-world fallback and never invents numbers', () => {
@@ -174,6 +175,7 @@ describe('viewpoint HUD cell readout', () => {
     delete world.climateZones;
     const text = describeViewpointCell(world, 5);
     expect(text).toContain('旧版地形无气候数据');
+    expect(text.match(/旧版地形无气候数据/g)).toHaveLength(1);
     expect(text).not.toMatch(/年均温|年降水|海拔|℃|\bmm\b/);
   });
 
@@ -184,5 +186,51 @@ describe('viewpoint HUD cell readout', () => {
     const text = describeViewpointCell(world, 5, 0.3);
     expect(text).toContain('受寒损血 0.084/时');
     expect(text).toContain('（防护 30%）');
+  });
+});
+
+describe('viewpoint first-surface ray walk', () => {
+  // 4×4 横向水道：最左一列是 h=4 陆地，其余三列是 h=2 的水（水位 3，水面 2.18）。
+  const channel: Pick<WorldData, 'size' | 'heights' | 'waterLevel'> = {
+    size: 4,
+    waterLevel: 3,
+    heights: Array.from({ length: 16 }, (_, index) => (index % 4 === 0 ? 4 : 2))
+  };
+  const normalize = (x: number, y: number, z: number) => {
+    const length = Math.hypot(x, y, z);
+    return { x: x / length, y: y / length, z: z / length };
+  };
+
+  it('hits the visible water surface before the land wall behind a narrow water cell', () => {
+    // 掠射：射线在 x≈-0.30（水格 x=1，索引列 1）穿过 y=2.18 水面；
+    // 旧采样要降到 y<=2.04 才发现水格，届时已越界撞上左侧 h=4 陆柱。
+    const cell = firstSurfaceCellUnderRay(channel, { x: 1.9, y: 2.4, z: 0.5 }, normalize(-1, -0.1, 0));
+    expect(cell).toBe(2 * 4 + 1);
+    expect(channel.heights[cell]).toBeLessThan(channel.waterLevel);
+  });
+
+  it('still lets a land column side or top occlude the water plane', () => {
+    // 几乎水平擦过水面，但先撞上 x=-1 处 h=4 陆柱的侧壁（入壁高度约 2.31）。
+    expect(firstSurfaceCellUnderRay(channel, { x: 0.9, y: 2.6, z: 0.5 }, normalize(-1, -0.15, 0))).toBe(2 * 4);
+    // 俯视落点：陆地列取陆面，水列取水面。
+    expect(firstSurfaceCellUnderRay(channel, { x: -1.5, y: 10, z: 0.5 }, { x: 0, y: -1, z: 0 })).toBe(2 * 4);
+    expect(firstSurfaceCellUnderRay(channel, { x: 0, y: 10, z: 0.5 }, { x: 0, y: -1, z: 0 })).toBe(2 * 4 + 2);
+  });
+
+  it('returns -1 for sky rays and rays that leave the map without meeting a surface', () => {
+    expect(firstSurfaceCellUnderRay(channel, { x: 0, y: 10, z: 0.5 }, { x: 0, y: 1, z: 0 })).toBe(-1);
+    expect(firstSurfaceCellUnderRay(channel, { x: 3, y: 10, z: 0.5 }, normalize(1, -0.2, 0))).toBe(-1);
+    expect(firstSurfaceCellUnderRay(channel, { x: 0, y: 30, z: 0.5 }, normalize(1, -0.001, 0))).toBe(-1);
+  });
+
+  it('reports the water surface at the real-world pose that the coarse walk skipped', () => {
+    const world = generateWorld(20261224, 512);
+    // 与审查示例同 target、相机仅西移 7 格；审查原整数姿态的最近交点是陆柱侧壁，
+    // 而此姿态真实最近交点是水面（Three.js Raycaster 校验为水格 x=93,z=143）。
+    const origin = { x: 196, y: 134, z: 110 };
+    const target = { x: 96, y: 6, z: 143 };
+    const cell = firstSurfaceCellUnderRay(world, origin, normalize(target.x - origin.x, target.y - origin.y, target.z - origin.z));
+    expect(cell).toBe(399 * 512 + 349);
+    expect(world.heights[cell]).toBeLessThan(world.waterLevel);
   });
 });

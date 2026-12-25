@@ -213,6 +213,10 @@ export class WorldApplication {
       sendJson(res, 200, this.simulation.getOverview().civic);
       return;
     }
+    if (pathname === '/api/progress' && method === 'GET') {
+      sendJson(res, 200, this.simulation.getWorldProgress());
+      return;
+    }
     if (pathname.startsWith('/api/civic/') && method === 'GET') {
       const id = pathname.slice('/api/civic/'.length);
       if (!/^ST\d{4}$/.test(id)) throw new HttpError(400, 'bad settlement id');

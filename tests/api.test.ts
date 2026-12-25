@@ -197,6 +197,25 @@ describe('HTTP API', () => {
     expect(detail.bonds).toEqual([]);
     expect(detail.recentLedger).toEqual([]);
     expect(detail.stage.evidence).toHaveLength(8);
+    const progressBefore = app.simulation.revision;
+    const progressResponse = await fetch(url + '/api/progress');
+    expect(progressResponse.status).toBe(200);
+    const progress = (await progressResponse.json()) as any;
+    expect(progress.tick).toBe(72);
+    const rank: Record<string, number> = { S0: 0, S1: 1, S2: 2, S3: 3, S4: 4 };
+    const expectedLeader = [...civic.settlements].sort(
+      (a: any, b: any) =>
+        rank[b.stage.stage] - rank[a.stage.stage] ||
+        b.population - a.population ||
+        a.id.localeCompare(b.id)
+    )[0];
+    expect(progress.leader.id).toBe(expectedLeader.id);
+    expect(progress.next.to).toBe('S1');
+    expect(progress.next.gates).toHaveLength(1);
+    expect(progress.distribution.reduce((sum: number, row: any) => sum + row.settlements, 0)).toBe(civic.settlements.length);
+    expect(app.simulation.revision).toBe(progressBefore);
+    expect(app.simulation.tick).toBe(72);
+    expect((await fetch(url + '/api/progress', { method: 'POST', body: '{}' })).status).toBe(404);
     const bad = await fetch(url + '/api/civic/not-a-settlement');
     expect(bad.status).toBe(400);
     const nobody = await fetch(url + '/api/civic/ST9999');

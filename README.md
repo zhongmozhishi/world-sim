@@ -1,7 +1,7 @@
 # 文明模拟项目（世界模拟）
 
-- 状态：**文明阶段垂切与亲缘观察 v0.3.0**（2026-12-25）。默认 512×512 的种子方块世界里，5,000 个有禀赋、情绪、技能与亲属的人从觅食、定居开始；家户领田、播种收成、余粮借老带账、逾期债劳、裁断者与公仓征收在浏览器观察台里以证据和账本呈现，最高走到 S4「早期公权雏形」。水系是多种子多流域；开局人物用采集阶段短个人名与亲子称呼，并可从文明志查看共居的母系亲缘观察组。
-- 最近更新：2026-12-25
+- 状态：**世界进度只读观察台 v0.4.0**（2026-12-25）。默认 512×512 的种子方块世界里，5,000 个有禀赋、情绪、技能与亲属的人从觅食、定居开始；家户领田、播种收成、余粮借老带账、逾期债劳、裁断者与公仓征收在浏览器观察台里以证据和账本呈现，最高走到 S4「早期公权雏形」。水系是多种子多流域；开局人物用采集阶段短个人名与亲子称呼，并可从文明志查看共居的母系亲缘观察组。右栏第三页「世界进度」只读回答：此刻哪座聚落在最前、各阶段有多少聚落与人口、下一道门槛缺什么证据、账本里已经留下哪些第一次。
+- 最近更新：2026-12-25（世界进度只读观察台）
 
 ## 现在可以运行
 
@@ -31,12 +31,13 @@ npm start          # 生产模式同进程托管页面与 API：http://127.0.0.1
 - **文明志与证据口径**：右栏可在人物与文明志间切换。S0 游居采集 → S1 定居村社 → S2 剩余粮仓 → S3 依附劳役 → S4 早期公权雏形，每一步由账本、家户、田、债据、债劳、裁断者和公仓事实逐条判定；没有升级按钮，也不按年份自动跳阶段。这是经济—公权的证据阶梯，不是完整史前社会阶段；不设必经的“氏族公社”阶段。并行的亲缘观察层按同聚落、同一活母系根、住地相邻把两户以上共居的人列为“母系亲缘组”，可看母系世代、同根未成年人与实际供粮记录。它能说明亲缘已经怎样聚在一起，但没有成员权、共同田产、议事会或外婚禁令，不把它叫氏族公社。可在聚落列表点「文明志」看单个聚落的家户排行、借据、劳役簿与最近账本。阈值是演示校准值。
 - **档案与时间线**：点人物看禀赋、情绪、技能、亲属、出现与安家记录；死亡会留下死因与「†」档案。左侧有聚落列表、最近事件与世界统计；公共事件流可点回当事人。
 - **存档**：SQLite 最新完整快照（v2，含文明状态；仍能读取 v1），自动在日界落盘并支持手动保存；恢复后可以接着逐小时推演。种子重置、单步、推进一日/七日、暂停/继续都在界面里。
-- **只读 API**：`/api/civic` 返回全局阶段、聚合摘要、聚落阶段与最近账本；`/api/civic/:settlementId` 返回该聚落详情。观察不写入状态。
-- **验证**：`npm test` 13 个测试文件、59 项通过；`npm run typecheck` 与 `npm run build` 通过。`npm run verify:civic`（seed=20261224，5,000 人，512²）在 888 tick 走到 S4，最近一次本机测量初始化约 2.1s、全程约 9.0s。这是本机演示切片的测量，不是长期保证。
+- **世界进度**：右栏第三页是只读观察，不提供百分比、ETA 或升级按钮。它点名此刻最靠前的一个聚落（不等于全谷统一阶段），并列展示五个阶段分别有多少聚落与人；下一道门槛只列该聚落当前阶段的下一阶硬证据，逐条标已有/尚缺。全谷截面区分“有定居记录”（`settledTick !== null`）与现役在册聚落人口，不把已脱离活跃聚落的人都算作游居；里程碑只列已有账本、借据、债劳和裁断者记录里的第一次，并给最近 7 日的流水。可从这里直接打开领先聚落的文明志。
+- **只读 API**：`/api/civic` 返回全局阶段、聚合摘要、聚落阶段与最近账本；`/api/civic/:settlementId` 返回该聚落详情；`/api/progress` 返回同 revision 下的世界进度投影，`/api/state` 也含 `progress`。观察不写入状态。
+- **验证**：`npm test` 14 个测试文件、63 项通过；`npm run typecheck` 与 `npm run build` 通过。`npm run verify:civic`（seed=20261224，5,000 人，512²）在 888 tick 走到 S4，最近一次本机测量初始化约 2.1s、全程约 9.0s。另在浏览器接续到 tick 1200 验证：4,980 人存活、87 个在册聚落（2,772 人）；另有 334 人有定居记录但不在任何在册聚落、1,874 人尚无定居记录。这是本机演示切片的测量，不是长期保证。
 
-截图在 [docs/screenshots/](docs/screenshots/)：初态、24 个聚落出现时、人物档案、生产服务从存档恢复后、[S4 文明志](docs/screenshots/05-civilization-s4.png)、[多流域水系初态](docs/screenshots/06-multibasin-water.png)、[早期取名与亲缘摘要](docs/screenshots/kin-naming-overview-1440.png)、[文明志亲缘组](docs/screenshots/kin-naming-civic-1440.png)。
+截图在 [docs/screenshots/](docs/screenshots/)：初态、24 个聚落出现时、人物档案、生产服务从存档恢复后、[S4 文明志](docs/screenshots/05-civilization-s4.png)、[多流域水系初态](docs/screenshots/06-multibasin-water.png)、[早期取名与亲缘摘要](docs/screenshots/kin-naming-overview-1440.png)、[文明志亲缘组](docs/screenshots/kin-naming-civic-1440.png)、[世界进度上半页](docs/screenshots/07-world-progress-top-1440.png)、[门槛、截面与流水](docs/screenshots/08-world-progress-ledger-1440.png)。
 
-实现记录：[第 31 轮](docs/discussions/round-31-first-playable-world.md)、[第 32 轮](docs/discussions/round-32-observer-camera-navigation.md)、[第 33 轮](docs/discussions/round-33-partner-and-coparent-relations.md)、[第 35 轮（文明阶段实现）](docs/discussions/round-35-civilization-stage-slice-implementation.md)、[第 36 轮（水系反馈）](docs/discussions/round-36-water-system-feedback.md)、[第 37 轮（多流域水系）](docs/discussions/round-37-multibasin-water-system.md)、[第 38 轮（亲缘观察与早期取名）](docs/discussions/round-38-kinship-observation-and-era-names.md)；实现计划与验收记录在 [docs/superpowers/plans/2026-12-24-first-civilization-slice.md](docs/superpowers/plans/2026-12-24-first-civilization-slice.md) 与 [docs/superpowers/plans/2026-12-24-civilization-stage-slice.md](docs/superpowers/plans/2026-12-24-civilization-stage-slice.md) 等。
+实现记录：[第 31 轮](docs/discussions/round-31-first-playable-world.md)、[第 32 轮](docs/discussions/round-32-observer-camera-navigation.md)、[第 33 轮](docs/discussions/round-33-partner-and-coparent-relations.md)、[第 35 轮（文明阶段实现）](docs/discussions/round-35-civilization-stage-slice-implementation.md)、[第 36 轮（水系反馈）](docs/discussions/round-36-water-system-feedback.md)、[第 37 轮（多流域水系）](docs/discussions/round-37-multibasin-water-system.md)、[第 38 轮（亲缘观察与早期取名）](docs/discussions/round-38-kinship-observation-and-era-names.md)、[第 39 轮（世界进度只读观察台）](docs/discussions/round-39-world-progress-observation.md)；实现计划与验收记录在 [docs/superpowers/plans/2026-12-24-first-civilization-slice.md](docs/superpowers/plans/2026-12-24-first-civilization-slice.md) 与 [docs/superpowers/plans/2026-12-24-civilization-stage-slice.md](docs/superpowers/plans/2026-12-24-civilization-stage-slice.md) 等。
 
 ## 长期设计基线（先读）
 
@@ -46,7 +47,7 @@ npm start          # 生产模式同进程托管页面与 API：http://127.0.0.1
 - [00 集成契约 v1.0.2](docs/design-workstreams/00-integration-contract.md)：跨文件裁决（时基、随机、状态、两阶段创新、MVP-0、所有权）。
 - [01–13 设计工作流](docs/design-workstreams/)：主循环与调度、状态数据模型、生态生产、决策情绪、组织产权法律、知识技能创新、事件网络声誉、世界生成、健康人口、CheckResolver 与动作、LLM/观察者、RecipeCompiler/单位、校准登记。
 - [首次独立评审（原件，不改）](docs/reviews/independent-review.md)、[复评 v2](docs/reviews/independent-review-v2.md)。
-- [讨论存档索引](docs/discussions/README.md)，最新第 38 轮：不设必经氏族公社阶段，补母系亲缘观察组与早期取名；第 37 轮是多流域水系，第 35 轮是 S0–S4 第一段实现记录。
+- [讨论存档索引](docs/discussions/README.md)，最新第 39 轮：右栏第三页「世界进度」只读展示此刻领先聚落、阶段分布、下一门槛的缺项与账本里程碑；第 38 轮不设必经氏族公社阶段，补母系亲缘观察组与早期取名；第 37 轮是多流域水系，第 35 轮是 S0–S4 第一段实现记录。
 
 ## 数据与基线
 

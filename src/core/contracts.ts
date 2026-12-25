@@ -257,6 +257,66 @@ export interface CivicOverview {
   recentLedger: CivicLedgerView[];
 }
 
+export interface WorldProgressSlice {
+  stage: CivicStageId;
+  label: string;
+  settlements: number;
+  population: number;
+}
+
+export interface WorldProgressGate {
+  key: string;
+  label: string;
+  met: boolean;
+  detail: string;
+}
+
+export interface WorldProgressNext {
+  to: CivicStageId;
+  label: string;
+  gates: WorldProgressGate[];
+  missing: number;
+}
+
+export interface WorldProgressMilestone {
+  key: string;
+  label: string;
+  tick: number;
+  timeLabel: string;
+  detail: string;
+}
+
+export interface WorldProgressRecent {
+  windowTicks: number;
+  elapsedTicks: number;
+  harvests: number;
+  harvestedGrain: number;
+  sownCount: number;
+  sownGrain: number;
+  loans: number;
+  loanedGrain: number;
+  repayments: number;
+  repaidGrain: number;
+  defaults: number;
+  titheCount: number;
+  tithedGrain: number;
+  rewardHours: number;
+}
+
+/**
+ * A read-only snapshot derived from already-recorded civic state.
+ * It is not a historical timeline and deliberately has no completion percentage or ETA.
+ */
+export interface WorldProgress {
+  tick: number;
+  revision: number;
+  leader: CivicSettlementReport | null;
+  distribution: WorldProgressSlice[];
+  next: WorldProgressNext | null;
+  milestones: WorldProgressMilestone[];
+  recent: WorldProgressRecent;
+}
+
 export interface CivicHouseholdView {
   id: string;
   settlementId: string;
@@ -319,6 +379,7 @@ export interface Overview {
   events: GlobalEvent[];
   civic: CivicOverview;
   kinship?: KinshipOverview;
+  progress: WorldProgress;
 }
 
 export interface AttributeView extends AttributeDef {

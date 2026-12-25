@@ -9,6 +9,7 @@ import type {
 import { formatTick } from '../src/core/calendar.js';
 import { api, type Health } from './api.js';
 import { CivicDossier } from './CivicDossier.js';
+import { WorldProgress } from './WorldProgress.js';
 import { WorldView } from './WorldView.js';
 
 const SETTLEMENT_COLORS = [
@@ -27,7 +28,7 @@ const SETTLEMENT_COLORS = [
 type BusyKind = 'step' | 'save' | 'reset' | null;
 type ToastTone = 'ok' | 'error';
 type DossierTab = 'traits' | 'skills' | 'timeline';
-type RailView = 'person' | 'civic';
+type RailView = 'person' | 'civic' | 'progress';
 
 interface ToastState {
   text: string;
@@ -1016,16 +1017,33 @@ export default function App() {
                 文明志
                 <span className={`rail-tab-stage is-${civic.stage.stage}`}>{civic.stage.stage}</span>
               </button>
+              <button
+                type="button"
+                role="tab"
+                id="rail-tab-progress"
+                className={`rail-tab ${railView === 'progress' ? 'is-active' : ''}`}
+                aria-selected={railView === 'progress'}
+                aria-controls="rail-panel"
+                onClick={() => setRailView('progress')}
+              >
+                世界进度
+              </button>
             </div>
             <div
               className="rail-tab-content"
               id="rail-panel"
               role="tabpanel"
-              aria-labelledby={railView === 'person' ? 'rail-tab-person' : 'rail-tab-civic'}
+              aria-labelledby={
+                railView === 'person'
+                  ? 'rail-tab-person'
+                  : railView === 'civic'
+                    ? 'rail-tab-civic'
+                    : 'rail-tab-progress'
+              }
             >
               {railView === 'person' ? (
                 <PersonDossier detail={activeDetail} loading={detailLoading} onSelect={selectPerson} onRandom={handleRandom} />
-              ) : (
+              ) : railView === 'civic' ? (
                 <CivicDossier
                   civic={civic}
                   kinship={state.kinship}
@@ -1033,6 +1051,13 @@ export default function App() {
                   revision={state.revision}
                   onSelectSettlement={setCivicFocusId}
                   onClearFocus={() => setCivicFocusId(null)}
+                />
+              ) : (
+                <WorldProgress
+                  progress={state.progress}
+                  summary={civic.summary}
+                  stats={{ population: state.stats.population, settled: state.stats.settled }}
+                  onOpenSettlement={openSettlementCivic}
                 />
               )}
             </div>

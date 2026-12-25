@@ -16,6 +16,7 @@ import {
 } from './contracts.js';
 import { buildRelationViews } from './relations.js';
 import { buildKinshipOverview, buildPersonKinView } from './kin.js';
+import { buildWorldProgress } from './progress.js';
 import { RandomSource } from './rng.js';
 import { resolveCheck } from './checks.js';
 import { ageYearsAt, calendarAt, formatTick, TICKS_PER_YEAR } from './calendar.js';
@@ -32,7 +33,7 @@ import {
   type CivicState
 } from './civ.js';
 
-export const SIM_VERSION = '0.3.0';
+export const SIM_VERSION = '0.4.0';
 const ACTION_EVERY = 4;
 const SETTLE_MIN_TICK = 48;
 const SETTLE_FOOD_NEED = 6;
@@ -717,6 +718,10 @@ export class WorldSimulation {
     return buildCivicSettlementDetail(this, settlementId);
   }
 
+  getWorldProgress() {
+    return this.getOverview().progress;
+  }
+
   getOverview(): Overview {
     if (this.overviewCache?.revision === this.revision) return this.overviewCache.value;
     let aliveCount = 0;
@@ -752,6 +757,7 @@ export class WorldSimulation {
     let forage = 0;
     for (let i = 0; i < this.world.forageStock.length; i++) forage += this.world.forageStock[i];
     const activeSettlements = this.settlements.filter((s) => s.active);
+    const civic = buildCivicOverview(this);
     const overview: Overview = {
       version: SIM_VERSION,
       seed: this.seed,
@@ -773,7 +779,8 @@ export class WorldSimulation {
       people,
       settlements: activeSettlements,
       events: this.events.slice(-26).reverse(),
-      civic: buildCivicOverview(this),
+      civic,
+      progress: buildWorldProgress(this, civic),
       kinship: buildKinshipOverview({
         people: this.people,
         byId: this.byId,

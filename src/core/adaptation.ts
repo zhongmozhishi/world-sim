@@ -160,22 +160,21 @@ export function adaptationHour(sim: WorldSimulation, person: Person, T: number):
     .filter((m): m is Person => !!m && m.alive && outfitProtection(state, m.id) === 0 && coldAt(m) > 0)
     .sort((a, b) => coldAt(b) - coldAt(a) || a.id.localeCompare(b.id))[0];
   if (!needMember) return false;
+  // 无纤维来源就什么也不做：不建库存条目、不采集、也不凭空送衣。
+  if (!materialAvailable(sim, household.settlementId, 'fiber')) return false;
   const stock = stockFor(state, household.id);
   if (stock.fiber < RAINCOAT_FIBER) {
-    if (materialAvailable(sim, household.settlementId, 'fiber')) {
-      stock.fiber += 1;
-      appendMaterialLedger(state, {
-        tick: T,
-        settlementId: household.settlementId,
-        householdId: household.id,
-        kind: 'gather',
-        material: 'fiber',
-        amount: 1,
-        note: `${person.name} 采了一份草纤维`
-      });
-      return true;
-    }
-    return false;
+    stock.fiber += 1;
+    appendMaterialLedger(state, {
+      tick: T,
+      settlementId: household.settlementId,
+      householdId: household.id,
+      kind: 'gather',
+      material: 'fiber',
+      amount: 1,
+      note: `${person.name} 采了一份草纤维`
+    });
+    return true;
   }
   if ((person.skills.L02?.grade ?? 0) < 1 && (person.skills.L06?.grade ?? 0) < 1) return false;
   stock.fiber -= RAINCOAT_FIBER;

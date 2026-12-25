@@ -832,19 +832,74 @@ describe('adaptationHour: households gather fiber and sew raincoats in free slot
     const state = sim.civ.adaptation;
     adults[0].skills.L02 = { grade: 1, xp: 0 };
     expect(materialAvailable(sim, settlement.id, 'fiber')).toBe(false);
-    // 首次尝试会按实现为这户建一份全零库存；此后反复行动不得再累积纤维、记录或成衣。
-    expect(adaptationHour(sim, adults[0], 100)).toBe(false);
     const before = JSON.stringify(state);
 
+    // 第一次调用就不得为这户创建库存条目；后续反复行动也不得留下记录或成衣。
+    expect(adaptationHour(sim, adults[0], 100)).toBe(false);
+    expect(state.materials).toEqual({});
     for (let round = 0; round < 3; round++) {
       for (const [k, adult] of adults.entries()) {
         expect(adaptationHour(sim, adult, 101 + round * 4 + k)).toBe(false);
       }
     }
     expect(JSON.stringify(state)).toBe(before);
-    expect(state.materials[household.id]?.fiber ?? 0).toBe(0);
+    expect(state.materials).toEqual({});
     expect(state.outfits).toEqual({});
     expect(state.ledger).toEqual([]);
+    expect(household.id in state.materials).toBe(false);
+  });
+
+  it('sews for the member with the larger coldAt (max of home and current cell), not the lower id', () => {
+    const setup = () => {
+      const g = coldHousehold(2);
+      const [low, high] = [...g.adults].sort((a, b) => a.id.localeCompare(b.id));
+      expect(low.id < high.id).toBe(true);
+      return { ...g, low, high };
+    };
+    // homeCell 与当前格各自设温，coldIntensity 仅由温度决定：2℃→1/6、-8℃→1、-10℃→1、20℃→0。
+    const place = (g: ColdHousehold, p: Person, homeDx: number, hereDx: number, homeC: number, hereC: number) => {
+      const cx = Math.floor(g.settlement.x);
+      const cz = Math.floor(g.settlement.z);
+      p.homeCell = cellIndex(g.sim, cx + homeDx, cz);
+      g.sim.world.temperatureC[cellIndex(g.sim, cx + homeDx, cz)] = homeC;
+      p.x = cx + hereDx + 0.5;
+      p.z = cz + 0.5;
+      g.sim.world.temperatureC[cellIndex(g.sim, cx + hereDx, cz)] = hereC;
+    };
+
+    // 低 id：家微寒(2℃→1/6)、此刻暖(20℃→0) → coldAt=1/6；
+    // 高 id：家暖(20℃→0)、此刻更冷(-8℃→1) → coldAt=1。按温度应给高 id，按 id 会给低 id。
+    const a = setup();
+    place(a, a.low, 1, 2, 2, 20);
+    place(a, a.high, 3, 4, 20, -8);
+    stockFor(a.sim.civ.adaptation, a.household.id).fiber = 4;
+    a.low.skills.L02 = { grade: 1, xp: 0 };
+    expect(adaptationHour(a.sim, a.low, 101)).toBe(true);
+    expect(a.sim.civ.adaptation.outfits[a.high.id]).toEqual({
+      personId: a.high.id,
+      item: 'raincoat',
+      condition: 1,
+      madeTick: 101,
+      madeBy: a.low.id
+    });
+    expect(a.sim.civ.adaptation.outfits[a.low.id]).toBeUndefined();
+
+    // 反向交叉：低 id 家严寒(-10℃→1)、此刻暖(20℃→0) → coldAt=1；
+    // 高 id 家暖(20℃→0)、此刻微寒(2℃→1/6) → coldAt=1/6。应给低 id；只看当前格会错给高 id。
+    const b = setup();
+    place(b, b.low, 1, 2, -10, 20);
+    place(b, b.high, 3, 4, 20, 2);
+    stockFor(b.sim.civ.adaptation, b.household.id).fiber = 4;
+    b.high.skills.L06 = { grade: 1, xp: 0 };
+    expect(adaptationHour(b.sim, b.high, 101)).toBe(true);
+    expect(b.sim.civ.adaptation.outfits[b.low.id]).toEqual({
+      personId: b.low.id,
+      item: 'raincoat',
+      condition: 1,
+      madeTick: 101,
+      madeBy: b.high.id
+    });
+    expect(b.sim.civ.adaptation.outfits[b.high.id]).toBeUndefined();
   });
 
   it('only gives a raincoat to a bare member and stops a fully coated household from hoarding', () => {
@@ -1027,6 +1082,72 @@ describe('civilizationHour work signal and adaptation gating in act', () => {
     expect(field.lastHarvestTick).toBe(101);
     expect(field.harvests + field.failedHarvests).toBe(1);
     expect(g.sim.civ.adaptation.ledger).toEqual([]);
+  });
+
+  it('falls back to adaptation for the chosen tiller when a growing field is not ready yet', () => {
+    const g = coldHousehold(1);
+    g.sim.people = g.adults;
+    const [worker] = g.adults;
+    const field = makeField(g, { status: 'growing', sownTick: 10, readyTick: 1000, sowedBy: worker.id });
+    g.sim.civ.fields.push(field);
+    g.household.fieldIds = [field.id];
+
+    expect(civilizationHour(g.sim, worker, 101)).toBe(false);
+    expect(field.status).toBe('growing');
+    (g.sim as any).act(worker, 20, 101);
+    expect(field.status).toBe('growing');
+    expect(field.readyTick).toBe(1000);
+    expect(field.harvests + field.failedHarvests).toBe(0);
+    expect(stockFor(g.sim.civ.adaptation, g.household.id).fiber).toBe(1);
+    expect(g.sim.civ.adaptation.ledger.map((line) => [line.kind, line.amount, line.tick])).toEqual([
+      ['gather', 1, 101]
+    ]);
+  });
+
+  it('falls back to adaptation when the chosen tiller has an untilled field but no seed', () => {
+    const g = coldHousehold(1);
+    g.sim.people = g.adults;
+    const [worker] = g.adults;
+    g.household.granary = 0;
+    g.sim.world.forageStock.fill(0); // 采集不到野食，确保 act 开头的 tryForage 不会塞给劳作者一粒种子。
+    const field = makeField(g);
+    g.sim.civ.fields.push(field);
+    g.household.fieldIds = [field.id];
+
+    expect(civilizationHour(g.sim, worker, 101)).toBe(false);
+    expect(field.status).toBe('untilled');
+    (g.sim as any).act(worker, 20, 101);
+    expect(worker.carryingFood).toBe(0);
+    expect(field.status).toBe('untilled');
+    expect(field.sowedBy).toBeNull();
+    expect(field.sowings).toBe(0);
+    expect(g.household.granary).toBe(0);
+    expect(stockFor(g.sim.civ.adaptation, g.household.id).fiber).toBe(1);
+    expect(g.sim.civ.adaptation.ledger.map((line) => [line.kind, line.amount, line.tick])).toEqual([
+      ['gather', 1, 101]
+    ]);
+  });
+
+  it('does not gather fiber in the same act slot after a ripe field is harvested', () => {
+    const g = coldHousehold(1);
+    g.sim.people = g.adults;
+    const [worker] = g.adults;
+    g.household.granary = 0;
+    const field = makeField(g, { status: 'ripe', sownTick: 10, readyTick: 100, sowedBy: worker.id });
+    g.sim.civ.fields.push(field);
+    g.household.fieldIds = [field.id];
+    g.sim.world.precipitationMm[field.cell] = 2000; // 湿润田块，使这次收割不是旱歉失败。
+
+    (g.sim as any).act(worker, 20, 101);
+    expect(field.status).toBe('stubble');
+    expect(field.harvests).toBe(1);
+    expect(field.failedHarvests).toBe(0);
+    expect(field.harvestedBy).toBe(worker.id);
+    expect(g.household.granary).toBeGreaterThan(0);
+    const state = g.sim.civ.adaptation;
+    expect(state.materials).toEqual({});
+    expect(state.ledger).toEqual([]);
+    expect(state.outfits).toEqual({});
   });
 
   it('runs adaptation only in the existing every-4-hours action slot and adds no extra slots', () => {

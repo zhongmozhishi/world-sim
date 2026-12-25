@@ -1,8 +1,21 @@
 import { type WorldData } from './contracts.js';
 
+export interface BasinInfo {
+  id: number;
+  /** The low point where this basin's runoff collects. */
+  outletCell: number;
+  x: number;
+  z: number;
+  catchmentCells: number;
+  lakeCells: number;
+  channelCells: number;
+}
+
 export interface WorldMap extends WorldData {
   /** Current forage stock per column; integer-friendly float, depleted by gatherers and regrown at dawn. */
   forageStock: number[];
+  /** Seed-derived watersheds that actually hold visible water. Derived from terrain runoff, not hand-drawn paths. */
+  basins: BasinInfo[];
 }
 
 function clamp01(v: number): number {
@@ -63,75 +76,264 @@ export interface GeneratedColumn {
   forageStock: number;
 }
 
-/** The single source of truth for a column. Chunk generation and whole-world generation both call it. */
-export function generateColumn(seed: number, x: number, z: number, size: number): GeneratedColumn {
-  const waterLevel = 3;
-  const sn = normalizeSeed(seed);
-  const riverCenter =
-    size * 0.52 +
-    Math.sin(z * 0.023 + 1.2) * size * 0.072 +
-    Math.sin(z * 0.058 + 0.4) * size * 0.025;
-  const d = Math.abs(x + 0.5 - riverCenter);
-  const n = fbm(sn ^ 0x1f123bb5, x * 0.018, z * 0.018);
-  const n2 = fbm(sn ^ 0x3c6ef372, x * 0.056, z * 0.056);
-  const moisture = fbm(sn ^ 0x5bd1e995, x * 0.034, z * 0.034);
-  let elev = 3.0 + n * 7.5 + n2 * 2.3 + Math.pow(Math.min(1, d / size), 1.5) * 14;
-  elev -= (1 - Math.min(1, d / 24)) * 2.6;
+const WATER_LEVEL = 3;
+const FORAGE_CAPS = [0, 8.5, 10.5, 5.2, 1.8];
+const FLOW_NEIGHBORS: Array<[number, number, number]> = [
+  [-1, -1, Math.SQRT2],
+  [0, -1, 1],
+  [1, -1, Math.SQRT2],
+  [-1, 0, 1],
+  [1, 0, 1],
+  [-1, 1, Math.SQRT2],
+  [0, 1, 1],
+  [1, 1, Math.SQRT2]
+];
 
-  let height = Math.round(Math.max(waterLevel + 1, Math.min(22, elev)));
-  const riverHalf = 2.2 + n2 * 1.6;
-  if (d < riverHalf) height = waterLevel - 1;
-  else if (d < riverHalf + 1.8) height = Math.max(waterLevel + 1, Math.min(height, 6));
-
-  if (height < waterLevel) {
-    return { height, biome: 0, forageCap: 0, forageStock: 0 };
-  }
-
-  let biome: number;
-  if (height >= 18) biome = 4;
-  else if (height >= 12 && n2 > 0.53) biome = 4;
-  else if (d < 11 && height <= 7) biome = 1;
-  else if (moisture > 0.5 && height < 17) biome = 2;
-  else if (moisture > 0.42) biome = 1;
-  else biome = 3;
-
-  const patch = 0.55 + n2 * 0.65;
-  const caps = [0, 8.5, 10.5, 5.2, 1.8];
-  const forageCap = biome === 4 ? Math.round(caps[biome] * patch * 10) / 10 : Math.round(caps[biome] * patch * 10) / 10;
-  const forageStock = Math.round(forageCap * (0.68 + n2 * 0.18) * 100) / 100;
-  return { height, biome, forageCap, forageStock };
+interface BasinSeed {
+  /** Seed-selected lowland that is deepened into a lake basin. */
+  x: number;
+  z: number;
+  radius: number;
+  depth: number;
 }
 
-export function generateWorld(seedInput: number | bigint | string, size = 256, chunkSize = 8): WorldMap {
-  if (!Number.isInteger(size) || size < 16 || size > 1024) throw new Error(`world size must be 16..1024: ${size}`);
-  if (!Number.isInteger(chunkSize) || chunkSize < 1 || size % chunkSize !== 0) {
-    throw new Error(`chunkSize must divide size: ${chunkSize}`);
+function baseElevation(sn: number, x: number, z: number): { elevation: number; detail: number; moisture: number } {
+  const n = fbm(sn ^ 0x1f123bb5, x * 0.018, z * 0.018);
+  const detail = fbm(sn ^ 0x3c6ef372, x * 0.056, z * 0.056);
+  const moisture = fbm(sn ^ 0x5bd1e995, x * 0.034, z * 0.034);
+  return { elevation: 3.2 + n * 7.8 + detail * 1.9, detail, moisture };
+}
+
+/**
+ * Pick broad lowlands from a seed-dependent field and deepen them into basins.
+ * Nothing here depends on a sine curve or a fixed river position.
+ */
+function chooseBasinSeeds(sn: number, size: number): BasinSeed[] {
+  const target = size >= 384 ? 5 : size >= 96 ? 4 : 3;
+  const candidates: Array<{ x: number; z: number; score: number; order: number }> = [];
+  for (let i = 0; i < 160; i++) {
+    const x = (0.12 + 0.76 * hash2(sn, i, 0x51ed270b)) * size;
+    const z = (0.12 + 0.76 * hash2(sn, i, 0x7f4a7c15)) * size;
+    const score = fbm(sn ^ 0x6a09e667, x * 0.009, z * 0.009);
+    candidates.push({ x, z, score, order: i });
   }
+  candidates.sort((a, b) => a.score - b.score || a.order - b.order);
+  const chosen: Array<{ x: number; z: number }> = [];
+  let separation = size * (target >= 4 ? 0.22 : 0.25);
+  for (let pass = 0; pass < 3 && chosen.length < target; pass++) {
+    for (const c of candidates) {
+      if (chosen.length >= target) break;
+      if (chosen.some((q) => Math.hypot(q.x - c.x, q.z - c.z) < separation)) continue;
+      if (chosen.some((q) => q.x === c.x && q.z === c.z)) continue;
+      chosen.push({ x: c.x, z: c.z });
+    }
+    separation *= 0.62;
+  }
+  return chosen.map((q, i) => {
+    const x = Math.floor(q.x) + 0.5;
+    const z = Math.floor(q.z) + 0.5;
+    const base = baseElevation(sn, x, z).elevation;
+    const jitter = hash2(sn, i, 0x3d1c4f77);
+    return {
+      x,
+      z,
+      radius: size * (0.046 + 0.026 * jitter),
+      depth: Math.max(5.5, base - 0.6 + 2.2 * hash2(sn, i, 0x6b8b4567))
+    };
+  });
+}
+
+function carveBasinElevation(sn: number, x: number, z: number, basins: BasinSeed[]): { elevation: number; detail: number; moisture: number } {
+  const sample = baseElevation(sn, x, z);
+  let elevation = sample.elevation;
+  for (const b of basins) {
+    const dx = x - b.x;
+    const dz = z - b.z;
+    elevation -= b.depth * Math.exp(-(dx * dx + dz * dz) / (2 * b.radius * b.radius));
+  }
+  return { elevation, detail: sample.detail, moisture: sample.moisture };
+}
+
+function paintDisc(mask: Uint8Array, size: number, cx: number, cz: number, radius: number, kind: number): void {
+  const x0 = Math.max(0, Math.floor(cx - radius));
+  const x1 = Math.min(size - 1, Math.floor(cx + radius));
+  const z0 = Math.max(0, Math.floor(cz - radius));
+  const z1 = Math.min(size - 1, Math.floor(cz + radius));
+  const rr = radius * radius;
+  for (let z = z0; z <= z1; z++) {
+    for (let x = x0; x <= x1; x++) {
+      const dx = x + 0.5 - cx;
+      const dz = z + 0.5 - cz;
+      if (dx * dx + dz * dz > rr) continue;
+      const i = z * size + x;
+      if (mask[i] < kind) mask[i] = kind;
+    }
+  }
+}
+
+function paintStream(mask: Uint8Array, size: number, x1: number, z1: number, x2: number, z2: number, radius: number): void {
+  const distance = Math.hypot(x2 - x1, z2 - z1);
+  const steps = Math.max(1, Math.ceil(distance / Math.max(0.35, radius * 0.7)));
+  for (let s = 0; s <= steps; s++) {
+    const t = s / steps;
+    paintDisc(mask, size, x1 + (x2 - x1) * t, z1 + (z2 - z1) * t, radius, 1);
+  }
+}
+
+interface BuiltWorld {
+  world: WorldMap;
+  /** Detailed per-column samples only used while building; kept out of public WorldData. */
+  detail: Float32Array;
+  moisture: Float32Array;
+}
+
+function buildWorld(seedInput: number | bigint | string, size: number): BuiltWorld {
+  if (!Number.isInteger(size) || size < 16 || size > 1024) throw new Error(`world size must be 16..1024: ${size}`);
   const seed = normalizeSeed(seedInput);
   const n = size * size;
-  const heights = new Array<number>(n);
-  const biomes = new Array<number>(n);
-  const forageCap = new Array<number>(n);
-  const forageStock = new Array<number>(n);
+  const basins = chooseBasinSeeds(seed, size);
+  const raw = new Float64Array(n);
+  const detail = new Float32Array(n);
+  const moisture = new Float32Array(n);
   for (let z = 0; z < size; z++) {
     for (let x = 0; x < size; x++) {
-      const idx = z * size + x;
-      const c = generateColumn(seed, x, z, size);
-      heights[idx] = c.height;
-      biomes[idx] = c.biome;
-      forageCap[idx] = c.forageCap;
-      forageStock[idx] = c.forageStock;
+      const i = z * size + x;
+      const c = carveBasinElevation(seed, x + 0.5, z + 0.5, basins);
+      raw[i] = c.elevation;
+      detail[i] = c.detail;
+      moisture[i] = c.moisture;
     }
   }
 
-  // Multi-source BFS from all water columns. Distances are deterministic integers, not per-step pathfinding.
-  const waterLevel = 3;
+  // Runoff: steepest-descent flow directions (D8), then accumulate upstream area.
+  const down = new Int32Array(n).fill(-1);
+  for (let z = 0; z < size; z++) {
+    for (let x = 0; x < size; x++) {
+      const i = z * size + x;
+      const here = raw[i];
+      let best = -1;
+      let bestSlope = 0;
+      for (const [dx, dz, dist] of FLOW_NEIGHBORS) {
+        const nx = x + dx;
+        const nz = z + dz;
+        if (nx < 0 || nz < 0 || nx >= size || nz >= size) continue;
+        const j = nz * size + nx;
+        const drop = here - raw[j];
+        if (drop <= 0) continue;
+        const slope = drop / dist;
+        if (slope > bestSlope) {
+          bestSlope = slope;
+          best = j;
+        }
+      }
+      down[i] = best;
+    }
+  }
+  const order = new Int32Array(n);
+  for (let i = 0; i < n; i++) order[i] = i;
+  order.sort((a, b) => raw[b] - raw[a] || a - b);
+  const accum = new Float32Array(n).fill(1);
+  for (let k = 0; k < n; k++) {
+    const i = order[k];
+    const to = down[i];
+    if (to >= 0) accum[to] += accum[i];
+  }
+
+  // Attribute every cell to the low point where its runoff ends.
+  const root = new Int32Array(n).fill(-1);
+  for (let i = 0; i < n; i++) {
+    if (root[i] !== -1) continue;
+    const path: number[] = [];
+    let cur = i;
+    while (root[cur] === -1 && down[cur] !== -1) {
+      path.push(cur);
+      cur = down[cur];
+    }
+    let r: number;
+    if (root[cur] !== -1) r = root[cur];
+    else {
+      r = cur;
+      root[cur] = cur;
+    }
+    for (const p of path) root[p] = r;
+    if (root[i] === -1) root[i] = r;
+  }
+
+  // Keep only the principal basins (one per seeded lowland). The noise field has many tiny pits;
+  // they are real local sinks, but must not turn the whole map into a honeycomb of ponds.
+  const channelCut = Math.max(24, Math.floor(n * 0.00055));
+  const majorSinks: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (down[i] === -1 && accum[i] >= channelCut) majorSinks.push(i);
+  }
+  majorSinks.sort((a, b) => accum[b] - accum[a] || a - b);
+  // A single bowl can contain several tiny disconnected pits. They belong to one landscape basin,
+  // not to five separate watersheds, so require outlets to be meaningfully apart.
+  const mainSinks: number[] = [];
+  const minOutletGap = size * 0.11;
+  for (const sink of majorSinks) {
+    if (mainSinks.length >= basins.length) break;
+    const sx = sink % size;
+    const sz = Math.floor(sink / size);
+    const separate = mainSinks.every((other) => {
+      const ox = other % size;
+      const oz = Math.floor(other / size);
+      return (sx - ox) ** 2 + (sz - oz) ** 2 >= minOutletGap ** 2;
+    });
+    if (separate) mainSinks.push(sink);
+  }
+  const mainCount = mainSinks.length;
+  const basinIndexBySink = new Map<number, number>();
+  for (let k = 0; k < mainCount; k++) basinIndexBySink.set(mainSinks[k], k);
+
+  const waterKind = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    if (accum[i] < channelCut) continue;
+    if (!basinIndexBySink.has(root[i])) continue;
+    const x = (i % size) + 0.5;
+    const z = Math.floor(i / size) + 0.5;
+    const radius = Math.max(0.52, Math.min(3.8, 0.28 + 0.36 * Math.log2(accum[i] / channelCut + 1)));
+    paintDisc(waterKind, size, x, z, radius, 1);
+    const to = down[i];
+    if (to >= 0) {
+      paintStream(
+        waterKind,
+        size,
+        x,
+        z,
+        (to % size) + 0.5,
+        Math.floor(to / size) + 0.5,
+        radius
+      );
+    }
+  }
+
+  for (const sink of mainSinks) {
+    const x = (sink % size) + 0.5;
+    const z = Math.floor(sink / size) + 0.5;
+    const lakeRadius = Math.min(size * 0.075, Math.max(1.2, 0.09 * Math.sqrt(accum[sink])));
+    paintDisc(waterKind, size, x, z, lakeRadius, 2);
+  }
+  // Low points inside a bowl are water too, even outside the stamped channel/lake discs.
+  for (let i = 0; i < n; i++) {
+    if (raw[i] < WATER_LEVEL && basinIndexBySink.has(root[i])) waterKind[i] = 2;
+  }
+
+  const heights = new Array<number>(n);
+  for (let i = 0; i < n; i++) {
+    heights[i] =
+      waterKind[i] > 0
+        ? WATER_LEVEL - 1
+        : Math.max(WATER_LEVEL + 1, Math.min(22, Math.round(raw[i])));
+  }
+
+  // Multi-source BFS from every water cell (lakes, streams and ponds). Every land cell sees its nearest water.
   const waterDist = new Array<number>(n).fill(9999);
   const queue = new Int32Array(n);
   let qh = 0;
   let qt = 0;
   for (let i = 0; i < n; i++) {
-    if (heights[i] < waterLevel) {
+    if (heights[i] < WATER_LEVEL) {
       waterDist[i] = 0;
       queue[qt++] = i;
     }
@@ -153,28 +355,100 @@ export function generateWorld(seedInput: number | bigint | string, size = 256, c
     }
   }
 
-  return { size, chunkSize, waterLevel, seed, heights, biomes, waterDist, forageCap, forageStock };
+  const biomes = new Array<number>(n);
+  const forageCap = new Array<number>(n);
+  const forageStock = new Array<number>(n);
+  for (let i = 0; i < n; i++) {
+    const h = heights[i];
+    if (h < WATER_LEVEL) {
+      biomes[i] = 0;
+      continue;
+    }
+    let biome: number;
+    if (h >= 18) biome = 4;
+    else if (h >= 12 && detail[i] > 0.53) biome = 4;
+    else if (waterDist[i] <= 12 && h <= 8) biome = 1;
+    else if (moisture[i] > 0.5 && h < 17) biome = 2;
+    else if (moisture[i] > 0.42) biome = 1;
+    else biome = 3;
+    biomes[i] = biome;
+    const patch = 0.55 + detail[i] * 0.65;
+    forageCap[i] = Math.round(FORAGE_CAPS[biome] * patch * 10) / 10;
+    forageStock[i] = Math.round(forageCap[i] * (0.68 + detail[i] * 0.18) * 100) / 100;
+  }
+
+  // Tabulate visible water and upstream area per principal basin.
+  const catchment = new Array<number>(mainCount).fill(0);
+  const lakeCells = new Array<number>(mainCount).fill(0);
+  const channelCells = new Array<number>(mainCount).fill(0);
+  for (let i = 0; i < n; i++) {
+    const idx = basinIndexBySink.get(root[i]);
+    if (idx === undefined) continue;
+    catchment[idx]++;
+    if (waterKind[i] === 1) channelCells[idx]++;
+    else if (waterKind[i] === 2) lakeCells[idx]++;
+  }
+  const basinInfos: BasinInfo[] = mainSinks.map((sink, i) => ({
+    id: i + 1,
+    outletCell: sink,
+    x: (sink % size) + 0.5,
+    z: Math.floor(sink / size) + 0.5,
+    catchmentCells: catchment[i],
+    lakeCells: lakeCells[i],
+    channelCells: channelCells[i]
+  }));
+
+  if (!heights.some((h) => h < WATER_LEVEL) || !heights.some((h) => h >= WATER_LEVEL)) {
+    throw new Error(`seed ${seed} produced a world without both water and land`);
+  }
+  return {
+    world: { size, chunkSize: 1, waterLevel: WATER_LEVEL, seed, heights, biomes, waterDist, forageCap, forageStock, basins: basinInfos },
+    detail,
+    moisture
+  };
+}
+
+export function generateWorld(seedInput: number | bigint | string, size = 256, chunkSize = 8): WorldMap {
+  if (!Number.isInteger(size) || size < 16 || size > 1024) throw new Error(`world size must be 16..1024: ${size}`);
+  if (!Number.isInteger(chunkSize) || chunkSize < 1 || size % chunkSize !== 0) {
+    throw new Error(`chunkSize must divide size: ${chunkSize}`);
+  }
+  const world = buildWorld(seedInput, size).world;
+  world.chunkSize = chunkSize;
+  return world;
 }
 
 /**
- * Seeds every chunk from its world coordinate; no mutable global cursor, no dependency on visit order.
- * The returned slice is identical to the corresponding slice of generateWorld().
+ * Compatibility accessor for a single column. The generated surface is a whole-world product now,
+ * because river networks and basin IDs come from runoff over the entire terrain.
+ */
+export function generateColumn(seed: number, x: number, z: number, size: number): GeneratedColumn {
+  if (!Number.isInteger(x) || !Number.isInteger(z) || x < 0 || z < 0 || x >= size || z >= size) throw new Error('column outside world');
+  const w = generateWorld(seed, size, size % 8 === 0 ? 8 : 1);
+  const i = z * size + x;
+  return { height: w.heights[i], biome: w.biomes[i], forageCap: w.forageCap[i], forageStock: w.forageStock[i] };
+}
+
+/**
+ * Chunk contents are still identical to the same slice of the full world, without traversal state.
+ * A whole-world drainage pass is needed before any chunk can know its streams.
  */
 export function generateChunk(seedInput: number | bigint | string, cx: number, cz: number, size = 256, chunkSize = 8) {
   const seed = normalizeSeed(seedInput);
   if (!Number.isInteger(cx) || !Number.isInteger(cz) || cx < 0 || cz < 0) throw new Error('bad chunk coordinates');
   if (cx * chunkSize >= size || cz * chunkSize >= size) throw new Error('chunk outside world');
+  const world = generateWorld(seed, size, chunkSize);
   const heights: number[] = [];
   const biomes: number[] = [];
   const forageCap: number[] = [];
   const forageStock: number[] = [];
   for (let dz = 0; dz < chunkSize; dz++) {
     for (let dx = 0; dx < chunkSize; dx++) {
-      const c = generateColumn(seed, cx * chunkSize + dx, cz * chunkSize + dz, size);
-      heights.push(c.height);
-      biomes.push(c.biome);
-      forageCap.push(c.forageCap);
-      forageStock.push(c.forageStock);
+      const i = (cz * chunkSize + dz) * size + cx * chunkSize + dx;
+      heights.push(world.heights[i]);
+      biomes.push(world.biomes[i]);
+      forageCap.push(world.forageCap[i]);
+      forageStock.push(world.forageStock[i]);
     }
   }
   return { cx, cz, chunkSize, heights, biomes, forageCap, forageStock };

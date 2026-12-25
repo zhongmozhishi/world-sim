@@ -57,6 +57,8 @@ describe('HTTP API', () => {
     expect(world.heights).toHaveLength(1024);
     expect(world.forageCap).toHaveLength(1024);
     expect(world.forageStock).toBeUndefined();
+    expect(world.basins.length).toBeGreaterThanOrEqual(3);
+    expect(world.basins.every((b: any) => Number.isInteger(b.outletCell))).toBe(true);
     const person = (await (await fetch(url + '/api/person/P000001')).json()) as any;
     expect(person.id).toBe('P000001');
     expect(person.attributes).toHaveLength(24);

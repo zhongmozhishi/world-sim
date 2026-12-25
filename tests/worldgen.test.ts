@@ -43,4 +43,53 @@ describe('world generation', () => {
     expect(() => generateWorld(1, 12, 8)).toThrow();
     expect(() => generateWorld(1, 24, 7)).toThrow();
   });
+
+  it('carves several seed-derived watersheds with connected visible water and D8 drainage', () => {
+    const world = generateWorld(20261224, 128, 8);
+    const n = 128 * 128;
+    const water = world.heights.reduce((sum, h) => sum + (h < world.waterLevel ? 1 : 0), 0);
+    expect(world.basins.length).toBeGreaterThanOrEqual(3);
+    expect(world.basins.map((b) => b.id)).toEqual(world.basins.map((_, i) => i + 1));
+    expect(new Set(world.basins.map((b) => b.outletCell)).size).toBe(world.basins.length);
+    expect(water / n).toBeGreaterThan(0.02);
+    expect(water / n).toBeLessThan(0.15);
+
+    for (let i = 0; i < world.basins.length; i++) {
+      const b = world.basins[i];
+      expect(b.outletCell).toBeGreaterThanOrEqual(0);
+      expect(b.outletCell).toBeLessThan(n);
+      expect(world.heights[b.outletCell]).toBeLessThan(world.waterLevel);
+      expect(b.lakeCells).toBeGreaterThan(0);
+      expect(b.channelCells).toBeGreaterThan(0);
+      expect(b.catchmentCells).toBeGreaterThan(500);
+      for (let j = i + 1; j < world.basins.length; j++) {
+        const other = world.basins[j];
+        expect(Math.hypot(b.x - other.x, b.z - other.z)).toBeGreaterThanOrEqual(128 * 0.11);
+      }
+    }
+    expect(world.basins.reduce((sum, b) => sum + b.catchmentCells, 0)).toBeLessThanOrEqual(n);
+
+    // waterDist is an exact four-neighbour distance to visible water, not distance to one hand-placed river.
+    for (let i = 0; i < n; i++) {
+      if (world.heights[i] < world.waterLevel) {
+        expect(world.waterDist[i]).toBe(0);
+      } else {
+        expect(world.waterDist[i]).toBeGreaterThan(0);
+        const x = i % 128;
+        const z = Math.floor(i / 128);
+        let best = Number.POSITIVE_INFINITY;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx;
+          const nz = z + dz;
+          if (nx >= 0 && nx < 128 && nz >= 0 && nz < 128) {
+            best = Math.min(best, world.waterDist[nz * 128 + nx]);
+          }
+        }
+        expect(world.waterDist[i]).toBe(best + 1);
+      }
+    }
+
+    const otherSeed = generateWorld(20261225, 128, 8);
+    expect(otherSeed.basins.map((b) => b.outletCell)).not.toEqual(world.basins.map((b) => b.outletCell));
+  });
 });

@@ -36,6 +36,8 @@ const ACTION_EVERY = 4;
 const SETTLE_MIN_TICK = 48;
 const SETTLE_FOOD_NEED = 6;
 const SETTLEMENT_MIN_POP = 8;
+const SETTLE_SITE_RADIUS = 6;
+const SETTLE_CROWD_PULL = 2.2;
 const TRAVEL_PER_TICK = 0.26;
 const HISTORY_EVENT_CAP = 800;
 
@@ -82,6 +84,7 @@ export class WorldSimulation {
   private eventSeq = 0;
   private settlementSeq = 0;
   private claimEventCount = 0;
+  private homeCounts = new Map<number, number>();
   private overviewCache: { revision: number; value: Overview } | null = null;
 
   constructor(options: SimulationOptions) {
@@ -97,6 +100,7 @@ export class WorldSimulation {
     });
     this.civ = createCivState();
     this.byId = new Map(this.people.map((p) => [p.id, p]));
+    for (const p of this.people) this.addHomeCount(p);
     this.revision = 0;
   }
 
@@ -123,6 +127,8 @@ export class WorldSimulation {
     }
     sim.rng = new RandomSource(snap.seed);
     sim.byId = new Map(snap.people.map((p) => [p.id, p]));
+    sim.homeCounts = new Map<number, number>();
+    for (const p of sim.people) sim.addHomeCount(p);
     sim.eventSeq = snap.eventSeq;
     sim.settlementSeq = snap.settlementSeq;
     sim.claimEventCount = snap.claimEventCount;
@@ -161,7 +167,8 @@ export class WorldSimulation {
       heights: this.world.heights,
       biomes: this.world.biomes,
       waterDist: this.world.waterDist,
-      forageCap: this.world.forageCap
+      forageCap: this.world.forageCap,
+      basins: this.world.basins ?? []
     };
   }
 
@@ -235,6 +242,7 @@ export class WorldSimulation {
 
   private kill(p: Person, T: number, cause: string): void {
     p.alive = false;
+    this.removeHomeCount(p);
     p.deathTick = T;
     p.deathCause = cause;
     p.health = 0;
@@ -417,9 +425,8 @@ export class WorldSimulation {
   private trySettle(p: Person, age: number, T: number): void {
     if (age < 16 || T < SETTLE_MIN_TICK || p.carryingFood < SETTLE_FOOD_NEED) return;
     if (T - p.lastSettleAttemptTick < 24) return;
-    const cell = this.cellIndex(p.x, p.z);
-    if (this.world.waterDist[cell] > 2) return;
-    if (this.world.forageCap[cell] <= 0) return;
+    const cell = this.chooseHomeSite(p);
+    if (cell === null) return;
     p.lastSettleAttemptTick = T;
     const res = resolveCheck(this.rng, {
       tick: T,
@@ -437,11 +444,67 @@ export class WorldSimulation {
     p.targetCell = null;
     p.x = (cell % this.world.size) + 0.5;
     p.z = Math.floor(cell / this.world.size) + 0.5;
-    p.history.push({ tick: T, kind: 'settled', text: '在河畔停下脚步，留下了一处固定的居所。' });
+    this.addHomeCount(p);
+    p.history.push({ tick: T, kind: 'settled', text: '在近水处停下脚步，留下了一处固定的居所。' });
     if (this.claimEventCount < 18) {
       this.claimEventCount++;
-      this.emit(T, 'claim', '有人留了下来', `${p.name} 在河畔拥有一处固定居所；还没有人宣布这是“聚落”。`, [p.id]);
+      this.emit(T, 'claim', '有人留了下来', `${p.name} 在近水处拥有一处固定居所；还没有人宣布这是“聚落”。`, [p.id]);
     }
+  }
+
+  private addHomeCount(p: Person): void {
+    if (p.alive && p.homeCell !== null) {
+      this.homeCounts.set(p.homeCell, (this.homeCounts.get(p.homeCell) ?? 0) + 1);
+    }
+  }
+
+  private removeHomeCount(p: Person): void {
+    if (p.homeCell === null) return;
+    const n = (this.homeCounts.get(p.homeCell) ?? 0) - 1;
+    if (n > 0) this.homeCounts.set(p.homeCell, n);
+    else this.homeCounts.delete(p.homeCell);
+  }
+
+  /**
+   * A settler looks for a workable home site in walking reach instead of freezing exactly where
+   * they stand. The best local sites win; once a few households sit together, their neighbourhood
+   * becomes a stronger draw. This is how settlements grow from individual choices, without any
+   * preset village id or group.
+   */
+  private chooseHomeSite(p: Person): number | null {
+    const size = this.world.size;
+    const cx = Math.floor(p.x);
+    const cz = Math.floor(p.z);
+    let best = -1;
+    let bestScore = -Infinity;
+    for (let dz = -SETTLE_SITE_RADIUS; dz <= SETTLE_SITE_RADIUS; dz++) {
+      for (let dx = -SETTLE_SITE_RADIUS; dx <= SETTLE_SITE_RADIUS; dx++) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 > SETTLE_SITE_RADIUS * SETTLE_SITE_RADIUS) continue;
+        const nx = cx + dx;
+        const nz = cz + dz;
+        if (nx < 0 || nz < 0 || nx >= size || nz >= size) continue;
+        const idx = nz * size + nx;
+        if (this.world.heights[idx] < this.world.waterLevel) continue;
+        if (this.world.waterDist[idx] > 2 || this.world.forageCap[idx] <= 0) continue;
+        let nearbyHomes = 0;
+        for (let oz = -1; oz <= 1; oz++) {
+          for (let ox = -1; ox <= 1; ox++) {
+            const qx = nx + ox;
+            const qz = nz + oz;
+            if (qx < 0 || qz < 0 || qx >= size || qz >= size) continue;
+            nearbyHomes += this.homeCounts.get(qz * size + qx) ?? 0;
+          }
+        }
+        const score =
+          this.world.forageCap[idx] + Math.min(nearbyHomes, 12) * SETTLE_CROWD_PULL - Math.sqrt(d2) * 0.08;
+        if (score > bestScore) {
+          bestScore = score;
+          best = idx;
+        }
+      }
+    }
+    return best >= 0 ? best : null;
   }
 
   private dawn(now: number): void {

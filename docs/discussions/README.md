@@ -38,6 +38,7 @@
 | 第 34 轮 | 选丙走大垂切：生态演替、物品制作与使用、家户财产、债劳、身份与公权雏形；阶段只是观察者判定 | [round-34](round-34-civilization-vertical-slice-design.md) |
 | 第 35 轮 | 大垂切第一段落地：512² 默认世界、家户田仓、借粮逾期、裁断者与限时债劳、公仓征收、文明志与只读 API；种子 20261224 到 S4「早期公权雏形」 | [round-35](round-35-civilization-stage-slice-implementation.md) |
 | 第 36 轮 | 水系反馈：单条与 seed 无关的正弦主河 + 河岸落点权重 + 水距 2 格定居门槛，导致人口沿一条线；待确认多流域重做 | [round-36](round-36-water-system-feedback.md) |
+| 第 37 轮 | 多流域水系重做：种子低地、D8 汇流、湖与河段、5 个主流域、人口与邻水择址；氏族公社和时代化取名仍未做 | [round-37](round-37-multibasin-water-system.md) |
 
 ## 每轮格式
 

@@ -133,6 +133,16 @@ export interface WorldData {
   biomes: number[];
   waterDist: number[];
   forageCap: number[];
+  /** Seed-derived main watersheds; optional so v0.2 snapshots remain readable. */
+  basins?: Array<{
+    id: number;
+    outletCell: number;
+    x: number;
+    z: number;
+    catchmentCells: number;
+    lakeCells: number;
+    channelCells: number;
+  }>;
 }
 
 export interface PersonLite {

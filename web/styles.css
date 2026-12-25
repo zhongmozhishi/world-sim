@@ -957,6 +957,64 @@ input:focus-visible {
   outline: none;
 }
 
+.world-crosshair {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.world-crosshair::before,
+.world-crosshair::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  content: '';
+  background: rgba(243, 234, 210, 0.78);
+  box-shadow: 0 0 0 1px rgba(5, 16, 12, 0.45), 0 0 6px rgba(0, 0, 0, 0.5);
+  transform: translate(-50%, -50%);
+}
+
+.world-crosshair::before {
+  width: 18px;
+  height: 1px;
+}
+
+.world-crosshair::after {
+  width: 1px;
+  height: 18px;
+}
+
+.viewpoint-hud {
+  position: absolute;
+  top: 46px;
+  left: 16px;
+  z-index: 5;
+  max-width: 280px;
+  padding: 8px 11px 9px;
+  color: var(--ink-dim);
+  border: 1px solid rgba(230, 207, 161, 0.14);
+  border-radius: 10px;
+  background: rgba(6, 18, 14, 0.68);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  font-size: 10.5px;
+  line-height: 1.55;
+  pointer-events: none;
+  backdrop-filter: blur(11px);
+}
+
+.viewpoint-hud-title {
+  margin-bottom: 3px;
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+}
+
+.viewpoint-hud-line {
+  white-space: pre-line;
+}
+
 .world-tooltip {
   position: absolute;
   z-index: 6;
@@ -3123,6 +3181,11 @@ input:focus-visible {
   .world-coordinates {
     top: 12px;
     left: 12px;
+  }
+
+  .viewpoint-hud {
+    max-width: 220px;
+    font-size: 11px;
   }
 
   .world-legend {

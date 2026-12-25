@@ -2,9 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { climateFactors } from '../src/core/climate.js';
-import type { Person, SkillDef } from '../src/core/contracts.js';
+import {
+  BIOME_LABELS,
+  CLIMATE_LABELS,
+  type Person,
+  type SkillDef,
+  type WorldData
+} from '../src/core/contracts.js';
 import { WorldSimulation } from '../src/core/simulation.js';
 import { describeClimateLine } from '../web/terrainHover.js';
+import { describeViewpointCell } from '../web/viewpoint.js';
 
 describe('climate display', () => {
   it('shows old-world fallback and never invents numbers', () => {
@@ -107,5 +114,75 @@ describe('person detail current-cell climate projection', () => {
 
   it('returns no detail for an unknown person', () => {
     expect(makeSim().getPersonDetail('missing-person')).toBeNull();
+  });
+});
+
+describe('viewpoint HUD cell readout', () => {
+  function makeViewpointWorld(): WorldData {
+    const size = 4;
+    return {
+      size,
+      chunkSize: size,
+      waterLevel: 1,
+      seed: 7,
+      // 0 号格低于水位线；1 号格恰在水位线上（陆地高度是 >= waterLevel）。
+      heights: [0, 1, 2, 3, 1, 2, 5, 4, 2, 3, 4, 6, 1, 0, 5, 8],
+      biomes: new Array(size * size).fill(2),
+      waterDist: new Array(size * size).fill(0),
+      forageCap: new Array(size * size).fill(10),
+      elevationMeters: new Array(size * size).fill(500),
+      temperatureC: new Array(size * size).fill(11.2),
+      precipitationMm: new Array(size * size).fill(850),
+      climateZones: new Array(size * size).fill(4),
+      snowLineMeters: null
+    };
+  }
+
+  it('returns the water empty state below the water level, and land at the water level itself', () => {
+    const world = makeViewpointWorld();
+    expect(describeViewpointCell(world, 0)).toBe('水域 · 无陆地生境读数');
+    const atWaterLine = describeViewpointCell(world, 1);
+    expect(atWaterLine).not.toBe('水域 · 无陆地生境读数');
+    expect(atWaterLine).toContain('地块 (2, 1)');
+  });
+
+  it('returns the off-land empty state for negative, out-of-range and non-integer cells', () => {
+    const world = makeViewpointWorld();
+    for (const cell of [-1, world.heights.length, 1.5, Number.NaN]) {
+      expect(describeViewpointCell(world, cell)).toBe('未落在陆地');
+    }
+  });
+
+  it('shows the cell coordinate, altitude, mean temperature, rainfall and climate zone for a land cell', () => {
+    const world = makeViewpointWorld();
+    const text = describeViewpointCell(world, 5);
+    expect(text).toContain('地块 (2, 2)');
+    expect(text).toContain(BIOME_LABELS[2]);
+    expect(text).toContain('海拔 500 米');
+    expect(text).toContain('年均温 11.2℃');
+    expect(text).toContain('年降水 850 mm');
+    expect(text).toContain(CLIMATE_LABELS[4]);
+    expect(text).toContain('口渴 ×1.00');
+    expect(text).toContain('耗粮 ×1.02');
+  });
+
+  it('shows the old-world fallback without inventing climate numbers', () => {
+    const world = makeViewpointWorld();
+    delete world.elevationMeters;
+    delete world.temperatureC;
+    delete world.precipitationMm;
+    delete world.climateZones;
+    const text = describeViewpointCell(world, 5);
+    expect(text).toContain('旧版地形无气候数据');
+    expect(text).not.toMatch(/年均温|年降水|海拔|℃|\bmm\b/);
+  });
+
+  it('forwards a protection ratio to the shared climate line', () => {
+    const world = makeViewpointWorld();
+    world.temperatureC = new Array(world.heights.length).fill(-8);
+    world.precipitationMm = new Array(world.heights.length).fill(300);
+    const text = describeViewpointCell(world, 5, 0.3);
+    expect(text).toContain('受寒损血 0.084/时');
+    expect(text).toContain('（防护 30%）');
   });
 });

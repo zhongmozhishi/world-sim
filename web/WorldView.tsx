@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { Overview, PersonLite, WorldData } from '../src/core/contracts.js';
@@ -11,6 +11,7 @@ import {
   panSpeedForDistance
 } from './cameraNavigation.js';
 import { describeTerrainAt, terrainAltitudeLabel, terrainSnowLineLabel } from './terrainHover.js';
+import { describeViewpointCell } from './viewpoint.js';
 
 interface WorldViewProps {
   world: WorldData | null;
@@ -45,6 +46,7 @@ const SETTLEMENT_COLORS = [
   '#e4da9a'
 ];
 const UNSETTLED_COLOR = '#f0dcb8';
+const CENTER_SCREEN = new THREE.Vector2(0, 0);
 const NAVIGATION_CODES = new Set([
   'KeyW',
   'KeyA',
@@ -86,6 +88,7 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
   const onSelectRef = useRef(onSelect);
   const selectedRef = useRef(selectedId);
   const worldRef = useRef<WorldData | null>(null);
+  const [centerTile, setCenterTile] = useState<number>(-1);
 
   peopleRef.current = overview?.people ?? [];
   onSelectRef.current = onSelect;
@@ -207,13 +210,11 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
       return hits.length > 0 && hits[0].instanceId !== undefined ? hits[0].instanceId : -1;
     };
 
-    const pickTile = (clientX: number, clientY: number): number => {
+    // Walks the current raycaster ray down the height field until it meets the
+    // same voxel column surface the mouse hover uses. Center HUD and hover share it.
+    const tileUnderRay = (): number => {
       const world = worldRef.current;
       if (!world) return -1;
-      const rect = canvas.getBoundingClientRect();
-      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
       const ray = raycaster.ray;
       if (ray.direction.y >= -0.0001) return -1;
       const half = world.size / 2;
@@ -230,6 +231,23 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
         if (hitPoint.y <= world.heights[index] + 0.04) return index;
       }
       return -1;
+    };
+
+    const pickTile = (clientX: number, clientY: number): number => {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      return tileUnderRay();
+    };
+
+    // The HUD reads only this true camera-center ray hit, never camera.position.
+    // OrbitControls moves the camera before render; sync its world matrix so the
+    // ray uses this frame's pose instead of the previously rendered frame.
+    const pickCenterTile = (): number => {
+      camera.updateMatrixWorld();
+      raycaster.setFromCamera(CENTER_SCREEN, camera);
+      return tileUnderRay();
     };
 
     const onPointerDown = (event: PointerEvent) => {
@@ -360,6 +378,8 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
         camera.position.z += dz;
       }
       controls.update();
+      const nextCenterTile = pickCenterTile();
+      setCenterTile((prev) => (prev === nextCenterTile ? prev : nextCenterTile));
       if (runtime.water) runtime.water.position.y = runtime.waterBaseY + Math.sin(t * 0.8) * 0.035;
       if (runtime.marker?.visible) {
         const pulse = 1 + Math.sin(t * 3.4) * 0.08;
@@ -575,7 +595,12 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
         className="world-canvas"
         aria-label="可旋转、平移、缩放、点击人物、悬停地块查看海拔与气候的方块河谷三维地图"
       />
+      <div className="world-crosshair" aria-hidden="true" />
       <div ref={tooltipRef} className="world-tooltip" role="status" aria-live="off" />
+      <div className="viewpoint-hud" id="viewpoint-hud" aria-live="polite">
+        <div className="viewpoint-hud-title">视角落点 · 生境读数</div>
+        <div className="viewpoint-hud-line">{world ? describeViewpointCell(world, centerTile) : '等待世界'}</div>
+      </div>
       <div className="world-coordinates">
         <span className="world-coordinates-key">地块</span>
         <span>{world ? `${world.size} × ${world.size}` : '—'}</span>

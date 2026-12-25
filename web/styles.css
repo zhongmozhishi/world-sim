@@ -968,7 +968,8 @@ input:focus-visible {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
   font-size: 10.5px;
   letter-spacing: 0.015em;
-  white-space: nowrap;
+  white-space: pre-line;
+  line-height: 1.55;
   pointer-events: none;
   opacity: 0;
   backdrop-filter: blur(8px);
@@ -1050,6 +1051,11 @@ input:focus-visible {
   border-radius: 50%;
   background: transparent;
   box-shadow: 0 0 5px rgba(229, 183, 117, 0.5);
+}
+
+.legend-swatch-snow {
+  background: #e8eff2;
+  box-shadow: 0 0 5px rgba(232, 239, 242, 0.45);
 }
 
 .world-hint {

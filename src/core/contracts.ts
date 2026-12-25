@@ -36,9 +36,12 @@ export const ATTR_DEFS: AttributeDef[] = [
 
 export const EMOTION_LABELS = ['喜', '怒', '哀', '惧', '爱', '恶', '惊', '羞', '愧', '傲', '妒', '焦虑'] as const;
 
-/** 本版的五个群系（索引即 world.biomes 的值）。 */
-export const BIOME_LABELS = ['水域', '草甸', '林地', '灌丛', '岩地'] as const;
-export type BiomeId = 0 | 1 | 2 | 3 | 4;
+/** 群系索引即 world.biomes 的值；今年起高山上的雪峰是独立群系。 */
+export const BIOME_LABELS = ['水域', '草甸', '林地', '灌丛', '岩地', '雪峰'] as const;
+export type BiomeId = 0 | 1 | 2 | 3 | 4 | 5;
+/** 只按年均温分的热量带；水量由 precipitationMm 单独给出。 */
+export const CLIMATE_LABELS = ['水域', '高山冰雪带', '高寒草甸带', '冷温带', '暖温带', '亚热带'] as const;
+export type ClimateId = 0 | 1 | 2 | 3 | 4 | 5;
 
 export interface SkillDef {
   id: string;
@@ -135,6 +138,16 @@ export interface WorldData {
   biomes: number[];
   waterDist: number[];
   forageCap: number[];
+  /** 0.5.0 起可选：相对于水面（0 米）的整数海拔；1 个地形高度层 = 100 米。旧快照可没有。 */
+  elevationMeters?: number[];
+  /** 年均温 ℃，一位小数。静态年均诊断量，不是逐时天气。 */
+  temperatureC?: number[];
+  /** 年降水量 mm，80..3000。静态年均诊断量。 */
+  precipitationMm?: number[];
+  /** climateZones 的索引见 CLIMATE_LABELS。旧快照可没有。 */
+  climateZones?: number[];
+  /** 这个种子世界现有雪峰中最低的海拔（米）；没有雪时为 null。旧快照可没有。 */
+  snowLineMeters?: number | null;
   /** Seed-derived main watersheds; optional so v0.2 snapshots remain readable. */
   basins?: Array<{
     id: number;

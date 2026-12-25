@@ -77,7 +77,9 @@ export interface GeneratedColumn {
 }
 
 const WATER_LEVEL = 3;
-const FORAGE_CAPS = [0, 8.5, 10.5, 5.2, 1.8];
+const ELEVATION_METERS_PER_LEVEL = 100;
+const MAX_HEIGHT_LEVEL = 34;
+const FORAGE_CAPS = [0, 8.5, 10.5, 5.2, 1.8, 0];
 const FLOW_NEIGHBORS: Array<[number, number, number]> = [
   [-1, -1, Math.SQRT2],
   [0, -1, 1],
@@ -102,6 +104,34 @@ function baseElevation(sn: number, x: number, z: number): { elevation: number; d
   const detail = fbm(sn ^ 0x3c6ef372, x * 0.056, z * 0.056);
   const moisture = fbm(sn ^ 0x5bd1e995, x * 0.034, z * 0.034);
   return { elevation: 3.2 + n * 7.8 + detail * 1.9, detail, moisture };
+}
+
+/** Smooth 0..1 ramp for the low-frequency mountain-range mask. */
+function ramp(a: number, b: number, v: number): number {
+  const t = clamp01((v - a) / (b - a));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Uplift that is independent of the gentle lowland noise. Ridged noise makes a connected
+ * highland chain instead of uniformly roughening every hill. Basin floors are excluded so
+ * the seeded settlement lowlands remain open; runoff is still recomputed later on raw[].
+ */
+function mountainUplift(sn: number, x: number, z: number, basins: BasinSeed[]): number {
+  const rangeSample = fbm(sn ^ 0x7f4a7c15, x * 0.0105, z * 0.0105);
+  const rangeMask = ramp(0.43, 0.67, rangeSample);
+  if (rangeMask <= 0) return 0;
+  const ridgeSample = fbm(sn ^ 0x1f83d9ab, x * 0.0205, z * 0.0205);
+  const ridge = 1 - Math.abs(ridgeSample * 2 - 1);
+  let basinFactor = 1;
+  for (const b of basins) {
+    const dx = x - b.x;
+    const dz = z - b.z;
+    const sigma = b.radius * 2.05;
+    const influence = Math.exp(-(dx * dx + dz * dz) / (2 * sigma * sigma));
+    if (influence > 1e-5) basinFactor *= 1 - influence;
+  }
+  return rangeMask * Math.pow(ridge, 1.9) * 24 * basinFactor;
 }
 
 /**
@@ -145,7 +175,7 @@ function chooseBasinSeeds(sn: number, size: number): BasinSeed[] {
 
 function carveBasinElevation(sn: number, x: number, z: number, basins: BasinSeed[]): { elevation: number; detail: number; moisture: number } {
   const sample = baseElevation(sn, x, z);
-  let elevation = sample.elevation;
+  let elevation = sample.elevation + mountainUplift(sn, x, z, basins);
   for (const b of basins) {
     const dx = x - b.x;
     const dz = z - b.z;
@@ -324,7 +354,37 @@ function buildWorld(seedInput: number | bigint | string, size: number): BuiltWor
     heights[i] =
       waterKind[i] > 0
         ? WATER_LEVEL - 1
-        : Math.max(WATER_LEVEL + 1, Math.min(22, Math.round(raw[i])));
+        : Math.max(WATER_LEVEL + 1, Math.min(MAX_HEIGHT_LEVEL, Math.round(raw[i])));
+  }
+
+  // Altitude is measured from the lake surface (0 m). A 100 m layer is intentionally a
+  // vertical exaggeration in the block model, but the climate inputs use this metre value.
+  const elevationMeters = new Array<number>(n);
+  const temperatureC = new Array<number>(n);
+  const precipitationMm = new Array<number>(n);
+  const climateZones = new Array<number>(n);
+  for (let z = 0; z < size; z++) {
+    const southward = size > 1 ? z / (size - 1) : 0;
+    for (let x = 0; x < size; x++) {
+      const i = z * size + x;
+      const altitude = Math.max(0, heights[i] - (WATER_LEVEL - 1)) * ELEVATION_METERS_PER_LEVEL;
+      elevationMeters[i] = altitude;
+      const anomaly = (fbm(seed ^ 0x6c8e9cf5, x * 0.009, z * 0.009) - 0.5) * 3.4;
+      const seaLevelTemp = 12 + 8 * southward + anomaly;
+      const temp = Math.round((seaLevelTemp - (altitude / 1000) * 6.5) * 10) / 10;
+      temperatureC[i] = temp;
+      const upwind = x > 0 ? raw[i - 1] : raw[i];
+      const lift = Math.max(0, raw[i] - upwind);
+      const sink = Math.max(0, upwind - raw[i]);
+      const rain = 180 + moisture[i] * 1250 + (detail[i] - 0.5) * 160 + Math.min(700, lift * 110) - Math.min(280, sink * 40);
+      precipitationMm[i] = Math.round(Math.max(80, Math.min(3000, rain)));
+      if (heights[i] < WATER_LEVEL) climateZones[i] = 0;
+      else if (temp <= 0) climateZones[i] = 1;
+      else if (temp < 4) climateZones[i] = 2;
+      else if (temp < 10) climateZones[i] = 3;
+      else if (temp < 15) climateZones[i] = 4;
+      else climateZones[i] = 5;
+    }
   }
 
   // Multi-source BFS from every water cell (lakes, streams and ponds). Every land cell sees its nearest water.
@@ -358,6 +418,7 @@ function buildWorld(seedInput: number | bigint | string, size: number): BuiltWor
   const biomes = new Array<number>(n);
   const forageCap = new Array<number>(n);
   const forageStock = new Array<number>(n);
+  let snowLineMeters: number | null = null;
   for (let i = 0; i < n; i++) {
     const h = heights[i];
     if (h < WATER_LEVEL) {
@@ -365,13 +426,16 @@ function buildWorld(seedInput: number | bigint | string, size: number): BuiltWor
       continue;
     }
     let biome: number;
-    if (h >= 18) biome = 4;
-    else if (h >= 12 && detail[i] > 0.53) biome = 4;
+    if (temperatureC[i] <= 0) biome = 5;
+    else if (h >= 22 || (h >= 15 && detail[i] > 0.55)) biome = 4;
     else if (waterDist[i] <= 12 && h <= 8) biome = 1;
-    else if (moisture[i] > 0.5 && h < 17) biome = 2;
-    else if (moisture[i] > 0.42) biome = 1;
+    else if (precipitationMm[i] >= 760 && h < 20) biome = 2;
+    else if (precipitationMm[i] >= 520) biome = 1;
     else biome = 3;
     biomes[i] = biome;
+    if (biome === 5 && (snowLineMeters === null || elevationMeters[i] < snowLineMeters)) {
+      snowLineMeters = elevationMeters[i];
+    }
     const patch = 0.55 + detail[i] * 0.65;
     forageCap[i] = Math.round(FORAGE_CAPS[biome] * patch * 10) / 10;
     forageStock[i] = Math.round(forageCap[i] * (0.68 + detail[i] * 0.18) * 100) / 100;
@@ -402,7 +466,23 @@ function buildWorld(seedInput: number | bigint | string, size: number): BuiltWor
     throw new Error(`seed ${seed} produced a world without both water and land`);
   }
   return {
-    world: { size, chunkSize: 1, waterLevel: WATER_LEVEL, seed, heights, biomes, waterDist, forageCap, forageStock, basins: basinInfos },
+    world: {
+      size,
+      chunkSize: 1,
+      waterLevel: WATER_LEVEL,
+      seed,
+      heights,
+      biomes,
+      waterDist,
+      forageCap,
+      forageStock,
+      elevationMeters,
+      temperatureC,
+      precipitationMm,
+      climateZones,
+      snowLineMeters,
+      basins: basinInfos
+    },
     detail,
     moisture
   };

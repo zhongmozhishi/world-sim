@@ -16,7 +16,7 @@ describe('world generation', () => {
     expect(a.biomes.some((x) => x === 1)).toBe(true);
     expect(a.waterDist.some((x) => x === 0)).toBe(true);
     expect(a.waterDist.every((x) => Number.isFinite(x))).toBe(true);
-    expect(a.biomes.every((x) => x >= 0 && x <= 4)).toBe(true);
+    expect(a.biomes.every((x) => x >= 0 && x <= 5)).toBe(true);
     expect(a.forageCap.some((x) => x > 0)).toBe(true);
     const other = generateWorld(20261225, 64, 8);
     expect(other.heights).not.toEqual(a.heights);

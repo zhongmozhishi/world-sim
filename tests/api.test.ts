@@ -59,6 +59,11 @@ describe('HTTP API', () => {
     expect(world.forageStock).toBeUndefined();
     expect(world.basins.length).toBeGreaterThanOrEqual(3);
     expect(world.basins.every((b: any) => Number.isInteger(b.outletCell))).toBe(true);
+    expect(world.elevationMeters).toHaveLength(1024);
+    expect(world.temperatureC).toHaveLength(1024);
+    expect(world.precipitationMm).toHaveLength(1024);
+    expect(world.climateZones).toHaveLength(1024);
+    expect(world.snowLineMeters === null || Number.isInteger(world.snowLineMeters)).toBe(true);
     const person = (await (await fetch(url + '/api/person/P000001')).json()) as any;
     expect(person.id).toBe('P000001');
     expect(person.attributes).toHaveLength(24);

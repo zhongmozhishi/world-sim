@@ -10,6 +10,7 @@ import {
   navigationInput,
   panSpeedForDistance
 } from './cameraNavigation.js';
+import { describeTerrainAt, terrainAltitudeLabel, terrainSnowLineLabel } from './terrainHover.js';
 
 interface WorldViewProps {
   world: WorldData | null;
@@ -30,7 +31,7 @@ interface Runtime {
   waterBaseY: number;
 }
 
-const TERRAIN_COLORS = ['#1f4953', '#668a50', '#365e46', '#798148', '#888578'];
+const TERRAIN_COLORS = ['#1f4953', '#668a50', '#365e46', '#798148', '#888578', '#e8eff2'];
 const SETTLEMENT_COLORS = [
   '#f2cc8c',
   '#84cdb7',
@@ -190,6 +191,7 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
+    const hitPoint = new THREE.Vector3();
     let downAt: { x: number; y: number } | null = null;
     let hoverFrame = 0;
     const tooltip = tooltipRef.current;
@@ -203,6 +205,31 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
       if (!mesh || mesh.count === 0) return -1;
       const hits = raycaster.intersectObject(mesh, false);
       return hits.length > 0 && hits[0].instanceId !== undefined ? hits[0].instanceId : -1;
+    };
+
+    const pickTile = (clientX: number, clientY: number): number => {
+      const world = worldRef.current;
+      if (!world) return -1;
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const ray = raycaster.ray;
+      if (ray.direction.y >= -0.0001) return -1;
+      const half = world.size / 2;
+      const top = 40;
+      let t = ray.origin.y > top ? (ray.origin.y - top) / -ray.direction.y : 0;
+      const bottomT = ray.origin.y > 0 ? ray.origin.y / -ray.direction.y : 0;
+      const limit = Math.min(1800, bottomT + 1);
+      for (; t <= limit; t += 0.25) {
+        hitPoint.copy(ray.origin).addScaledVector(ray.direction, t);
+        const x = Math.floor(hitPoint.x + half);
+        const z = Math.floor(hitPoint.z + half);
+        if (x < 0 || z < 0 || x >= world.size || z >= world.size) continue;
+        const index = z * world.size + x;
+        if (hitPoint.y <= world.heights[index] + 0.04) return index;
+      }
+      return -1;
     };
 
     const onPointerDown = (event: PointerEvent) => {
@@ -223,21 +250,33 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
       hoverFrame = requestAnimationFrame(() => {
         hoverFrame = 0;
         if (!tooltip) return;
-        const index = pickPerson(event.clientX, event.clientY);
-        const person = index >= 0 ? peopleRef.current[index] : undefined;
+        const rect = container.getBoundingClientRect();
+        const personIndex = pickPerson(event.clientX, event.clientY);
+        const person = personIndex >= 0 ? peopleRef.current[personIndex] : undefined;
+        let text = person
+          ? `${person.name} · ${person.age}岁 · ${person.state === 'settled' ? '已定居' : '游徙中'}`
+          : '';
+        let pointerCursor = person ? 'pointer' : 'grab';
         if (!person) {
+          const tile = pickTile(event.clientX, event.clientY);
+          const world = worldRef.current;
+          if (tile >= 0 && world) {
+            text = describeTerrainAt(world, tile);
+            pointerCursor = 'help';
+          }
+        }
+        if (!text) {
           tooltip.style.opacity = '0';
           canvas.style.cursor = 'grab';
           return;
         }
-        const rect = container.getBoundingClientRect();
-        const left = Math.min(Math.max(12, event.clientX - rect.left + 16), rect.width - 190);
-        const top = Math.min(Math.max(12, event.clientY - rect.top - 40), rect.height - 46);
-        tooltip.textContent = `${person.name} · ${person.age}岁 · ${person.state === 'settled' ? '已定居' : '游徙中'}`;
+        const left = Math.min(Math.max(12, event.clientX - rect.left + 16), Math.max(12, rect.width - 250));
+        const top = Math.min(Math.max(12, event.clientY - rect.top - 40), Math.max(12, rect.height - 70));
+        tooltip.textContent = text;
         tooltip.style.left = `${left}px`;
         tooltip.style.top = `${top}px`;
         tooltip.style.opacity = '1';
-        canvas.style.cursor = 'pointer';
+        canvas.style.cursor = pointerCursor;
       });
     };
     const onPointerLeave = () => {
@@ -378,7 +417,7 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
       dummy.scale.set(1, Math.max(0.12, h), 1);
       dummy.updateMatrix();
       terrain.setMatrixAt(i, dummy.matrix);
-      const biomeIndex = Math.max(0, Math.min(4, biomes[i]));
+      const biomeIndex = Math.max(0, Math.min(TERRAIN_COLORS.length - 1, biomes[i]));
       color.set(TERRAIN_COLORS[biomeIndex]);
       const noise = ((hash2(x, z, seed) % 9) - 4) * 0.0055;
       color.offsetHSL(0, 0, noise);
@@ -534,15 +573,20 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
       <canvas
         ref={canvasRef}
         className="world-canvas"
-        aria-label="可旋转、平移、缩放、点击人物的方块河谷三维地图"
+        aria-label="可旋转、平移、缩放、点击人物、悬停地块查看海拔与气候的方块河谷三维地图"
       />
       <div ref={tooltipRef} className="world-tooltip" role="status" aria-live="off" />
       <div className="world-coordinates">
         <span className="world-coordinates-key">地块</span>
         <span>{world ? `${world.size} × ${world.size}` : '—'}</span>
         <span className="world-coordinates-sep">/</span>
-        <span className="world-coordinates-key">层高</span>
-        <span>{world ? `${world.waterLevel + 1} 米` : '—'}</span>
+        <span>{terrainAltitudeLabel(world)}</span>
+        {terrainSnowLineLabel(world) ? (
+          <>
+            <span className="world-coordinates-sep">/</span>
+            <span>{terrainSnowLineLabel(world)}</span>
+          </>
+        ) : null}
       </div>
       <div className="world-legend">
         <div className="legend-row">
@@ -556,6 +600,10 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
         <div className="legend-row">
           <span className="legend-swatch legend-swatch-selected" />
           正在查看的人
+        </div>
+        <div className="legend-row">
+          <span className="legend-swatch legend-swatch-snow" />
+          雪峰 · 年均温 ≤ 0℃
         </div>
       </div>
       <div className="world-hint">

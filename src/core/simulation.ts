@@ -34,7 +34,7 @@ import {
   type CivicState
 } from './civ.js';
 
-export const SIM_VERSION = '0.4.1';
+export const SIM_VERSION = '0.5.0';
 const ACTION_EVERY = 4;
 const SETTLE_MIN_TICK = 48;
 const SETTLE_FOOD_NEED = 6;
@@ -185,7 +185,12 @@ export class WorldSimulation {
       biomes: this.world.biomes,
       waterDist: this.world.waterDist,
       forageCap: this.world.forageCap,
-      basins: this.world.basins ?? []
+      basins: this.world.basins ?? [],
+      elevationMeters: this.world.elevationMeters,
+      temperatureC: this.world.temperatureC,
+      precipitationMm: this.world.precipitationMm,
+      climateZones: this.world.climateZones,
+      snowLineMeters: this.world.snowLineMeters
     };
   }
 

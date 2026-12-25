@@ -1473,6 +1473,25 @@ input:focus-visible {
 .dossier-climate-label { font-size: 10px; letter-spacing: .16em; color: #c2a068; text-transform: uppercase; }
 .dossier-climate-line { margin-top: 4px; font-size: 12px; line-height: 1.65; color: #d9d0bd; }
 
+.dossier-outfit {
+  margin-top: 8px;
+  padding: 7px 10px;
+  color: var(--ink-dim);
+  border: 1px solid rgba(194, 160, 104, 0.28);
+  border-left: 2px solid #c2a068;
+  border-radius: 6px;
+  background: rgba(194, 160, 104, 0.06);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.dossier-outfit.is-worn {
+  color: var(--gold-soft);
+  border-color: rgba(229, 183, 117, 0.42);
+  border-left-color: var(--gold-soft);
+  background: rgba(194, 160, 104, 0.12);
+}
+
 .trait-strip {
   display: flex;
   flex-wrap: wrap;

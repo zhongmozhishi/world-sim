@@ -21,6 +21,7 @@ import { RandomSource } from './rng.js';
 import { resolveCheck } from './checks.js';
 import { ageYearsAt, calendarAt, formatTick, TICKS_PER_YEAR } from './calendar.js';
 import { climateAt, coldLossPerHour, type ClimateFactors } from './climate.js';
+import { outfitProtection, wearOutfitsForColdHour } from './adaptation.js';
 import { type WorldMap, generateWorld, normalizeSeed } from './worldgen.js';
 import { createPopulation } from './population.js';
 import {
@@ -229,9 +230,11 @@ export class WorldSimulation {
 
     if (p.satiety <= 8) p.health -= 0.42;
     if (p.thirst <= 8) p.health -= 0.5;
-    const coldLoss = coldLossPerHour(climate.coldIntensity, this.outfitProtection(p));
+    const protection = this.outfitProtection(p);
+    const coldLoss = coldLossPerHour(climate.coldIntensity, protection);
     const healthBeforeCold = p.health;
     p.health -= coldLoss;
+    if (protection > 0 && climate.coldIntensity > 0) wearOutfitsForColdHour(this.civ.adaptation, p.id);
     if (p.satiety > 55 && p.thirst > 45) p.health = Math.min(100, p.health + 0.02);
     if (p.health <= 0 || p.satiety <= 0 || p.thirst <= 0) {
       const cause = p.satiety <= 0 ? '饥饿' : p.thirst <= 0 ? '干渴'
@@ -245,8 +248,8 @@ export class WorldSimulation {
     if ((T + index) % ACTION_EVERY === 0) this.act(p, age, T);
   }
 
-  private outfitProtection(_p: Person): number {
-    return 0; // B2 改成从 this.civ.adaptation.outfits 读取
+  private outfitProtection(p: Person): number {
+    return outfitProtection(this.civ.adaptation, p.id);
   }
 
   /** A child too young to forage is fed from the mother's carried food; otherwise the person eats own food. */
@@ -975,6 +978,7 @@ export class WorldSimulation {
     const cellNow = this.cellIndex(p.x, p.z);
     const cf = climateAt(this.world, cellNow);
     const protection = this.outfitProtection(p);
+    const outfitEntry = this.civ.adaptation.outfits[p.id];
     const climate: PersonDetail['climate'] = {
       ...cf,
       cell: cellNow,
@@ -1008,6 +1012,9 @@ export class WorldSimulation {
       topTraits,
       deathCause: p.deathCause,
       kin: buildPersonKinView(p, this.byId, this.getOverview().kinship),
+      outfit: outfitEntry
+        ? { item: outfitEntry.item, condition: outfitEntry.condition, protection }
+        : null,
       climate
     };
   }

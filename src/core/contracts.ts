@@ -568,6 +568,7 @@ export interface PersonDetail {
   deathCause: string | null;
   /** Optional so old API captures remain structurally compatible. */
   kin?: PersonKinView;
+  outfit: { item: 'raincoat'; condition: number; protection: number } | null;
   climate: PersonClimateView | null;
 }
 

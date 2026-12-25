@@ -291,6 +291,12 @@ function PersonDossier({
           </section>
         )}
 
+        <div className={`dossier-outfit${detail.outfit ? ' is-worn' : ''}`} aria-label="蓑衣">
+          {detail.outfit
+            ? `蓑衣 · 剩余 ${Math.round(detail.outfit.condition * 100)}%（受寒防护 ${Math.round(detail.outfit.protection * 100)}%）`
+            : '无蓑衣'}
+        </div>
+
         {detail.kin && (
           <div className="kin-brief" aria-label="母系亲缘">
             <span className="kin-brief-mark" aria-hidden="true">

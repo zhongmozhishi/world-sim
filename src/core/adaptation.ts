@@ -15,6 +15,17 @@ export const RAINCOAT_FIBER = 4;
 export const RAINCOAT_PROTECTION = 0.30;
 export const RAINCOAT_WEAR_PER_COLD_HOUR = 1 / 8640;
 
+export function outfitProtection(state: AdaptationState, personId: string): number {
+  const o = state.outfits[personId];
+  return o && o.item === 'raincoat' && o.condition > 0 ? RAINCOAT_PROTECTION : 0;
+}
+export function wearOutfitsForColdHour(state: AdaptationState, personId: string): void {
+  const o = state.outfits[personId];
+  if (!o) return;
+  o.condition = Math.max(0, o.condition - RAINCOAT_WEAR_PER_COLD_HOUR);
+  if (o.condition <= 0) delete state.outfits[personId];
+}
+
 export function emptyStock(): MaterialStock { return { fiber: 0, wood: 0, stone: 0, clay: 0 }; }
 export function createAdaptationState(): AdaptationState {
   return { version: 1, materials: {}, outfits: {}, works: [], ledger: [], workSeq: 0, ledgerSeq: 0 };

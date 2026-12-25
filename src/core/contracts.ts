@@ -267,11 +267,65 @@ export interface CivicSettlementReport {
   publicGranary: number;
 }
 
+export type MaterialId = 'fiber' | 'wood' | 'stone' | 'clay';
+export interface MaterialStock { fiber: number; wood: number; stone: number; clay: number; }
+export type WorkKind = 'well' | 'canal' | 'reservoir';
+export interface AdaptationWork {
+  id: string;
+  settlementId: string;
+  kind: WorkKind;
+  status: 'building' | 'complete';
+  need: MaterialStock;
+  paid: MaterialStock;
+  laborHours: number;
+  requiredLabor: number;
+  startedTick: number;
+  completedTick: number | null;
+}
+export interface AdaptationOutfit {
+  personId: string;
+  item: 'raincoat';
+  condition: number;
+  madeTick: number;
+  madeBy: string;
+}
+export interface MaterialLedgerLine {
+  id: string;
+  tick: number;
+  settlementId: string;
+  householdId: string;
+  kind: 'gather' | 'deposit' | 'consume' | 'craft';
+  material: MaterialId | null;
+  amount: number;
+  note: string;
+}
+export interface AdaptationState {
+  version: 1;
+  materials: Record<string, MaterialStock>;
+  outfits: Record<string, AdaptationOutfit>;
+  works: AdaptationWork[];
+  ledger: MaterialLedgerLine[];
+  workSeq: number;
+  ledgerSeq: number;
+}
+export interface AdaptationMaterialsView {
+  householdId: string;
+  headName: string;
+  stock: MaterialStock;
+}
+export interface AdaptationOverview {
+  materials: AdaptationMaterialsView[];
+  outfits: Array<{ personId: string; name: string; condition: number }>;
+  works: AdaptationWork[];
+  recentLedger: MaterialLedgerLine[];
+}
+
 export interface CivicOverview {
   stage: CivicStageReport;
   summary: CivicSummary;
   settlements: CivicSettlementReport[];
   recentLedger: CivicLedgerView[];
+  adaptation: AdaptationOverview;
 }
 
 export interface WorldProgressSlice {

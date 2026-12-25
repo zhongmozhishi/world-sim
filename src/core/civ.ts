@@ -1,4 +1,5 @@
 import type {
+  AdaptationState,
   CivicAuthorityView,
   CivicBondView,
   CivicDebtView,
@@ -14,6 +15,7 @@ import type {
   CivicSummary,
   Person
 } from './contracts.js';
+import { buildAdaptationOverview, createAdaptationState, normalizeAdaptationState } from './adaptation.js';
 import { ageYearsAt, formatTick } from './calendar.js';
 import { climateAt, fieldClimate } from './climate.js';
 import type { WorldSimulation } from './simulation.js';
@@ -159,6 +161,7 @@ export interface CivicState {
   publicGranary: Record<string, number>;
   stats: Record<string, CivicSettlementStats>;
   seq: { household: number; field: number; debt: number; bond: number; ledger: number };
+  adaptation: AdaptationState;
 }
 
 const STAGE_LABELS: Record<CivicStageId, string> = {
@@ -209,7 +212,8 @@ export function createCivState(): CivicState {
     ledger: [],
     publicGranary: {},
     stats: {},
-    seq: { household: 0, field: 0, debt: 0, bond: 0, ledger: 0 }
+    seq: { household: 0, field: 0, debt: 0, bond: 0, ledger: 0 },
+    adaptation: createAdaptationState()
   };
 }
 
@@ -229,7 +233,8 @@ export function normalizeCivicState(raw: unknown): CivicState {
     ledger: Array.isArray(r.ledger) ? r.ledger : [],
     publicGranary: r.publicGranary && typeof r.publicGranary === 'object' ? r.publicGranary : {},
     stats: r.stats && typeof r.stats === 'object' ? r.stats : {},
-    seq: { ...base.seq, ...(r.seq ?? {}) }
+    seq: { ...base.seq, ...(r.seq ?? {}) },
+    adaptation: normalizeAdaptationState(r.adaptation)
   };
 }
 
@@ -1153,7 +1158,8 @@ export function buildCivicOverview(sim: WorldSimulation): CivicOverview {
     stage: best ? best.stage : stageReport(state, '', 0),
     summary: summaryFor(state, null),
     settlements,
-    recentLedger: state.ledger.slice(-30).reverse().map((line) => ledgerView(state, line, names))
+    recentLedger: state.ledger.slice(-30).reverse().map((line) => ledgerView(state, line, names)),
+    adaptation: buildAdaptationOverview(sim)
   };
 }
 

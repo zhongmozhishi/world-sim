@@ -938,6 +938,8 @@ describe('settlement siting includes crop suitability (+4S) with no hard floor',
 
   it('keeps old saves (no climate arrays) settling exactly as the pre-change baseline', () => {
     // 基线在 599e29c（任务 6 改动前）用同一 seed/人口/世界尺寸跑出；+4S 对旧存档是每格同样的 +4，不应改变任何定居结果。
+    // 任务 8 起 CivicState 多了一个空的 adaptation 字段，整份快照的哈希随之变化；把新快照里的
+    // civic.adaptation 删掉后哈希仍逐位等于旧基线 fd4bc022…，定居人数 195 与 8 个聚落也保持不变。
     const sim = makeSim(20261224, 600, 64);
     delete sim.world.temperatureC;
     delete sim.world.precipitationMm;
@@ -946,6 +948,6 @@ describe('settlement siting includes crop suitability (+4S) with no hard floor',
     const settled = sim.people.filter((p) => p.settledTick !== null);
     expect(settled).toHaveLength(195);
     expect(sim.settlements).toHaveLength(8);
-    expect(sim.getStateHash()).toBe('fd4bc022ba9c3fc62d9b9fb63c2cd690630cb677fc326db3c7aa9add79d14540');
+    expect(sim.getStateHash()).toBe('14fa345a79b0b09a5d7de402ee7bedbb88cc5b06334a861786bbf64cebb1328e');
   });
 });

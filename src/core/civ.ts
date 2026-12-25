@@ -14,6 +14,7 @@ import type {
   Person
 } from './contracts.js';
 import { ageYearsAt, formatTick } from './calendar.js';
+import { climateAt, fieldClimate } from './climate.js';
 import type { WorldSimulation } from './simulation.js';
 
 /**
@@ -502,7 +503,7 @@ function claimField(
   const homeCell = head?.homeCell ?? null;
   const homeX = homeCell !== null ? (homeCell % size) + 0.5 : cx;
   const homeZ = homeCell !== null ? Math.floor(homeCell / size) + 0.5 : cz;
-  let best: { cell: number; score: number } | null = null;
+  let best: { cell: number; score: number; distanceSq: number } | null = null;
   const centerX = Math.floor(cx);
   const centerZ = Math.floor(cz);
   for (let dz = -5; dz <= 5; dz++) {
@@ -514,8 +515,18 @@ function claimField(
       const cell = z * size + x;
       if (occupied.has(cell)) continue;
       if (sim.world.heights[cell] <= sim.world.waterLevel) continue;
-      const score = (x + 0.5 - homeX) ** 2 + (z + 0.5 - homeZ) ** 2;
-      if (!best || score < best.score || (score === best.score && cell < best.cell)) best = { cell, score };
+      const factors = fieldClimate(climateAt(sim.world, cell));
+      if (factors.hasClimate && factors.cropSuitability < 0.2) continue;
+      const distanceSq = (x + 0.5 - homeX) ** 2 + (z + 0.5 - homeZ) ** 2;
+      const score = 6 * factors.cropSuitability - 0.05 * distanceSq;
+      if (
+        !best ||
+        score > best.score ||
+        (score === best.score && distanceSq < best.distanceSq) ||
+        (score === best.score && distanceSq === best.distanceSq && cell < best.cell)
+      ) {
+        best = { cell, score, distanceSq };
+      }
     }
   }
   if (!best) return null;
@@ -617,7 +628,11 @@ function sowField(
   field.sowedBy = worker.id;
   field.harvestedBy = null;
   field.sowings += 1;
-  field.yieldEstimate = BASE_HARVEST + Math.floor((worker.skills.F04?.grade ?? 0) / 12);
+  const factors = fieldClimate(climateAt(sim.world, field.cell));
+  field.yieldEstimate = Math.max(
+    1,
+    Math.round((BASE_HARVEST + Math.floor((worker.skills.F04?.grade ?? 0) / 12)) * factors.cropSuitability)
+  );
   return true;
 }
 
@@ -631,7 +646,8 @@ function harvestField(
   const worker = chosenFieldWorker(sim, household, T) ?? sim.getPersonById(field.sowedBy ?? '') ?? null;
   if (!worker) return;
   const stats = ensureSettlementStats(state, household.settlementId);
-  const drought = sim.rng.unit('civic', T, field.id, 'harvest', 0, 0, 'drought') < DROUGHT_CHANCE;
+  const factors = fieldClimate(climateAt(sim.world, field.cell));
+  const drought = sim.rng.unit('civic', T, field.id, 'harvest', 0, 0, 'drought') < factors.droughtRisk;
   field.lastHarvestTick = T;
   if (drought) {
     field.failedHarvests += 1;
@@ -643,7 +659,10 @@ function harvestField(
     worker.history.push({ tick: T, kind: 'civic_harvest_failed', text: '这一季的田没能挺过干旱。' });
     return;
   }
-  const gross = BASE_HARVEST + Math.floor((worker.skills.F04?.grade ?? 0) / 12);
+  const gross = Math.max(
+    1,
+    Math.round((BASE_HARVEST + Math.floor((worker.skills.F04?.grade ?? 0) / 12)) * factors.cropSuitability)
+  );
   field.yieldEstimate = gross;
   field.harvests += 1;
   field.grainProduced += gross;

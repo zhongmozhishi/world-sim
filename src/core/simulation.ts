@@ -30,10 +30,11 @@ import {
   consumeHouseholdGrain,
   createCivState,
   normalizeCivicState,
+  type CivicField,
   type CivicState
 } from './civ.js';
 
-export const SIM_VERSION = '0.4.0';
+export const SIM_VERSION = '0.4.1';
 const ACTION_EVERY = 4;
 const SETTLE_MIN_TICK = 48;
 const SETTLE_FOOD_NEED = 6;
@@ -43,6 +44,12 @@ const SETTLE_CROWD_PULL = 2.2;
 const KIN_SITE_PULL = 1.5;
 const KIN_SITE_CAP = 3;
 const TRAVEL_PER_TICK = 0.26;
+// A settled person knows where they are going: their own field by day, home at dusk.
+// This is faster than searching for a new foraging site, but still a walk (no teleport).
+const SETTLED_WALK_PER_TICK = 0.72;
+const SETTLED_DAY_START = 6;
+const SETTLED_DAY_END = 19;
+const SETTLED_FIELD_AGE = 14;
 const HISTORY_EVENT_CAP = 800;
 
 export interface SimulationOptions {
@@ -90,6 +97,10 @@ export class WorldSimulation {
   private claimEventCount = 0;
   private homeCounts = new Map<number, number>();
   private overviewCache: { revision: number; value: Overview } | null = null;
+  /** Destination for each settled person during the current day (rebuilt at dawn). */
+  private settledDayPlan: { day: number; targets: Map<string, number> } | null = null;
+  /** Local outing spots for children and households without a field. */
+  private settledStrollTargets = new Map<string, number>();
 
   constructor(options: SimulationOptions) {
     this.seed = normalizeSeed(options.seed);
@@ -137,6 +148,8 @@ export class WorldSimulation {
     sim.settlementSeq = snap.settlementSeq;
     sim.claimEventCount = snap.claimEventCount;
     sim.overviewCache = null;
+    sim.settledDayPlan = null;
+    sim.settledStrollTargets = new Map();
     return sim;
   }
 
@@ -216,6 +229,7 @@ export class WorldSimulation {
     }
 
     if (p.settledTick === null) this.movePerson(p, T);
+    else this.moveSettledPerson(p, T);
     if ((T + index) % ACTION_EVERY === 0) this.act(p, age, T);
   }
 
@@ -357,6 +371,107 @@ export class WorldSimulation {
       p.z = Math.floor(cell / size) + 0.5;
     }
     p.targetCell = null;
+  }
+
+  /**
+   * A settled person is anchored to a home cell, not pinned to it.
+   * Adults in a landholding household walk to their nearest field in the daytime;
+   * children and people without a field take a short outing nearby. Everyone
+   * walks home by dusk. Field work itself is unchanged: it is still selected by
+   * household and needs (chosenFieldWorker), never by distance from the field.
+   */
+  private moveSettledPerson(p: Person, T: number): void {
+    const home = p.homeCell;
+    if (home === null) return;
+    const hour = T % 24;
+    const target =
+      hour >= SETTLED_DAY_START && hour < SETTLED_DAY_END ? this.settledDayTarget(p, Math.floor(T / 24), T) : home;
+    p.targetCell = target;
+
+    const size = this.world.size;
+    const tx = (target % size) + 0.5;
+    const tz = Math.floor(target / size) + 0.5;
+    let dx = tx - p.x;
+    let dz = tz - p.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist <= SETTLED_WALK_PER_TICK) {
+      p.x = tx;
+      p.z = tz;
+      return;
+    }
+    dx /= dist;
+    dz /= dist;
+    const step = SETTLED_WALK_PER_TICK;
+    // The walk is direct. A narrow river-cell on the way is forded rather than
+    // treated as a wall; adding pathfinding around water is a later concern.
+    p.x += dx * step;
+    p.z += dz * step;
+  }
+
+  private settledDayTarget(p: Person, day: number, T: number): number {
+    if (this.settledDayPlan?.day !== day) {
+      const targets = new Map<string, number>();
+      const households = new Map(this.civ.households.map((h) => [h.id, h] as const));
+      const fields = new Map(this.civ.fields.map((f) => [f.id, f] as const));
+      for (const q of this.people) {
+        if (!q.alive || q.settledTick === null || q.homeCell === null) continue;
+        let target: number | null = null;
+        if (q.householdId !== null && ageYearsAt(q.birthTick, T) >= SETTLED_FIELD_AGE) {
+          const household = households.get(q.householdId);
+          if (household && household.fieldIds.length > 0) {
+            target = this.nearestFieldTarget(q.homeCell, household.fieldIds, fields);
+          }
+        }
+        if (target === null) target = this.settledStrollTarget(q);
+        if (target !== null) targets.set(q.id, target);
+      }
+      this.settledDayPlan = { day, targets };
+    }
+    return this.settledDayPlan.targets.get(p.id) ?? p.homeCell!;
+  }
+
+  private nearestFieldTarget(homeCell: number, fieldIds: string[], fields: Map<string, CivicField>): number | null {
+    const size = this.world.size;
+    const hx = (homeCell % size) + 0.5;
+    const hz = Math.floor(homeCell / size) + 0.5;
+    let best: number | null = null;
+    let bestScore = Infinity;
+    for (const fieldId of fieldIds) {
+      const field = fields.get(fieldId);
+      if (!field) continue;
+      const fx = (field.cell % size) + 0.5;
+      const fz = Math.floor(field.cell / size) + 0.5;
+      const score = (fx - hx) ** 2 + (fz - hz) ** 2;
+      if (score < bestScore || (score === bestScore && (best === null || field.cell < best))) {
+        bestScore = score;
+        best = field.cell;
+      }
+    }
+    return best;
+  }
+
+  private settledStrollTarget(p: Person): number | null {
+    const cached = this.settledStrollTargets.get(p.id);
+    if (cached !== undefined) return cached;
+    const home = p.homeCell;
+    if (home === null) return null;
+    const size = this.world.size;
+    const hx = (home % size) + 0.5;
+    const hz = Math.floor(home / size) + 0.5;
+    let target = home;
+    for (let k = 0; k < 6; k += 1) {
+      const angle = this.rng.unit('settled-stroll', 0, p.id, 'outing', k, 0, 'angle') * Math.PI * 2;
+      const radius = 1.4 + this.rng.unit('settled-stroll', 0, p.id, 'outing', k, 1, 'radius') * 2.6;
+      const nx = Math.floor(clamp(hx + Math.cos(angle) * radius, 0, size - 0.001));
+      const nz = Math.floor(clamp(hz + Math.sin(angle) * radius, 0, size - 0.001));
+      const idx = nz * size + nx;
+      if (this.world.heights[idx] > this.world.waterLevel) {
+        target = idx;
+        break;
+      }
+    }
+    this.settledStrollTargets.set(p.id, target);
+    return target;
   }
 
   private pickWanderTarget(p: Person, T: number): number | null {

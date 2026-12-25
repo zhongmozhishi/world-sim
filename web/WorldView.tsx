@@ -484,7 +484,8 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
         disposeObject(mesh);
       }
       mesh = new THREE.InstancedMesh(
-        new THREE.BoxGeometry(0.74, 1.12, 0.74),
+        // One block is a 4 m layer. A grown person is ~1.8 m tall, not a person-sized column.
+        new THREE.BoxGeometry(0.22, 0.46, 0.22),
         new THREE.MeshLambertMaterial({ color: 0xffffff }),
         Math.max(people.length, 5000)
       );
@@ -497,7 +498,7 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
     const color = new THREE.Color();
     for (let i = 0; i < people.length; i += 1) {
       const person = people[i];
-      dummy.position.set(person.x - half, person.y + 0.58, person.z - half);
+      dummy.position.set(person.x - half, person.y + 0.23, person.z - half);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);

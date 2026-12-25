@@ -670,11 +670,13 @@ export class WorldSimulation {
           const kz = Math.floor(kinCell / size);
           if (Math.max(Math.abs(nx - kx), Math.abs(nz - kz)) <= 3) kinNearby++;
         }
+        const cf = climateAt(this.world, idx);
         const score =
           this.world.forageCap[idx] +
           Math.min(nearbyHomes, 12) * SETTLE_CROWD_PULL +
           Math.min(kinNearby, KIN_SITE_CAP) * KIN_SITE_PULL -
-          Math.sqrt(d2) * 0.08;
+          Math.sqrt(d2) * 0.08 +
+          4 * cf.cropSuitability;
         if (score > bestScore) {
           bestScore = score;
           best = idx;

@@ -15,7 +15,7 @@ import {
   type CivicField,
   type CivicHousehold
 } from '../src/core/civ.js';
-import { climateFactors } from '../src/core/climate.js';
+import { climateAt, climateFactors } from '../src/core/climate.js';
 import { WorldSimulation } from '../src/core/simulation.js';
 
 const skills: SkillDef[] = JSON.parse(fs.readFileSync(path.resolve('data/knowledge/skills.json'), 'utf8')).skills;
@@ -789,5 +789,163 @@ describe('civic climate determinism', () => {
     expect(b.claimCalls).toBe(0);
     expect(b.sowCalls).toBe(0);
     expect(b.harvestCalls).toBe(1);
+  });
+});
+
+describe('settlement siting includes crop suitability (+4S) with no hard floor', () => {
+  const CX = 10;
+  const CZ = 10;
+  const cellOf = (x: number, z: number) => z * SIZE + x;
+
+  interface SitingCell {
+    x: number;
+    z: number;
+    forageCap: number;
+    temperatureC?: number;
+    precipitationMm?: number;
+    waterDist?: number;
+    land?: boolean;
+  }
+
+  /**
+   * 只让 cells 指定的格子满足旧硬条件（其余格是深水、waterDist=99、forageCap=0），
+   * 把人物 P000001 放在 (10.5, 10.5)。没有别的已定居者，所以 homeCounts 与 kin 项均为 0。
+   */
+  function sitingWorld(cells: SitingCell[], options: { old?: boolean } = {}) {
+    const sim = makeSim(7, 2, SIZE);
+    if (options.old) removeClimate(sim);
+    else fillClimate(sim, 12, 800);
+    sim.world.heights.fill(sim.world.waterLevel - 1);
+    sim.world.waterDist.fill(99);
+    sim.world.forageCap.fill(0);
+    for (const c of cells) {
+      const idx = cellOf(c.x, c.z);
+      if (c.land !== false) sim.world.heights[idx] = sim.world.waterLevel + 1;
+      sim.world.waterDist[idx] = c.waterDist ?? 0;
+      sim.world.forageCap[idx] = c.forageCap;
+      if (!options.old) {
+        sim.world.temperatureC![idx] = c.temperatureC ?? 12;
+        sim.world.precipitationMm![idx] = c.precipitationMm ?? 800;
+      }
+    }
+    const p = sim.people[0];
+    p.x = CX + 0.5;
+    p.z = CZ + 0.5;
+    return { sim, p };
+  }
+
+  function pickHome(sim: WorldSimulation, p: Person): number | null {
+    return (sim as any).chooseHomeSite(p) as number | null;
+  }
+
+  /** 旧评分（不含 S），用于在测试里写明“差多少分才能被 4 分翻转”。 */
+  function scoreWithoutSuitability(c: SitingCell): number {
+    const d2 = (c.x - CX) ** 2 + (c.z - CZ) ** 2;
+    return c.forageCap - Math.sqrt(d2) * 0.08;
+  }
+
+  it('lets +4S break an otherwise exact tie toward the more suitable site', () => {
+    // 两个候选 forageCap 相同、距人物都为 1、无邻里/亲属；旧评分完全相等。
+    // 冷地先被扫描到，所以旧行为按遍历顺序选冷地；加上 +4S 后应改选暖地。
+    const cold = { x: 9, z: 10, forageCap: 5, temperatureC: 2, precipitationMm: 800 };
+    const warm = { x: 10, z: 11, forageCap: 5, temperatureC: 12, precipitationMm: 800 };
+    const { sim, p } = sitingWorld([cold, warm]);
+
+    expect(climateAt(sim.world, cellOf(cold.x, cold.z)).cropSuitability).toBe(0);
+    expect(climateAt(sim.world, cellOf(warm.x, warm.z)).cropSuitability).toBe(1);
+    expect(scoreWithoutSuitability(cold)).toBe(scoreWithoutSuitability(warm));
+    expect(cellOf(cold.x, cold.z)).toBeLessThan(cellOf(warm.x, warm.z));
+
+    expect(pickHome(sim, p)).toBe(cellOf(warm.x, warm.z));
+  });
+
+  it('a 4-point suitability bonus flips a 3.92-point gap but not a 4.08-point gap', () => {
+    // 两组都只有两个候选：冷地 7 分、暖地 3 分，靠距离差把旧评分差调到 4 分两侧。
+    {
+      const coldFar = { x: 12, z: 10, forageCap: 7, temperatureC: 2, precipitationMm: 800 }; // 7 - .08*2 = 6.84
+      const warmNear = { x: 10, z: 11, forageCap: 3, temperatureC: 12, precipitationMm: 800 }; // 3 - .08*1 + 4 = 6.92
+      expect(scoreWithoutSuitability(coldFar) - scoreWithoutSuitability(warmNear)).toBeCloseTo(3.92, 10);
+      const { sim, p } = sitingWorld([coldFar, warmNear]);
+      expect(pickHome(sim, p)).toBe(cellOf(warmNear.x, warmNear.z));
+    }
+    {
+      const coldNear = { x: 11, z: 10, forageCap: 7, temperatureC: 2, precipitationMm: 800 }; // 7 - .08*1 = 6.92
+      const warmFar = { x: 12, z: 10, forageCap: 3, temperatureC: 12, precipitationMm: 800 }; // 3 - .08*2 + 4 = 6.84
+      expect(scoreWithoutSuitability(coldNear) - scoreWithoutSuitability(warmFar)).toBeCloseTo(4.08, 10);
+      const { sim, p } = sitingWorld([coldNear, warmFar]);
+      expect(pickHome(sim, p)).toBe(cellOf(coldNear.x, coldNear.z));
+    }
+  });
+
+  it('cold site allowed — no S floor: a single S=0 candidate is chosen and can become a home', () => {
+    const cold = { x: 11, z: 10, forageCap: 4, temperatureC: 2, precipitationMm: 800, waterDist: 2 };
+    // 下面三格都是 S=1 的暖地且 forageCap 更高，但各违反一条旧硬条件，必须被排除。
+    const warmTooFarFromWater = { x: 10, z: 10, forageCap: 9, temperatureC: 12, precipitationMm: 800, waterDist: 3 };
+    const warmUnderWater = { x: 10, z: 11, forageCap: 9, temperatureC: 12, precipitationMm: 800, land: false };
+    const warmNoForage = { x: 12, z: 10, forageCap: 0, temperatureC: 12, precipitationMm: 800 };
+    const { sim, p } = sitingWorld([cold, warmTooFarFromWater, warmUnderWater, warmNoForage]);
+
+    expect(climateAt(sim.world, cellOf(cold.x, cold.z)).cropSuitability).toBe(0);
+    for (const warm of [warmTooFarFromWater, warmUnderWater, warmNoForage]) {
+      expect(climateAt(sim.world, cellOf(warm.x, warm.z)).cropSuitability).toBe(1);
+    }
+    expect(pickHome(sim, p)).toBe(cellOf(cold.x, cold.z));
+
+    p.carryingFood = 6;
+    p.homeCell = null;
+    p.settledTick = null;
+    let attempts = 0;
+    for (let t = 48; t < 48 + 24 * 200 && p.settledTick === null; t += 24) {
+      attempts++;
+      (sim as any).trySettle(p, 20, t);
+    }
+    expect(attempts).toBeGreaterThan(0);
+    expect(p.settledTick).not.toBeNull();
+    expect(p.homeCell).toBe(cellOf(cold.x, cold.z));
+    expect(p.settledTick! - 48).toBeGreaterThanOrEqual(0);
+    expect(p.carryingFood).toBe(4);
+    expect(p.history.at(-1)?.kind).toBe('settled');
+    expect((sim as any).homeCounts.get(cellOf(cold.x, cold.z))).toBe(1);
+  });
+
+  it('still forms settlements in a uniformly cold world where every site has S=0', () => {
+    const sim = makeSim(20261224, 200, 64);
+    fillClimate(sim, 2, 800);
+    sim.advance(72);
+
+    const settled = sim.people.filter((p) => p.settledTick !== null);
+    expect(settled.length).toBeGreaterThan(0);
+    expect(sim.settlements.length).toBeGreaterThan(0);
+    expect(settled.every((p) => climateAt(sim.world, p.homeCell!).cropSuitability === 0)).toBe(true);
+  });
+
+  it('keeps old saves without climate arrays on the pre-change old-world pick (neutral S=1 adds the same +4 everywhere)', () => {
+    // 远地 cap 7（7 - .08*√32 = 6.547…）胜过近地 cap 6（6 - .08 = 5.92）；旧世界与全 S=1 世界都选远地。
+    const far = { x: 14, z: 14, forageCap: 7 };
+    const near = { x: 11, z: 10, forageCap: 6 };
+
+    const oldWorld = sitingWorld([far, near], { old: true });
+    expect(oldWorld.sim.world.temperatureC).toBeUndefined();
+    expect(oldWorld.sim.world.precipitationMm).toBeUndefined();
+    expect(pickHome(oldWorld.sim, oldWorld.p)).toBe(cellOf(far.x, far.z));
+
+    const neutralWorld = sitingWorld([far, near]);
+    for (const c of [far, near]) {
+      expect(climateAt(neutralWorld.sim.world, cellOf(c.x, c.z)).cropSuitability).toBe(1);
+    }
+    expect(pickHome(neutralWorld.sim, neutralWorld.p)).toBe(cellOf(far.x, far.z));
+  });
+
+  it('keeps old saves (no climate arrays) settling exactly as the pre-change baseline', () => {
+    // 基线在 599e29c（任务 6 改动前）用同一 seed/人口/世界尺寸跑出；+4S 对旧存档是每格同样的 +4，不应改变任何定居结果。
+    const sim = makeSim(20261224, 600, 64);
+    delete sim.world.temperatureC;
+    delete sim.world.precipitationMm;
+    sim.advance(72);
+
+    const settled = sim.people.filter((p) => p.settledTick !== null);
+    expect(settled).toHaveLength(195);
+    expect(sim.settlements).toHaveLength(8);
+    expect(sim.getStateHash()).toBe('fd4bc022ba9c3fc62d9b9fb63c2cd690630cb677fc326db3c7aa9add79d14540');
   });
 });

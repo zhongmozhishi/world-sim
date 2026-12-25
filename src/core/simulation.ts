@@ -865,9 +865,13 @@ export class WorldSimulation {
     let settled = 0;
     let food = 0;
     let sat = 0;
+    let coldDeaths = 0;
     const people = [] as Overview['people'];
     for (const p of this.people) {
-      if (!p.alive) continue;
+      if (!p.alive) {
+        if (p.deathCause === '受寒') coldDeaths++;
+        continue;
+      }
       aliveCount++;
       const age = ageYearsAt(p.birthTick, this.tick);
       if (age >= 16) adults++;
@@ -909,6 +913,7 @@ export class WorldSimulation {
         satietyAvg: aliveCount ? Math.round((sat / aliveCount) * 10) / 10 : 0,
         food,
         deaths: this.people.length - aliveCount,
+        coldDeaths,
         forage: Math.round(forage)
       },
       people,

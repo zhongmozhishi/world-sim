@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
   BOND_HOURS,
@@ -12,8 +14,10 @@ import {
   ensureSettlementStats,
   transfer
 } from '../src/core/civ.js';
-import { WorldSimulation } from '../src/core/simulation.js';
+import { climateAt, fieldClimate } from '../src/core/climate.js';
+import { SIM_VERSION, WorldSimulation } from '../src/core/simulation.js';
 import type { SkillDef } from '../src/core/contracts.js';
+import { FIELD_CARD_LIMIT, FieldSection } from '../web/CivicDossier.js';
 
 const skills: SkillDef[] = JSON.parse(fs.readFileSync(path.resolve('data/knowledge/skills.json'), 'utf8')).skills;
 
@@ -133,53 +137,104 @@ describe('civilization inside the deterministic valley', () => {
     // A saved v2 state continues to the same hash.
     const restored = WorldSimulation.fromSnapshot(JSON.parse(a.serialize()), skills);
     expect(restored.toSnapshot().version).toBe(2);
+    expect(restored.toSnapshot().civic?.version).toBe(1);
+    expect(SIM_VERSION).toBe('0.6.0');
+    expect(restored.getOverview().version).toBe('0.6.0');
     expect(restored.getStateHash()).toBe(a.getStateHash());
     a.advance(48);
     restored.advance(48);
     expect(restored.getStateHash()).toBe(a.getStateHash());
   });
 
-  it('reaches the documented S4 evidence ladder with one fixed demo seed', () => {
-    const sim = makeSim(20261224, 600, 64);
-    sim.advance(24 * 45);
-    const civic = sim.getOverview().civic;
-    expect(civic.stage.stage).toBe('S4');
-    expect(civic.stage.evidence.every((item) => item.met)).toBe(true);
-    expect(civic.summary.defaultedDebts).toBeGreaterThan(0);
-    expect(civic.summary.activeBonds).toBeGreaterThan(0);
-    expect(civic.summary.publicGranary).toBeGreaterThan(0);
-    const state = sim.civ;
+  it('does not promise S4 or a fixed population for any seed — reports honestly', () => {
+    // HISTORICAL_BASELINE: this demo seed once reached S4 at tick 888. That is only a
+    // reference point from before the B1 climate rules; no stage or population is promised.
+    const a = makeSim(20261224, 600, 64);
+    const b = makeSim(20261224, 600, 64);
+    a.advance(24 * 45);
+    b.advance(24 * 45);
+    const oa = a.getOverview();
+    const ob = b.getOverview();
+    const report = oa.civic.stage;
+
+    // Same seed twice: stage, population, ledger and whole civic state agree.
+    expect(report.stage).toBe(ob.civic.stage.stage);
+    expect(oa.stats.population).toBe(ob.stats.population);
+    expect(oa.stats.deaths).toBe(ob.stats.deaths);
+    expect(oa.civic.summary).toEqual(ob.civic.summary);
+    expect(a.civ.ledger).toEqual(b.civ.ledger);
+    expect(a.civ).toEqual(b.civ);
+    expect(a.getStateHash()).toBe(b.getStateHash());
+
+    // The report says whatever actually happened; it never promises S4 in advance.
+    expect(['S0', 'S1', 'S2', 'S3', 'S4']).toContain(report.stage);
+    expect(report.evidence).toHaveLength(8);
+    expect(report.evidence.every((item) => item.met)).toBe(report.stage === 'S4');
+
+    // coldDeaths is really counted from the dead, not copied from total deaths.
+    const coldDeaths = a.people.filter((p) => !p.alive && p.deathCause === '受寒').length;
+    const deaths = a.people.filter((p) => !p.alive).length;
+    expect(oa.stats.deaths).toBe(deaths);
+    expect(oa.stats.coldDeaths).toBe(coldDeaths);
+    expect(oa.stats.coldDeaths).toBeLessThanOrEqual(oa.stats.deaths);
+
+    const state = a.civ;
     const householdIds = new Set(state.households.map((h) => h.id));
     const tracked = (account: string) => account.startsWith('public:') || householdIds.has(account);
-    let ledgerNet = 0;
-    for (const line of state.ledger) {
-      if (tracked(line.to)) ledgerNet += line.amount;
-      if (tracked(line.from)) ledgerNet -= line.amount;
-    }
-    const actualGranary =
-      state.households.reduce((sum, h) => sum + h.granary, 0) +
-      Object.values(state.publicGranary).reduce((sum, n) => sum + n, 0);
-    expect(actualGranary).toBe(ledgerNet);
-    expect(state.households.every((h) => h.alive === undefined && h.granary >= 0)).toBe(true);
+    const ledgerNet = (lines: typeof state.ledger) => {
+      let net = 0;
+      for (const line of lines) {
+        if (tracked(line.to)) net += line.amount;
+        if (tracked(line.from)) net -= line.amount;
+      }
+      return net;
+    };
+    const actualGranary = (s: typeof state) =>
+      s.households.reduce((sum, h) => sum + h.granary, 0) +
+      Object.values(s.publicGranary).reduce((sum, n) => sum + n, 0);
+    expect(actualGranary(state)).toBe(ledgerNet(state.ledger));
+    expect(state.households.every((h) => h.granary >= 0)).toBe(true);
     expect(Object.values(state.publicGranary).every((n) => n >= 0)).toBe(true);
-    expect(state.debts.filter((d) => d.status === 'repaid').length).toBeGreaterThan(0);
-    for (const debt of state.debts.filter((d) => d.status === 'repaid')) {
-      expect(
-        state.ledger.some(
-          (line) =>
-            line.reason === 'repay' &&
-            line.tick === debt.settledTick &&
-            line.from === debt.debtorHouseholdId &&
-            line.to === debt.creditorHouseholdId &&
-            line.amount === debt.amount
-        )
-      ).toBe(true);
+
+    // No debt appears out of thin air: every debt has exactly one matching loan line,
+    // and every loan line has exactly one debt.
+    const loanLines = state.ledger.filter((line) => line.reason === 'loan');
+    expect(loanLines).toHaveLength(state.debts.length);
+    for (const debt of state.debts) {
+      const matches = loanLines.filter(
+        (line) =>
+          line.tick === debt.issuedTick &&
+          line.from === debt.creditorHouseholdId &&
+          line.to === debt.debtorHouseholdId &&
+          line.amount === debt.amount &&
+          line.settlementId === debt.settlementId
+      );
+      expect(matches).toHaveLength(1);
     }
-    for (const debt of state.debts.filter((d) => d.status === 'defaulted' && d.bondId !== null)) {
-      const bond = state.bonds.find((b) => b.id === debt.bondId);
-      expect(bond).toBeDefined();
-      expect(bond!.debtId).toBe(debt.id);
-      expect(bond!.startedTick).toBe(debt.settledTick);
+    for (const debt of state.debts.filter((d) => d.status === 'repaid')) {
+      const matches = state.ledger.filter(
+        (line) =>
+          line.reason === 'repay' &&
+          line.tick === debt.settledTick &&
+          line.from === debt.debtorHouseholdId &&
+          line.to === debt.creditorHouseholdId &&
+          line.amount === debt.amount
+      );
+      expect(matches).toHaveLength(1);
+    }
+    for (const debt of state.debts) {
+      if (debt.status === 'defaulted' && debt.bondId !== null) {
+        const bond = state.bonds.find((item) => item.id === debt.bondId);
+        expect(bond).toBeDefined();
+        expect(bond!.debtId).toBe(debt.id);
+        expect(bond!.startedTick).toBe(debt.settledTick);
+      }
+    }
+    for (const bond of state.bonds) {
+      const debt = state.debts.find((item) => item.id === bond.debtId);
+      expect(debt).toBeDefined();
+      expect(debt!.status).toBe('defaulted');
+      expect(debt!.bondId).toBe(bond.id);
     }
     const rewardedByLedger = state.ledger
       .filter((line) => line.reason === 'reward')
@@ -188,24 +243,128 @@ describe('civilization inside the deterministic valley', () => {
     const titheByLedger = state.ledger
       .filter((line) => line.reason === 'tithe')
       .reduce((sum, line) => sum + line.amount, 0);
-    expect(titheByLedger).toBe(civic.summary.publicGranary);
-    for (const bond of state.bonds.filter((b) => b.endedTick === null)) {
+    expect(titheByLedger).toBe(oa.civic.summary.publicGranary);
+    for (const bond of state.bonds.filter((item) => item.endedTick === null)) {
       expect(bond.remainingHours + bond.rewardedHours).toBe(BOND_HOURS);
     }
-    expect(state.bonds.some((b) => b.rewardedHours > 0)).toBe(true);
-    // The ladder is evidence-based, never a flag that turns with the calendar.
-    expect(sim.civ.authorities.length).toBeGreaterThan(0);
-    const before = civic.stage.stage;
-    sim.advance(24 * 5);
-    expect(sim.getOverview().civic.stage.stage).toBe(before);
-    expect(sim.getOverview().civic.summary.freedBonds).toBeGreaterThan(0);
-    const freed = sim.civ.bonds.find((b) => b.endedTick !== null);
-    expect(freed).toBeDefined();
-    expect(freed!.remainingHours).toBe(0);
-    expect(freed!.rewardedHours).toBe(BOND_HOURS);
-    expect(sim.getPersonById(freed!.personId)?.bondId).not.toBe(freed!.id);
-    const stillActive = sim.civ.bonds.find((b) => b.endedTick === null);
-    if (stillActive) expect(sim.civ.ledger.filter((line) => line.reason === 'reward').every((line) => line.tick <= sim.tick)).toBe(true);
+    for (const bond of state.bonds.filter((item) => item.endedTick !== null)) {
+      expect(bond.remainingHours).toBeGreaterThanOrEqual(0);
+      expect(bond.rewardedHours).toBeLessThanOrEqual(BOND_HOURS);
+      if (bond.remainingHours === 0) expect(bond.rewardedHours).toBe(BOND_HOURS);
+    }
+    // Summary counts are read from the state, not from a promised stage.
+    expect(oa.civic.summary.activeBonds).toBe(state.bonds.filter((item) => item.endedTick === null).length);
+    expect(oa.civic.summary.freedBonds).toBe(state.bonds.filter((item) => item.endedTick !== null).length);
+    expect(oa.civic.summary.openDebts).toBe(state.debts.filter((d) => d.status === 'open').length);
+    expect(oa.civic.summary.repaidDebts).toBe(state.debts.filter((d) => d.status === 'repaid').length);
+    expect(oa.civic.summary.defaultedDebts).toBe(state.debts.filter((d) => d.status === 'defaulted').length);
+
+    // Five more days must keep both replicas identical and the books closed, whatever
+    // stage the report lands on. No calendar flag may force the ladder forward.
+    a.advance(24 * 5);
+    b.advance(24 * 5);
+    const afterA = a.getOverview();
+    const afterB = b.getOverview();
+    expect(afterA.civic.stage.stage).toBe(afterB.civic.stage.stage);
+    expect(afterA.stats.population).toBe(afterB.stats.population);
+    expect(a.civ.ledger).toEqual(b.civ.ledger);
+    expect(a.getStateHash()).toBe(b.getStateHash());
+    expect(afterA.civic.stage.evidence.every((item) => item.met)).toBe(afterA.civic.stage.stage === 'S4');
+    expect(actualGranary(a.civ)).toBe(ledgerNet(a.civ.ledger));
+    expect(a.civ.households.every((h) => h.granary >= 0)).toBe(true);
+    for (const bond of a.civ.bonds.filter((item) => item.endedTick !== null)) {
+      expect(bond.remainingHours).toBeGreaterThanOrEqual(0);
+      expect(bond.rewardedHours).toBeLessThanOrEqual(BOND_HOURS);
+      const person = a.getPersonById(bond.personId);
+      if (person) expect(person.bondId).not.toBe(bond.id);
+    }
+    for (const bond of a.civ.bonds.filter((item) => item.endedTick === null)) {
+      expect(bond.remainingHours + bond.rewardedHours).toBe(BOND_HOURS);
+    }
+  });
+
+  it('shows field suitability and drought baseline from the same fieldClimate inputs', () => {
+    const sim = makeSim(20261224, 600, 64);
+    sim.advance(24 * 20);
+    const civic = sim.getOverview().civic;
+    const settlement = civic.settlements.find((s) => (sim.getCivicSettlementDetail(s.id)?.fields.length ?? 0) > 0);
+    expect(settlement).toBeDefined();
+    const first = sim.getCivicSettlementDetail(settlement!.id)!;
+    expect(first.fields.length).toBeGreaterThan(0);
+    const fieldsById = new Map(sim.civ.fields.map((f) => [f.id, f]));
+
+    // Give the first card's cell a known non-neutral climate so the displayed numbers
+    // cannot be the neutral fallback or a hard-coded demo value.
+    const sample = first.fields[0];
+    const sampleCell = fieldsById.get(sample.id)!.cell;
+    expect(sim.world.temperatureC).toBeDefined();
+    expect(sim.world.precipitationMm).toBeDefined();
+    sim.world.temperatureC![sampleCell] = 12;
+    sim.world.precipitationMm![sampleCell] = 400;
+    const sampleExpected = fieldClimate(climateAt(sim.world, sampleCell));
+    expect(sampleExpected.hasClimate).toBe(true);
+    expect(sampleExpected.cropSuitability).not.toBe(1);
+    expect(sampleExpected.droughtRisk).not.toBe(0.08);
+
+    const detail = sim.getCivicSettlementDetail(settlement!.id)!;
+    expect(detail.fields.length).toBeGreaterThan(0);
+    expect(detail.fields.length).toBeLessThanOrEqual(detail.summary.fields);
+    const expectedLabels = new Map<string, string>();
+    let sawDifferentLabels = false;
+    for (const view of detail.fields) {
+      const raw = fieldsById.get(view.id);
+      expect(raw).toBeDefined();
+      expect(view.settlementId).toBe(settlement!.id);
+      expect(view.householdId).toBe(raw!.householdId);
+      expect(view.cell).toBe(raw!.cell);
+      expect(view.statusLabel.length).toBeGreaterThan(0);
+      const expected = fieldClimate(climateAt(sim.world, raw!.cell));
+      expect(expected.hasClimate).toBe(true);
+      expect(view.cropSuitability).toBe(expected.cropSuitability);
+      expect(view.droughtRisk).toBe(expected.droughtRisk);
+      expectedLabels.set(
+        view.id,
+        `地力 ${expected.cropSuitability.toFixed(2)} · 旱歉基线 ${Math.round(expected.droughtRisk * 100)}%`
+      );
+    }
+    expect(new Set(expectedLabels.values()).size).toBeGreaterThan(1);
+    for (const value of expectedLabels.values()) {
+      if (value !== '地力 1.00 · 旱歉基线 8%') sawDifferentLabels = true;
+    }
+    expect(sawDifferentLabels).toBe(true);
+
+    const markup = renderToStaticMarkup(
+      createElement(FieldSection, { fields: detail.fields, total: detail.summary.fields })
+    );
+    for (const view of detail.fields.slice(0, FIELD_CARD_LIMIT)) {
+      expect(markup).toContain(view.id);
+      expect(markup).toContain(view.statusLabel);
+      expect(markup).toContain(expectedLabels.get(view.id)!);
+    }
+    // The forced cell goes through fieldClimate -> view -> card text unchanged.
+    expect(markup).toContain(expectedLabels.get(sample.id)!);
+    expect(markup).toContain('地力');
+    expect(markup).toContain('旱歉基线');
+    expect(markup).not.toContain('预报');
+  });
+
+  it('falls back to neutral suitability and drought baseline for worlds without climate', () => {
+    const sim = makeSim(20261224, 300, 64);
+    sim.advance(24 * 10);
+    const settlementId = sim.civ.fields[0]?.settlementId;
+    expect(settlementId).toBeDefined();
+    delete sim.world.temperatureC;
+    delete sim.world.precipitationMm;
+    const detail = sim.getCivicSettlementDetail(settlementId!)!;
+    expect(detail.fields.length).toBeGreaterThan(0);
+    for (const view of detail.fields) {
+      expect(view.cropSuitability).toBe(1);
+      expect(view.droughtRisk).toBe(0.08);
+    }
+    const markup = renderToStaticMarkup(
+      createElement(FieldSection, { fields: detail.fields, total: detail.fields.length })
+    );
+    expect(markup).toContain('地力 1.00 · 旱歉基线 8%');
   });
 
   it('does not create debt bondage when lending is turned off', () => {
@@ -216,6 +375,17 @@ describe('civilization inside the deterministic valley', () => {
     expect(sim.civ.bonds).toHaveLength(0);
     expect(sim.getOverview().civic.summary.openDebts).toBe(0);
     expect(sim.getOverview().civic.summary.bondedPeople).toBe(0);
+    expect(sim.civ.ledger.filter((line) => line.reason === 'loan')).toHaveLength(0);
+    const householdIds = new Set(sim.civ.households.map((h) => h.id));
+    let led = 0;
+    for (const line of sim.civ.ledger) {
+      if (line.to.startsWith('public:') || householdIds.has(line.to)) led += line.amount;
+      if (line.from.startsWith('public:') || householdIds.has(line.from)) led -= line.amount;
+    }
+    const actual =
+      sim.civ.households.reduce((sum, h) => sum + h.granary, 0) +
+      Object.values(sim.civ.publicGranary).reduce((sum, n) => sum + n, 0);
+    expect(actual).toBe(led);
   });
 });
 

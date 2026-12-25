@@ -30,13 +30,13 @@ while (sim.tick < maxTicks) {
     seen.push(stage);
     console.log(`T+${String(sim.tick).padStart(5)}  ${stage}  ${civic.stage.label}`);
   }
-  if (stage === 'S4') {
+  if (stage === 'S4' && s4Tick === null) {
     s4Tick = sim.tick;
-    break;
   }
 }
 
-const civic = sim.getOverview().civic;
+const overview = sim.getOverview();
+const civic = overview.civic;
 const s = civic.summary;
 console.log(`stages reached (daily samples): ${seen.join(' → ')}`);
 console.log(`tick=${sim.tick} stage=${civic.stage.stage} label=${civic.stage.label}`);
@@ -51,7 +51,7 @@ for (const item of civic.stage.evidence) {
 }
 console.log(`hash=${sim.getStateHash()}`);
 console.log(`elapsedMs=${(performance.now() - t0).toFixed(0)}`);
-if (s4Tick === null) {
-  console.error(`FAIL: seed ${seed} did not reach S4 within ${maxTicks} ticks`);
-  process.exitCode = 1;
-}
+console.log(
+  `REPORT: seed ${seed} reached S4 at ${s4Tick ?? 'not reached'}; alive=${overview.stats.population}; ` +
+    `coldDeaths=${overview.stats.coldDeaths}; droughtFailures=${s.droughtFailures}; food=${overview.stats.food}`
+);

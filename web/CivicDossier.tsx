@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type {
   CivicEvidence,
+  CivicFieldView,
   CivicLedgerView,
   CivicOverview,
   CivicSettlementDetail,
@@ -241,6 +242,52 @@ function KinshipSection({
   );
 }
 
+export const FIELD_CARD_LIMIT = 6;
+
+/**
+ * Field cards read the same climate source as sowing and harvest; they never call
+ * these numbers a forecast. Exported as a pure component so the displayed copy can
+ * be checked directly against fieldClimate(climateAt(...)).
+ */
+export function FieldSection({ fields, total }: { fields: CivicFieldView[]; total: number }) {
+  const shown = fields.slice(0, FIELD_CARD_LIMIT);
+  return (
+    <section className="civic-section civic-fields" aria-label="田块地力">
+      <div className="civic-section-head">
+        <h3>田块</h3>
+        <span className="civic-section-meta">共 {total} 块 · 按农时排列</span>
+      </div>
+      <p className="civic-fields-note">
+        地力与旱歉基线只看这块田所在的格子，和播种、抽穗、歉收用的是同一份气候。旱歉基线是每次收割遇到旱歉的几率，不是对将来收成的承诺；尚未有气候数据的世界按中性值显示。
+      </p>
+      {shown.length === 0 ? (
+        <p className="empty-note">这个聚落还没有开垦的田块。</p>
+      ) : (
+        <ul className="civic-field-list">
+          {shown.map((field) => (
+            <li key={field.id} className={`civic-field-card is-${field.status}`}>
+              <div className="civic-field-top">
+                <span className="civic-field-id">{field.id}</span>
+                <span className="civic-field-status">{field.statusLabel}</span>
+              </div>
+              <div className="civic-field-main">
+                <span className="civic-field-household">{field.householdName} 家</span>
+                <span className="civic-field-cell">格 {field.cell}</span>
+              </div>
+              <span className="civic-field-climate">
+                地力 {field.cropSuitability.toFixed(2)} · 旱歉基线 {Math.round(field.droughtRisk * 100)}%
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {total > shown.length && (
+        <p className="civic-fields-more">另有 {total - shown.length} 块未在首屏列出。</p>
+      )}
+    </section>
+  );
+}
+
 export function CivicDossier({
   civic,
   kinship,
@@ -413,6 +460,8 @@ export function CivicDossier({
                   </ol>
                 )}
               </section>
+
+              <FieldSection fields={focusedDetail.fields} total={focusedDetail.summary.fields} />
 
               <section className="civic-section">
                 <div className="civic-section-head">

@@ -191,6 +191,8 @@ export interface WorldStats {
   satietyAvg: number;
   food: number;
   deaths: number;
+  /** Deaths whose cause was cold exposure; a subset of `deaths`, counted from the dead. */
+  coldDeaths: number;
   forage: number;
 }
 
@@ -376,9 +378,28 @@ export interface CivicBondView {
 
 export interface CivicSettlementDetail extends CivicSettlementReport {
   households: CivicHouseholdView[];
+  /** First page of this settlement's fields, ordered growing → ripe → stubble → untilled. */
+  fields: CivicFieldView[];
   debts: CivicDebtView[];
   bonds: CivicBondView[];
   recentLedger: CivicLedgerView[];
+}
+
+export interface CivicFieldView {
+  id: string;
+  settlementId: string;
+  householdId: string;
+  householdName: string;
+  cell: number;
+  status: 'untilled' | 'growing' | 'ripe' | 'stubble';
+  statusLabel: string;
+  /**
+   * Crop suitability (0..1) and drought-failure baseline (0..1) for this field's cell,
+   * computed from the same `fieldClimate(climateAt(world, cell))` factors that drive
+   * sowing and harvest. Worlds without climate data use the neutral fieldClimate defaults.
+   */
+  cropSuitability: number;
+  droughtRisk: number;
 }
 
 export interface Overview {

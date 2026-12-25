@@ -3,6 +3,7 @@ import type {
   CivicBondView,
   CivicDebtView,
   CivicEvidence,
+  CivicFieldView,
   CivicHouseholdView,
   CivicLedgerView,
   CivicOverview,
@@ -34,6 +35,21 @@ export const DROUGHT_CHANCE = 0.08;
 export const ADULT_AGE = 16;
 export const SOWING_FOOD_COST = 1;
 export const BASE_HARVEST = 7;
+export const FIELD_VIEW_LIMIT = 24;
+
+const FIELD_STATUS_ORDER: Record<CivicFieldView['status'], number> = {
+  growing: 0,
+  ripe: 1,
+  stubble: 2,
+  untilled: 3
+};
+
+const FIELD_STATUS_LABELS: Record<CivicFieldView['status'], string> = {
+  growing: '生长中',
+  ripe: '已成熟',
+  stubble: '茬地',
+  untilled: '待垦'
+};
 
 export type CivicLedgerReason =
   | 'initial'
@@ -1148,6 +1164,26 @@ export function buildCivicSettlementDetail(sim: WorldSimulation, settlementId: s
   const freeCounts = freeAdultsBySettlement(sim);
   const report = buildSettlementReport(sim, settlement, freeCounts.get(settlementId) ?? 0);
   const names = new Map(sim.people.map((p) => [p.id, p.name]));
+  // Same source as sowing and harvest: fieldClimate(climateAt(world, cell)). No irrigation
+  // or reservoir options yet; worlds without climate fall back to neutral inside fieldClimate.
+  const fields = state.fields
+    .filter((f) => f.settlementId === settlementId)
+    .sort((a, b) => FIELD_STATUS_ORDER[a.status] - FIELD_STATUS_ORDER[b.status] || a.id.localeCompare(b.id))
+    .slice(0, FIELD_VIEW_LIMIT)
+    .map((f): CivicFieldView => {
+      const factors = fieldClimate(climateAt(sim.world, f.cell));
+      return {
+        id: f.id,
+        settlementId: f.settlementId,
+        householdId: f.householdId,
+        householdName: names.get(getHousehold(state, f.householdId)?.headId ?? '') ?? f.householdId,
+        cell: f.cell,
+        status: f.status,
+        statusLabel: FIELD_STATUS_LABELS[f.status],
+        cropSuitability: factors.cropSuitability,
+        droughtRisk: factors.droughtRisk
+      };
+    });
   const householdsList = state.households
     .filter((h) => h.settlementId === settlementId && h.memberIds.length > 0)
     .sort((a, b) => b.granary - a.granary || a.id.localeCompare(b.id))
@@ -1202,6 +1238,7 @@ export function buildCivicSettlementDetail(sim: WorldSimulation, settlementId: s
   return {
     ...report,
     households: householdsList,
+    fields,
     debts,
     bonds,
     recentLedger: state.ledger

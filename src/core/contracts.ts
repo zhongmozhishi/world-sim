@@ -1,4 +1,6 @@
 /** Pure contracts shared by the deterministic core, the HTTP server and the browser UI. */
+import type { ClimateFactors } from './climate.js';
+
 export type Sex = 'f' | 'm';
 
 export interface AttributeDef {
@@ -456,6 +458,14 @@ export interface PersonKinView {
   communityId: string | null;
 }
 
+/** 当前格的环境投影，只读。旧世界 hasClimate=false（界面显示旧版地形无气候数据）。 */
+export type PersonClimateView = ClimateFactors & {
+  cell: number;
+  climateZone: number | null;
+  protection: number;
+  coldLossPerHour: number;
+};
+
 export interface PersonDetail {
   id: string;
   name: string;
@@ -483,6 +493,7 @@ export interface PersonDetail {
   deathCause: string | null;
   /** Optional so old API captures remain structurally compatible. */
   kin?: PersonKinView;
+  climate: PersonClimateView | null;
 }
 
 export interface StepRequest {

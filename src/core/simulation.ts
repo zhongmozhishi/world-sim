@@ -965,6 +965,16 @@ export class WorldSimulation {
     const hz = Math.floor((Math.floor(homeCell / this.world.size) + 0.5) * 100) / 100;
     const wd = this.world.waterDist[homeCell];
     const label = wd <= 1 ? '河畔' : wd <= 5 ? '河边台地' : wd <= 20 ? '丘陵缓坡' : '高地';
+    const cellNow = this.cellIndex(p.x, p.z);
+    const cf = climateAt(this.world, cellNow);
+    const protection = this.outfitProtection(p);
+    const climate: PersonDetail['climate'] = {
+      ...cf,
+      cell: cellNow,
+      climateZone: cf.hasClimate && this.world.climateZones ? this.world.climateZones[cellNow] ?? null : null,
+      protection,
+      coldLossPerHour: coldLossPerHour(cf.coldIntensity, protection)
+    };
     return {
       id: p.id,
       name: p.name,
@@ -990,7 +1000,8 @@ export class WorldSimulation {
       timeline,
       topTraits,
       deathCause: p.deathCause,
-      kin: buildPersonKinView(p, this.byId, this.getOverview().kinship)
+      kin: buildPersonKinView(p, this.byId, this.getOverview().kinship),
+      climate
     };
   }
 }

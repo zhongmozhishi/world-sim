@@ -1411,6 +1411,10 @@ input:focus-visible {
   font-size: 8.5px;
 }
 
+.dossier-climate { margin: 10px 0 4px; padding: 9px 12px; border-left: 2px solid #c2a068; background: rgba(194,160,104,.08); }
+.dossier-climate-label { font-size: 10px; letter-spacing: .16em; color: #c2a068; text-transform: uppercase; }
+.dossier-climate-line { margin-top: 4px; font-size: 12px; line-height: 1.65; color: #d9d0bd; }
+
 .trait-strip {
   display: flex;
   flex-wrap: wrap;

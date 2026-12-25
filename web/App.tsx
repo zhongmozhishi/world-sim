@@ -11,6 +11,7 @@ import { api, type Health } from './api.js';
 import { CivicDossier } from './CivicDossier.js';
 import { WorldProgress } from './WorldProgress.js';
 import { WorldView } from './WorldView.js';
+import { describeClimateLine } from './terrainHover.js';
 
 const SETTLEMENT_COLORS = [
   '#f2cc8c',
@@ -282,6 +283,13 @@ function PersonDossier({
           </span>
           {detail.carryingFood > 0 && <span className="home-food">身上带着 {detail.carryingFood.toFixed(1)} 份食物</span>}
         </div>
+
+        {detail.climate && (
+          <section className="dossier-climate" aria-label="此刻所在格生境">
+            <div className="dossier-climate-label">此刻所在格</div>
+            <div className="dossier-climate-line">{describeClimateLine(detail.climate, detail.climate.protection)}</div>
+          </section>
+        )}
 
         {detail.kin && (
           <div className="kin-brief" aria-label="母系亲缘">

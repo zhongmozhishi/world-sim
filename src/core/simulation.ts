@@ -21,7 +21,7 @@ import { RandomSource } from './rng.js';
 import { resolveCheck } from './checks.js';
 import { ageYearsAt, calendarAt, formatTick, TICKS_PER_YEAR } from './calendar.js';
 import { climateAt, coldLossPerHour, type ClimateFactors } from './climate.js';
-import { outfitProtection, wearOutfitsForColdHour } from './adaptation.js';
+import { adaptationHour, outfitProtection, wearOutfitsForColdHour } from './adaptation.js';
 import { type WorldMap, generateWorld, normalizeSeed } from './worldgen.js';
 import { createPopulation } from './population.js';
 import {
@@ -522,7 +522,8 @@ export class WorldSimulation {
   private act(p: Person, age: number, T: number): void {
     if (age >= 6) this.tryForage(p, T);
     if (p.settledTick === null) this.trySettle(p, age, T);
-    civilizationHour(this, p, T);
+    const fieldWorkDone = civilizationHour(this, p, T);
+    if (!fieldWorkDone) adaptationHour(this, p, T);
   }
 
   private tryForage(p: Person, T: number): void {

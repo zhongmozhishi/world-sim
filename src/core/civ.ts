@@ -579,34 +579,38 @@ function chosenFieldWorker(sim: WorldSimulation, household: CivicHousehold, tick
   return null;
 }
 
-/** 每个行动时隙（每 4 小时）处理：在役债劳折粮，或者户内选出的自由成人照料田。 */
-export function civilizationHour(sim: WorldSimulation, person: Person, T: number): void {
-  if (!person.alive || person.settledTick === null || person.householdId === null || T < 1) return;
+/**
+ * 每个行动时隙（每 4 小时）处理：在役债劳折粮，或者户内选出的自由成人照料田。
+ * 返回 true 表示这个人这个时隙确实在债劳或下田，空时隙才轮到户内适应动作。
+ */
+export function civilizationHour(sim: WorldSimulation, person: Person, T: number): boolean {
+  if (!person.alive || person.settledTick === null || person.householdId === null || T < 1) return false;
   if (person.bondId !== null) {
     workBond(sim, person, T);
-    return;
+    return true;
   }
-  if (ageYearsAt(person.birthTick, T) < ADULT_AGE) return;
+  if (ageYearsAt(person.birthTick, T) < ADULT_AGE) return false;
   const state = sim.civ;
   const household = getHousehold(state, person.householdId);
-  if (!household) return;
+  if (!household) return false;
   const worker = chosenFieldWorker(sim, household, T);
-  if (!worker || worker.id !== person.id) return;
+  if (!worker || worker.id !== person.id) return false;
   for (const fieldId of household.fieldIds) {
     const field = getField(state, fieldId);
     if (!field) continue;
     if (field.status === 'growing' && field.readyTick !== null && T >= field.readyTick) field.status = 'ripe';
     if (field.status === 'ripe') {
       harvestField(sim, state, household, field, T);
-      return;
+      return true;
     }
   }
   for (const fieldId of household.fieldIds) {
     const field = getField(state, fieldId);
     if (field && (field.status === 'untilled' || field.status === 'stubble')) {
-      if (sowField(sim, state, household, field, person, T)) return;
+      if (sowField(sim, state, household, field, person, T)) return true;
     }
   }
+  return false;
 }
 
 function sowField(

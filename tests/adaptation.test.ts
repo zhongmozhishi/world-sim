@@ -8,6 +8,7 @@ import {
   RAINCOAT_PROTECTION,
   RAINCOAT_WEAR_PER_COLD_HOUR,
   WORK_SPECS,
+  adaptationHour,
   appendMaterialLedger,
   createAdaptationState,
   emptyStock,
@@ -16,11 +17,20 @@ import {
   hasCompletedWork,
   materialAvailable,
   normalizeAdaptationState,
+  outfitProtection,
   stockFor
 } from '../src/core/adaptation.js';
-import { createCivState, normalizeCivicState } from '../src/core/civ.js';
+import { TICKS_PER_YEAR, ageYearsAt } from '../src/core/calendar.js';
+import {
+  civilizationHour,
+  createCivState,
+  normalizeCivicState,
+  type CivicBond,
+  type CivicField,
+  type CivicHousehold
+} from '../src/core/civ.js';
 import { WorldSimulation } from '../src/core/simulation.js';
-import type { AdaptationWork, Settlement, SkillDef, WorkKind } from '../src/core/contracts.js';
+import type { AdaptationWork, Person, Settlement, SkillDef, WorkKind } from '../src/core/contracts.js';
 
 const skills: SkillDef[] = JSON.parse(fs.readFileSync(path.resolve('data/knowledge/skills.json'), 'utf8')).skills;
 
@@ -646,5 +656,405 @@ describe('material ledger and gathering', () => {
       { householdId: household!.id, headName: head!.name, stock: { fiber: 0, wood: 1, stone: 0, clay: 0 } }
     ]);
     expect(restored.getOverview().civic.adaptation.recentLedger).toHaveLength(1);
+  });
+});
+
+interface ColdHousehold {
+  sim: WorldSimulation;
+  settlement: Settlement;
+  household: CivicHousehold;
+  adults: Person[];
+}
+
+/**
+ * 在真实定居存档上造一个受寒、无衣、有（或没有）草甸纤维来源的户。
+ * 全图铺 -10℃ 避免走动改变受寒；户只保留指定数量的自由成人并清空田亩，专走 adaptation 分支。
+ */
+function coldHousehold(adultCount = 4, options: { fiber?: boolean } = {}): ColdHousehold {
+  const sim = settledSim();
+  const T = 72;
+  const settlement = sim.settlements.find((s) => {
+    const cx = Math.floor(s.x);
+    const cz = Math.floor(s.z);
+    return (
+      s.active && cx >= 8 && cz >= 8 && cx + 8 < sim.world.size && cz + 8 < sim.world.size &&
+      sim.civ.households.some((h) => h.settlementId === s.id)
+    );
+  });
+  if (!settlement) throw new Error('no interior settlement with a household');
+  const household = sim.civ.households.find((h) => h.settlementId === settlement.id)!;
+  const adults = sim.people
+    .filter((p) => p.alive && p.bondId === null && ageYearsAt(p.birthTick, T) >= 20 && p.health > 60)
+    .slice(0, adultCount);
+  if (adults.length < adultCount) throw new Error('too few free adults');
+  const cx = Math.floor(settlement.x);
+  const cz = Math.floor(settlement.z);
+  sim.world.temperatureC = new Array(sim.world.heights.length).fill(-10);
+  sim.world.precipitationMm = new Array(sim.world.heights.length).fill(800);
+  floodRadius8(sim, settlement);
+  if (options.fiber !== false) rewriteCell(sim, cx, cz, { land: true, biome: 1, waterDist: 3 });
+  household.headId = adults[0].id;
+  household.memberIds = adults.map((p) => p.id);
+  household.fieldIds = [];
+  household.granary = 0;
+  for (const p of adults) {
+    p.bondId = null;
+    p.householdId = household.id;
+    p.settlementId = settlement.id;
+    p.settledTick = 1;
+    p.homeCell = cellIndex(sim, cx, cz);
+    p.x = cx + 0.5;
+    p.z = cz + 0.5;
+    p.targetCell = null;
+    p.birthTick = T - 30 * TICKS_PER_YEAR;
+    p.satiety = 100;
+    p.thirst = 100;
+    p.health = 100;
+    p.carryingFood = 0;
+    delete p.skills.L02;
+    delete p.skills.L06;
+  }
+  return { sim, settlement, household, adults };
+}
+
+/** 全户都受寒且同样无衣时，needMember 按 id 字典序取第一个。 */
+function firstUnclothed(adults: Person[]): Person {
+  return [...adults].sort((a, b) => a.id.localeCompare(b.id))[0];
+}
+
+function makeField(g: ColdHousehold, overrides: Partial<CivicField> = {}): CivicField {
+  return {
+    id: 'F9001',
+    settlementId: g.settlement.id,
+    householdId: g.household.id,
+    cell: cellIndex(g.sim, Math.floor(g.settlement.x), Math.floor(g.settlement.z)),
+    status: 'untilled',
+    sownTick: null,
+    readyTick: null,
+    yieldEstimate: 7,
+    lastHarvestTick: null,
+    sowings: 0,
+    harvests: 0,
+    grainProduced: 0,
+    failedHarvests: 0,
+    sowedBy: null,
+    harvestedBy: null,
+    ...overrides
+  };
+}
+
+describe('adaptationHour: households gather fiber and sew raincoats in free slots', () => {
+  it('gathers one fiber per valid slot and a skilled adult sews a raincoat after four', () => {
+    const { sim, settlement, household, adults } = coldHousehold(4);
+    const state = sim.civ.adaptation;
+    const stock = stockFor(state, household.id);
+    const need = firstUnclothed(adults);
+    const crafter = adults.find((a) => a.id !== need.id)!;
+    expect(stock.fiber).toBe(0);
+
+    adults.forEach((adult, k) => {
+      expect(adaptationHour(sim, adult, 101 + k)).toBe(true);
+      expect(stock.fiber).toBe(k + 1);
+    });
+    expect(state.ledger).toHaveLength(4);
+    expect(state.ledger.map((line) => [line.id, line.kind, line.material, line.amount, line.tick])).toEqual([
+      ['ML1', 'gather', 'fiber', 1, 101],
+      ['ML2', 'gather', 'fiber', 1, 102],
+      ['ML3', 'gather', 'fiber', 1, 103],
+      ['ML4', 'gather', 'fiber', 1, 104]
+    ]);
+    expect(
+      state.ledger.every((line) => line.settlementId === settlement.id && line.householdId === household.id)
+    ).toBe(true);
+    expect(state.outfits).toEqual({});
+
+    crafter.skills.L02 = { grade: 1, xp: 0 };
+    expect(adaptationHour(sim, crafter, 105)).toBe(true);
+    expect(stock.fiber).toBe(0);
+    expect(state.outfits[need.id]).toEqual({
+      personId: need.id,
+      item: 'raincoat',
+      condition: 1,
+      madeTick: 105,
+      madeBy: crafter.id
+    });
+    expect(Object.keys(state.outfits)).toEqual([need.id]);
+    expect(outfitProtection(state, need.id)).toBe(0.30);
+    expect(state.ledger).toHaveLength(5);
+    expect(state.ledger[4]).toMatchObject({
+      id: 'ML5',
+      tick: 105,
+      settlementId: settlement.id,
+      householdId: household.id,
+      kind: 'craft',
+      material: 'fiber',
+      amount: 4
+    });
+    expect(state.ledger[4].note).toContain(crafter.name);
+    expect(state.ledger[4].note).toContain(need.name);
+  });
+
+  it('refuses to craft for unskilled adults, then lets a skilled householder sew with L02 or L06', () => {
+    for (const skill of ['L02', 'L06'] as const) {
+      const { sim, household, adults } = coldHousehold(4);
+      const state = sim.civ.adaptation;
+      const stock = stockFor(state, household.id);
+      stock.fiber = 4;
+      const need = firstUnclothed(adults);
+      const unskilled = adults.find((a) => a.id !== need.id)!;
+      unskilled.skills.L02 = { grade: 0, xp: 0 };
+      unskilled.skills.L06 = { grade: 0, xp: 0 };
+
+      expect(adaptationHour(sim, unskilled, 101)).toBe(false);
+      expect(stock.fiber).toBe(4);
+      expect(state.ledger).toEqual([]);
+      expect(state.outfits).toEqual({});
+
+      const crafter = adults.find((a) => a.id !== unskilled.id && a.id !== need.id)!;
+      expect(crafter.id).not.toBe(need.id);
+      crafter.skills[skill] = { grade: 1, xp: 0 };
+      expect(adaptationHour(sim, crafter, 102)).toBe(true);
+      expect(stock.fiber).toBe(0);
+      expect(state.outfits[need.id]).toEqual({
+        personId: need.id,
+        item: 'raincoat',
+        condition: 1,
+        madeTick: 102,
+        madeBy: crafter.id
+      });
+      expect(state.ledger).toHaveLength(1);
+      expect(state.ledger[0]).toMatchObject({ kind: 'craft', material: 'fiber', amount: 4, tick: 102 });
+    }
+  });
+
+  it('never gathers or sews when no fiber land is in the settlement radius', () => {
+    const { sim, settlement, household, adults } = coldHousehold(4, { fiber: false });
+    const state = sim.civ.adaptation;
+    adults[0].skills.L02 = { grade: 1, xp: 0 };
+    expect(materialAvailable(sim, settlement.id, 'fiber')).toBe(false);
+    // 首次尝试会按实现为这户建一份全零库存；此后反复行动不得再累积纤维、记录或成衣。
+    expect(adaptationHour(sim, adults[0], 100)).toBe(false);
+    const before = JSON.stringify(state);
+
+    for (let round = 0; round < 3; round++) {
+      for (const [k, adult] of adults.entries()) {
+        expect(adaptationHour(sim, adult, 101 + round * 4 + k)).toBe(false);
+      }
+    }
+    expect(JSON.stringify(state)).toBe(before);
+    expect(state.materials[household.id]?.fiber ?? 0).toBe(0);
+    expect(state.outfits).toEqual({});
+    expect(state.ledger).toEqual([]);
+  });
+
+  it('only gives a raincoat to a bare member and stops a fully coated household from hoarding', () => {
+    // 户里已有一人穿衣：只给缺衣者补，已有衣的人不被覆盖或重复给。
+    const partial = coldHousehold(2);
+    const pState = partial.sim.civ.adaptation;
+    const bare = firstUnclothed(partial.adults);
+    const coated = partial.adults.find((a) => a.id !== bare.id)!;
+    const originalCoat = {
+      personId: coated.id,
+      item: 'raincoat' as const,
+      condition: 0.5,
+      madeTick: 7,
+      madeBy: 'P-OLD'
+    };
+    pState.outfits[coated.id] = { ...originalCoat };
+    stockFor(pState, partial.household.id).fiber = 4;
+    coated.skills.L02 = { grade: 1, xp: 0 };
+
+    expect(adaptationHour(partial.sim, coated, 101)).toBe(true);
+    expect(pState.outfits[coated.id]).toEqual(originalCoat);
+    expect(pState.outfits[bare.id]).toEqual({
+      personId: bare.id,
+      item: 'raincoat',
+      condition: 1,
+      madeTick: 101,
+      madeBy: coated.id
+    });
+    expect(Object.keys(pState.outfits).sort()).toEqual([bare.id, coated.id].sort());
+    expect(pState.ledger.map((line) => line.kind)).toEqual(['craft']);
+    expect(stockFor(pState, partial.household.id).fiber).toBe(0);
+
+    // 全户都有衣：四个空时隙都不再采集、不重复缝衣，库存保持原样。
+    const done = coldHousehold(2);
+    const dState = done.sim.civ.adaptation;
+    for (const adult of done.adults) {
+      dState.outfits[adult.id] = {
+        personId: adult.id,
+        item: 'raincoat',
+        condition: adult.id === firstUnclothed(done.adults).id ? 1 : 0.5,
+        madeTick: 3,
+        madeBy: 'P-OLD'
+      };
+    }
+    const outfitsBefore = JSON.parse(JSON.stringify(dState.outfits));
+    for (const adult of done.adults) adult.skills.L02 = { grade: 1, xp: 0 };
+    for (let k = 0; k < 4; k++) {
+      expect(adaptationHour(done.sim, done.adults[k % done.adults.length], 101 + k)).toBe(false);
+    }
+    expect(dState.materials[done.household.id]?.fiber ?? 0).toBe(0);
+    expect(dState.ledger).toEqual([]);
+    expect(dState.outfits).toEqual(outfitsBefore);
+
+    stockFor(dState, done.household.id).fiber = 4;
+    for (let k = 0; k < 4; k++) {
+      expect(adaptationHour(done.sim, done.adults[k % done.adults.length], 111 + k)).toBe(false);
+    }
+    expect(stockFor(dState, done.household.id).fiber).toBe(4);
+    expect(dState.ledger).toEqual([]);
+    expect(dState.outfits).toEqual(outfitsBefore);
+  });
+
+  it('returns false without touching state for ineligible people', () => {
+    const { sim, household, adults } = coldHousehold(4);
+    const state = sim.civ.adaptation;
+    const p = adults[1];
+    p.birthTick = 101 - 30 * TICKS_PER_YEAR;
+    const otherHousehold = sim.civ.households.find((h) => h.id !== household.id && !h.memberIds.includes(p.id));
+    if (!otherHousehold) throw new Error('no unrelated household');
+    const before = JSON.stringify(state);
+
+    // 未定居
+    p.settledTick = null;
+    expect(adaptationHour(sim, p, 101)).toBe(false);
+    p.settledTick = 1;
+    // 未成年（15 岁）
+    p.birthTick = 101 - 15 * TICKS_PER_YEAR;
+    expect(adaptationHour(sim, p, 101)).toBe(false);
+    p.birthTick = 101 - 30 * TICKS_PER_YEAR;
+    // 在役债劳
+    p.bondId = 'B0001';
+    expect(adaptationHour(sim, p, 101)).toBe(false);
+    p.bondId = null;
+    // 没有家户
+    p.householdId = null;
+    expect(adaptationHour(sim, p, 101)).toBe(false);
+    // 户不存在，或户册里没有这个人
+    p.householdId = 'H999999';
+    expect(adaptationHour(sim, p, 101)).toBe(false);
+    p.householdId = otherHousehold.id;
+    expect(adaptationHour(sim, p, 101)).toBe(false);
+    p.householdId = household.id;
+    // 已故
+    p.alive = false;
+    expect(adaptationHour(sim, p, 101)).toBe(false);
+    p.alive = true;
+
+    expect(JSON.stringify(state)).toBe(before);
+    expect(adaptationHour(sim, p, 101)).toBe(true);
+    expect(stockFor(state, household.id).fiber).toBe(1);
+  });
+});
+
+describe('civilizationHour work signal and adaptation gating in act', () => {
+  it('returns true for bond labour and skips adaptation in that slot', () => {
+    const { sim, household, adults } = coldHousehold(2);
+    sim.people = adults;
+    const [bonded, idle] = adults;
+    const bond: CivicBond = {
+      id: 'B0001',
+      debtId: 'D0001',
+      settlementId: household.settlementId,
+      personId: bonded.id,
+      creditorHouseholdId: household.id,
+      remainingHours: 8,
+      rewardedHours: 0,
+      startedTick: 100,
+      endedTick: null,
+      reason: '测试债劳',
+      lastRewardTick: null
+    };
+    sim.civ.bonds.push(bond);
+    bonded.bondId = bond.id;
+
+    expect(civilizationHour(sim, bonded, 101)).toBe(true);
+    expect(household.granary).toBe(4);
+    expect(bond.remainingHours).toBe(4);
+
+    (sim as any).act(bonded, 20, 102);
+    expect(household.granary).toBe(8);
+    expect(bond.remainingHours).toBe(0);
+    expect(sim.civ.adaptation.materials[household.id]?.fiber ?? 0).toBe(0);
+    expect(sim.civ.adaptation.ledger).toEqual([]);
+    expect(sim.civ.adaptation.outfits).toEqual({});
+
+    // 同户自由成人不受牵连，仍在自己的空时隙里采纤维。
+    expect(civilizationHour(sim, idle, 102)).toBe(false);
+    expect(adaptationHour(sim, idle, 102)).toBe(true);
+    expect(stockFor(sim.civ.adaptation, household.id).fiber).toBe(1);
+  });
+
+  it('returns true only when field work runs and keeps the tiller out of adaptation that slot', () => {
+    const g = coldHousehold(2);
+    g.sim.people = g.adults;
+    const [tiller, idle] = g.adults;
+    g.household.granary = 5;
+    const field = makeField(g);
+    g.sim.civ.fields.push(field);
+    g.household.fieldIds = [field.id];
+
+    // 非被选中的同户成人：田间无活可做 → false；随后 act 落入 adaptation 采一份纤维。
+    expect(civilizationHour(g.sim, idle, 101)).toBe(false);
+    expect(field.status).toBe('untilled');
+    (g.sim as any).act(idle, 20, 101);
+    expect(stockFor(g.sim.civ.adaptation, g.household.id).fiber).toBe(1);
+    expect(field.status).toBe('untilled');
+
+    // 被选中的劳作者：实际播种 → true；同一时隙 act 不再做 adaptation。
+    (g.sim as any).act(tiller, 20, 102);
+    expect(field.status).toBe('growing');
+    expect(field.sowedBy).toBe(tiller.id);
+    expect(field.sownTick).toBe(102);
+    expect(g.household.granary).toBe(4);
+    const state = g.sim.civ.adaptation;
+    expect(stockFor(state, g.household.id).fiber).toBe(1);
+    expect(state.ledger.map((line) => line.tick)).toEqual([101]);
+  });
+
+  it('returns true when a ripe field is harvested and false for an idle free adult', () => {
+    const g = coldHousehold(1);
+    g.sim.people = g.adults;
+    const [worker] = g.adults;
+    expect(civilizationHour(g.sim, worker, 100)).toBe(false);
+
+    const field = makeField(g, { status: 'ripe', sownTick: 10, readyTick: 100, sowedBy: worker.id });
+    g.sim.civ.fields.push(field);
+    g.household.fieldIds = [field.id];
+    expect(civilizationHour(g.sim, worker, 101)).toBe(true);
+    expect(field.status).toBe('stubble');
+    expect(field.lastHarvestTick).toBe(101);
+    expect(field.harvests + field.failedHarvests).toBe(1);
+    expect(g.sim.civ.adaptation.ledger).toEqual([]);
+  });
+
+  it('runs adaptation only in the existing every-4-hours action slot and adds no extra slots', () => {
+    const g = coldHousehold(1);
+    g.sim.people = g.adults;
+    const [p] = g.adults;
+    p.skills.L02 = { grade: 1, xp: 0 };
+    g.sim.tick = 100;
+
+    g.sim.advance(1);
+    expect(stockFor(g.sim.civ.adaptation, g.household.id).fiber).toBe(1);
+
+    g.sim.advance(3);
+    expect(stockFor(g.sim.civ.adaptation, g.household.id).fiber).toBe(1);
+    expect(g.sim.civ.adaptation.ledger.map((line) => line.tick)).toEqual([100]);
+
+    g.sim.advance(4);
+    expect(stockFor(g.sim.civ.adaptation, g.household.id).fiber).toBe(2);
+    expect(g.sim.civ.adaptation.ledger.map((line) => line.tick)).toEqual([100, 104]);
+
+    g.sim.advance(1);
+    expect(stockFor(g.sim.civ.adaptation, g.household.id).fiber).toBe(3);
+    expect(g.sim.civ.adaptation.ledger.map((line) => [line.kind, line.amount, line.tick])).toEqual([
+      ['gather', 1, 100],
+      ['gather', 1, 104],
+      ['gather', 1, 108]
+    ]);
+    expect(g.sim.tick).toBe(109);
+    expect(g.sim.people).toHaveLength(1);
   });
 });

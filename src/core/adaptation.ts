@@ -1,7 +1,9 @@
 import type {
   AdaptationOverview, AdaptationOutfit, AdaptationState,
-  MaterialId, MaterialLedgerLine, MaterialStock, WorkKind
+  MaterialId, MaterialLedgerLine, MaterialStock, Person, WorkKind
 } from './contracts.js';
+import { ageYearsAt } from './calendar.js';
+import { climateAt } from './climate.js';
 import type { WorldSimulation } from './simulation.js';
 
 export const MATERIAL_IDS: MaterialId[] = ['fiber', 'wood', 'stone', 'clay'];
@@ -136,4 +138,62 @@ export function buildAdaptationOverview(sim: WorldSimulation): AdaptationOvervie
     works: state.works,
     recentLedger: state.ledger.slice(-24).reverse()
   };
+}
+
+/**
+ * 每个行动时隙（每 4 小时，由 act 在空时隙调用一次）里，受寒缺衣的户采一份草纤维，
+ * 攒够 4 份后由有 L02/L06 手艺的成人编一件蓑衣给最需要的人。本函数自己不判断时隙。
+ */
+export function adaptationHour(sim: WorldSimulation, person: Person, T: number): boolean {
+  if (!person.alive || person.settledTick === null || person.householdId === null) return false;
+  if (person.bondId !== null || ageYearsAt(person.birthTick, T) < 16) return false;
+  const state = sim.civ.adaptation;
+  const household = sim.civ.households.find((h) => h.id === person.householdId && h.memberIds.includes(person.id));
+  if (!household) return false;
+  const coldAt = (m: Person): number => {
+    const home = m.homeCell ?? person.homeCell ?? 0;
+    const here = Math.floor(m.z) * sim.world.size + Math.floor(m.x);
+    return Math.max(climateAt(sim.world, home).coldIntensity, climateAt(sim.world, here).coldIntensity);
+  };
+  const needMember = household.memberIds
+    .map((id) => sim.getPersonById(id))
+    .filter((m): m is Person => !!m && m.alive && outfitProtection(state, m.id) === 0 && coldAt(m) > 0)
+    .sort((a, b) => coldAt(b) - coldAt(a) || a.id.localeCompare(b.id))[0];
+  if (!needMember) return false;
+  const stock = stockFor(state, household.id);
+  if (stock.fiber < RAINCOAT_FIBER) {
+    if (materialAvailable(sim, household.settlementId, 'fiber')) {
+      stock.fiber += 1;
+      appendMaterialLedger(state, {
+        tick: T,
+        settlementId: household.settlementId,
+        householdId: household.id,
+        kind: 'gather',
+        material: 'fiber',
+        amount: 1,
+        note: `${person.name} 采了一份草纤维`
+      });
+      return true;
+    }
+    return false;
+  }
+  if ((person.skills.L02?.grade ?? 0) < 1 && (person.skills.L06?.grade ?? 0) < 1) return false;
+  stock.fiber -= RAINCOAT_FIBER;
+  state.outfits[needMember.id] = {
+    personId: needMember.id,
+    item: 'raincoat',
+    condition: 1,
+    madeTick: T,
+    madeBy: person.id
+  };
+  appendMaterialLedger(state, {
+    tick: T,
+    settlementId: household.settlementId,
+    householdId: household.id,
+    kind: 'craft',
+    material: 'fiber',
+    amount: RAINCOAT_FIBER,
+    note: `${person.name} 用 4 份草纤维编成蓑衣给 ${needMember.name}`
+  });
+  return true;
 }

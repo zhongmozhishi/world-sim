@@ -294,6 +294,27 @@ describe('climate in hourly survival', () => {
     expect(p.health).toBe(0);
   });
 
+  it('attributes death to cold only when cold damage makes an alive person cross zero', () => {
+    const weak = makeSim(2, 10, 24);
+    const p = onlySettledAdult(weak, -10, 800);
+    p.health = 0.2;
+    p.satiety = 5;
+    p.thirst = 100;
+    weak.advance(1);
+    expect(p.alive).toBe(false);
+    expect(p.deathCause).toBe('衰竭');
+
+    for (const [i, key] of [['satiety', 1], ['thirst', 2]] as const) {
+      const sim = makeSim(3 + i, 10, 24);
+      const q = onlySettledAdult(sim, -10, 800);
+      if (key === 1) q.satiety = 0;
+      else q.thirst = 0;
+      sim.advance(1);
+      expect(q.alive).toBe(false);
+      expect(q.deathCause).toBe(key === 1 ? '饥饿' : '干渴');
+    }
+  });
+
   it('speeds/slows dawn forage regrowth by gT×gP and never caps above forageCap', () => {
     const values: number[] = [];
     for (const T of [2, 12]) {
@@ -359,16 +380,19 @@ this.tryFeed(p, age, T);
 
 if (p.satiety <= 8) p.health -= 0.42;
 if (p.thirst <= 8) p.health -= 0.5;
-p.health -= coldLossPerHour(climate.coldIntensity, this.outfitProtection(p));
+const coldLoss = coldLossPerHour(climate.coldIntensity, this.outfitProtection(p));
+const healthBeforeCold = p.health;
+p.health -= coldLoss;
 if (p.satiety > 55 && p.thirst > 45) p.health = Math.min(100, p.health + 0.02);
 if (p.health <= 0 || p.satiety <= 0 || p.thirst <= 0) {
-  const cause = p.satiety <= 0 ? '饥饿' : p.thirst <= 0 ? '干渴' : climate.coldIntensity > 0 ? '受寒' : '衰竭';
+  const cause = p.satiety <= 0 ? '饥饿' : p.thirst <= 0 ? '干渴'
+    : coldLoss > 0 && healthBeforeCold > 0 ? '受寒' : '衰竭';
   this.kill(p, T, cause);
   return;
 }
 ```
 
-`satiety<=0`/`thirst<=0` 的优先级仍高于寒损。`deathCause='受寒'` 自然记录所在格温标；可选给 `GlobalEvent`/timeline 文本带 `cell` 与 `temperatureC`（不要编造实测天气）。
+`satiety<=0`/`thirst<=0` 的优先级仍高于寒损。只有 `coldLoss > 0 && healthBeforeCold > 0` 且扣除后健康 ≤0 才归因「受寒」；若低饥渴损血已先把健康压到 ≤0，仍为「衰竭」。`deathCause='受寒'` 自然记录所在格温标；可选给 `GlobalEvent`/timeline 文本带 `cell` 与 `temperatureC`（不要编造实测天气）。
 
 4. A 层还没有衣物：在 `WorldSimulation` 先加一个私有 helper：
 

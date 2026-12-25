@@ -192,9 +192,10 @@ function PersonDossier({
 
   const statusClass = !detail.alive
     ? 'is-dead'
-    : detail.stateLabel === '定居'
-      ? 'is-settled'
-      : 'is-wandering';
+      : detail.stateLabel === '定居'
+        ? 'is-settled'
+        : 'is-wandering';
+  const shortName = detail.name.split('（', 1)[0];
 
   return (
     <div className="dossier-scroll">
@@ -204,7 +205,7 @@ function PersonDossier({
         </div>
         <div className="dossier-identity">
           <div className={`dossier-seal is-${detail.sex}`} aria-hidden="true">
-            {detail.name.slice(-1)}
+            {shortName.slice(-1)}
           </div>
           <div className="dossier-name-wrap">
             <h2 className="dossier-name">{detail.name}</h2>
@@ -280,6 +281,24 @@ function PersonDossier({
           </span>
           {detail.carryingFood > 0 && <span className="home-food">身上带着 {detail.carryingFood.toFixed(1)} 份食物</span>}
         </div>
+
+        {detail.kin && (
+          <div className="kin-brief" aria-label="母系亲缘">
+            <span className="kin-brief-mark" aria-hidden="true">
+              ⌇
+            </span>
+            <span className="kin-brief-body">
+              <strong>
+                母系世系 · {detail.kin.rootGivenName}之后 · 第 {detail.kin.generation + 1} 代
+              </strong>
+              <span>
+                {detail.kin.communityId
+                  ? '与同聚落的同根成人相邻共居，已列入母系亲缘组'
+                  : '尚未形成两户相邻共居的母系亲缘组'}
+              </span>
+            </span>
+          </div>
+        )}
 
         <div className="trait-strip" aria-label="最突出的四项禀赋">
           {detail.topTraits.map((trait) => (
@@ -1009,6 +1028,7 @@ export default function App() {
               ) : (
                 <CivicDossier
                   civic={civic}
+                  kinship={state.kinship}
                   focusSettlementId={civicFocusId}
                   revision={state.revision}
                   onSelectSettlement={setCivicFocusId}

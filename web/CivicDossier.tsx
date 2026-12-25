@@ -6,12 +6,14 @@ import type {
   CivicSettlementDetail,
   CivicStageId,
   CivicStageReport,
-  CivicSummary
+  CivicSummary,
+  KinshipOverview
 } from '../src/core/contracts.js';
 import { api } from './api.js';
 
 type CivicDossierProps = {
   civic: CivicOverview;
+  kinship?: KinshipOverview;
   focusSettlementId: string | null;
   revision: number;
   onSelectSettlement: (id: string) => void;
@@ -143,8 +145,105 @@ function LedgerList({ lines }: { lines: CivicLedgerView[] }) {
   );
 }
 
+function KinshipSection({
+  kinship,
+  focusSettlementId
+}: {
+  kinship: KinshipOverview | undefined;
+  focusSettlementId: string | null;
+}) {
+  if (!kinship) return null;
+  const groups = kinship.communities
+    .filter((group) => !focusSettlementId || group.settlementId === focusSettlementId)
+    .sort(
+      (a, b) =>
+        b.adults - a.adults ||
+        b.generations - a.generations ||
+        b.households - a.households ||
+        a.id.localeCompare(b.id)
+    );
+  const shown = groups.slice(0, focusSettlementId ? 4 : 6);
+  return (
+    <section className="civic-section kinship-section" aria-label="母系亲缘组">
+      <div className="civic-section-head">
+        <h3>母系亲缘组</h3>
+        <span className="civic-section-meta">
+          观察层 · {groups.length} 组
+        </span>
+      </div>
+      <div className="kin-overview">
+        <div>
+          <b>{kinship.maternalRoots.toLocaleString('en-US')}</b>
+          <span>全谷现存母系根</span>
+        </div>
+        <div>
+          <b>{kinship.coResidentParentChildLinks.toLocaleString('en-US')}</b>
+          <span>全谷同聚落亲子链</span>
+        </div>
+      </div>
+      <p className="kin-caveat">
+        只按活的母系记录与同聚落共居回溯：这里称“亲缘组”。没有成员权、共同财产或议事会的记录，不把它叫作氏族公社，也不设阶段。
+      </p>
+      {shown.length === 0 ? (
+        <p className="empty-note">
+          {focusSettlementId
+            ? '这个聚落还没有两户同根成人住得足够近。'
+            : '还没有观测到两户同根成人相邻共居。'}
+        </p>
+      ) : (
+        <>
+          <ul className="kin-group-list">
+            {shown.map((group) => (
+              <li className="kin-group-card" key={group.id}>
+                <div className="kin-group-top">
+                  <div className="kin-group-title">
+                    <strong>{group.displayName}</strong>
+                    <span>
+                      {focusSettlementId ? `母系 ${group.generations} 代` : `${group.settlementName} · 母系 ${group.generations} 代`}
+                    </span>
+                  </div>
+                  <div className="kin-group-counts">
+                    <span>
+                      <b>{group.adults}</b> 成人
+                    </span>
+                    <span>
+                      <b>{group.households}</b> 户
+                    </span>
+                    <span>
+                      <b>{group.minors}</b> 同根未成年
+                    </span>
+                  </div>
+                </div>
+                <ul className="kin-group-evidence">
+                  {group.evidence.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+                <div className="kin-group-feed">
+                  {group.recentFeedings > 0 ? (
+                    <>
+                      近 72 时辰：{group.recentFeedings} 笔户仓供粮 · 惠及 {group.fedMinors} 名同根未成年人
+                      {group.firstFedTick !== null ? ` · 最早 T+${group.firstFedTick}` : ''}
+                    </>
+                  ) : (
+                    '近 72 时辰未见以户仓为同根未成年人供粮的记录'
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {groups.length > shown.length && (
+            <p className="kin-more-note">另有 {groups.length - shown.length} 组未在首屏列出。</p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 export function CivicDossier({
   civic,
+  kinship,
   focusSettlementId,
   revision,
   onSelectSettlement,
@@ -268,6 +367,8 @@ export function CivicDossier({
             </div>
             <SummaryMetrics summary={summary} />
           </section>
+
+          <KinshipSection kinship={kinship} focusSettlementId={focusSettlementId} />
 
           {focusedDetail ? (
             <>

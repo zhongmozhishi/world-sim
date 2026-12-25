@@ -114,6 +114,8 @@ export interface CivicLedgerLine {
   reason: CivicLedgerReason;
   note: string | null;
   settlementId: string | null;
+  /** For household-grain consumption: the person who ate the grain. Optional for old saves. */
+  consumerId?: string | null;
 }
 
 export interface CivicSettlementStats {
@@ -288,7 +290,8 @@ function appendLedger(
     amount: line.amount,
     reason: line.reason,
     note: line.note ?? null,
-    settlementId: line.settlementId ?? null
+    settlementId: line.settlementId ?? null,
+    ...(line.consumerId ? { consumerId: line.consumerId } : {})
   };
   state.ledger.push(record);
   return record;
@@ -366,7 +369,8 @@ export function consumeHouseholdGrain(
   state: CivicState,
   household: CivicHousehold,
   tick: number,
-  note = '一人日食'
+  note = '一人日食',
+  consumerId?: string
 ): boolean {
   if (household.granary < 1) return false;
   household.granary -= 1;
@@ -377,7 +381,8 @@ export function consumeHouseholdGrain(
     amount: 1,
     reason: 'consumption',
     note,
-    settlementId: household.settlementId
+    settlementId: household.settlementId,
+    ...(consumerId ? { consumerId } : {})
   });
   return true;
 }

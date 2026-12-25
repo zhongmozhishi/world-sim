@@ -72,6 +72,8 @@ export interface TimelineEntry {
 export interface Person {
   id: string;
   name: string;
+  /** Short personal name; the display `name` may add a parent byname. Optional for old v1/v2 saves. */
+  givenName?: string;
   sex: Sex;
   birthTick: number;
   x: number;
@@ -316,6 +318,7 @@ export interface Overview {
   settlements: Settlement[];
   events: GlobalEvent[];
   civic: CivicOverview;
+  kinship?: KinshipOverview;
 }
 
 export interface AttributeView extends AttributeDef {
@@ -348,6 +351,37 @@ export interface RelationView {
   sharedChildren?: number;
 }
 
+export interface KinCommunityView {
+  id: string;
+  settlementId: string;
+  settlementName: string;
+  stem: string;
+  displayName: string;
+  generations: number;
+  adults: number;
+  households: number;
+  minors: number;
+  fedMinors: number;
+  recentFeedings: number;
+  firstFedTick: number | null;
+  evidence: string[];
+}
+
+/** Read-only observation of matrilineal, co-resident kin groups. Not a stage or preassigned clan id. */
+export interface KinshipOverview {
+  maternalRoots: number;
+  coResidentParentChildLinks: number;
+  communities: KinCommunityView[];
+}
+
+export interface PersonKinView {
+  rootId: string;
+  rootName: string;
+  rootGivenName: string;
+  generation: number;
+  communityId: string | null;
+}
+
 export interface PersonDetail {
   id: string;
   name: string;
@@ -373,6 +407,8 @@ export interface PersonDetail {
   timeline: Array<TimelineEntry & { timeLabel: string }>;
   topTraits: string[];
   deathCause: string | null;
+  /** Optional so old API captures remain structurally compatible. */
+  kin?: PersonKinView;
 }
 
 export interface StepRequest {

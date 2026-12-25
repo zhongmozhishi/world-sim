@@ -15,6 +15,7 @@ import {
   type WorldData
 } from './contracts.js';
 import { buildRelationViews } from './relations.js';
+import { buildKinshipOverview, buildPersonKinView } from './kin.js';
 import { RandomSource } from './rng.js';
 import { resolveCheck } from './checks.js';
 import { ageYearsAt, calendarAt, formatTick, TICKS_PER_YEAR } from './calendar.js';
@@ -31,13 +32,15 @@ import {
   type CivicState
 } from './civ.js';
 
-export const SIM_VERSION = '0.2.0';
+export const SIM_VERSION = '0.3.0';
 const ACTION_EVERY = 4;
 const SETTLE_MIN_TICK = 48;
 const SETTLE_FOOD_NEED = 6;
 const SETTLEMENT_MIN_POP = 8;
 const SETTLE_SITE_RADIUS = 6;
 const SETTLE_CROWD_PULL = 2.2;
+const KIN_SITE_PULL = 1.5;
+const KIN_SITE_CAP = 3;
 const TRAVEL_PER_TICK = 0.26;
 const HISTORY_EVENT_CAP = 800;
 
@@ -229,6 +232,22 @@ export class WorldSimulation {
       p.carryingFood -= 1;
       p.satiety = Math.min(100, p.satiety + 48);
       return;
+    }
+    if (age < 16) {
+      // A minor can be fed from a living parent's household granary. The consumption ledger
+      // records who ate the grain, which makes kin care observable rather than hypothetical.
+      for (const kind of ['mother', 'father'] as const) {
+        const parentRel = p.relations.find((r) => r.kind === kind);
+        const parent = parentRel ? this.byId.get(parentRel.otherId) : undefined;
+        if (!parent?.alive || !parent.householdId) continue;
+        const household = this.civ.households.find(
+          (h) => h.id === parent.householdId && h.settlementId === parent.settlementId && h.granary >= 1
+        );
+        if (household && consumeHouseholdGrain(this.civ, household, T, '亲长户仓供幼日食', p.id)) {
+          p.satiety = Math.min(100, p.satiety + 46);
+          return;
+        }
+      }
     }
     if (age < 10) {
       const momRel = p.relations.find((r) => r.kind === 'mother');
@@ -475,6 +494,23 @@ export class WorldSimulation {
     const size = this.world.size;
     const cx = Math.floor(p.x);
     const cz = Math.floor(p.z);
+    const kinCells = new Set<number>();
+    const addKin = (q: Person | undefined) => {
+      if (q && q.id !== p.id && q.alive && q.homeCell !== null) kinCells.add(q.homeCell);
+    };
+    for (const rel of p.relations) {
+      if (rel.kind !== 'mother' && rel.kind !== 'father' && rel.kind !== 'child' && rel.kind !== 'partner') continue;
+      addKin(this.byId.get(rel.otherId));
+    }
+    // Adult siblings share the same parents and are also close kin worth settling beside.
+    for (const rel of p.relations) {
+      if (rel.kind !== 'mother' && rel.kind !== 'father') continue;
+      const parent = this.byId.get(rel.otherId);
+      if (!parent) continue;
+      for (const childRel of parent.relations) {
+        if (childRel.kind === 'child') addKin(this.byId.get(childRel.otherId));
+      }
+    }
     let best = -1;
     let bestScore = -Infinity;
     for (let dz = -SETTLE_SITE_RADIUS; dz <= SETTLE_SITE_RADIUS; dz++) {
@@ -496,8 +532,17 @@ export class WorldSimulation {
             nearbyHomes += this.homeCounts.get(qz * size + qx) ?? 0;
           }
         }
+        let kinNearby = 0;
+        for (const kinCell of kinCells) {
+          const kx = kinCell % size;
+          const kz = Math.floor(kinCell / size);
+          if (Math.max(Math.abs(nx - kx), Math.abs(nz - kz)) <= 3) kinNearby++;
+        }
         const score =
-          this.world.forageCap[idx] + Math.min(nearbyHomes, 12) * SETTLE_CROWD_PULL - Math.sqrt(d2) * 0.08;
+          this.world.forageCap[idx] +
+          Math.min(nearbyHomes, 12) * SETTLE_CROWD_PULL +
+          Math.min(kinNearby, KIN_SITE_CAP) * KIN_SITE_PULL -
+          Math.sqrt(d2) * 0.08;
         if (score > bestScore) {
           bestScore = score;
           best = idx;
@@ -728,7 +773,15 @@ export class WorldSimulation {
       people,
       settlements: activeSettlements,
       events: this.events.slice(-26).reverse(),
-      civic: buildCivicOverview(this)
+      civic: buildCivicOverview(this),
+      kinship: buildKinshipOverview({
+        people: this.people,
+        byId: this.byId,
+        civic: this.civ,
+        settlements: this.settlements,
+        worldSize: this.world.size,
+        tick: this.tick
+      })
     };
     this.overviewCache = { revision: this.revision, value: overview };
     return overview;
@@ -796,7 +849,8 @@ export class WorldSimulation {
       relations,
       timeline,
       topTraits,
-      deathCause: p.deathCause
+      deathCause: p.deathCause,
+      kin: buildPersonKinView(p, this.byId, this.getOverview().kinship)
     };
   }
 }

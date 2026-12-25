@@ -2,21 +2,9 @@ import { ATTR_DEFS, type Person, type RelationKind, type Sex, type SkillDef } fr
 import { RandomSource } from './rng.js';
 import { TICKS_PER_YEAR } from './calendar.js';
 import { type WorldMap } from './worldgen.js';
+import { drawGivenName } from './naming.js';
+import { areCloseKin } from './kin.js';
 
-const SURNAMES = [
-  '姜', '风', '任', '华', '夏', '商', '周', '秦', '楚', '燕',
-  '赵', '魏', '韩', '齐', '鲁', '宋', '卫', '陈', '蔡', '曹',
-  '许', '郑', '吴', '越', '徐', '巴', '蜀', '罗', '叶', '林',
-  '江', '苏', '顾', '沈', '陆', '唐', '程', '方', '邵', '洪',
-  '丘', '游', '谢', '温', '席', '季', '柏', '柳', '甘', '蓝'
-];
-const GIVEN = [
-  '安', '禾', '岚', '溪', '舟', '远', '明', '舒', '月', '青',
-  '木', '山', '川', '云', '风', '景', '行', '野', '松', '柏',
-  '宁', '和', '平', '予', '之', '南', '北', '芷', '苒', '蘅',
-  '望', '常', '乐', '嘉', '言', '清', '微', '遥', '知', '白',
-  '露', '晨', '初', '生', '兰', '石', '泉', '冬'
-];
 const SURVIVAL_SKILLS = ['F01', 'F02', 'F03', 'F04', 'F06', 'G10', 'D03', 'C01', 'G08', 'G01', 'G02', 'G07'];
 const TERTIARY_SKILLS = ['F02', 'F03', 'F04', 'F06', 'C01', 'G10', 'D03', 'G08', 'G07', 'A03', 'A04'];
 
@@ -73,7 +61,6 @@ export function createPopulation(options: PopulationOptions): Person[] {
   const ids = new Set(skillDefs.map((s) => s.id));
   for (const id of SURVIVAL_SKILLS) if (!ids.has(id)) throw new Error(`skill catalog missing ${id}`);
   const people: Person[] = [];
-  const usedNames = new Set<string>();
 
   for (let i = 0; i < count; i++) {
     const id = `P${String(i + 1).padStart(6, '0')}`;
@@ -117,17 +104,7 @@ export function createPopulation(options: PopulationOptions): Person[] {
       }
     }
 
-    let name = '';
-    for (let attempt = 0; attempt < 60; attempt++) {
-      const s = SURNAMES[rng.die('name', 0, id, 'family', attempt, 0, 's', SURNAMES.length)];
-      const a = GIVEN[rng.die('name', 0, id, 'given', attempt, 0, 'a', GIVEN.length)];
-      const b = GIVEN[rng.die('name', 0, id, 'given', attempt, 1, 'b', GIVEN.length)];
-      const candidate = s + a + b;
-      name = candidate;
-      if (!usedNames.has(candidate)) break;
-    }
-    while (usedNames.has(name)) name = `${name}${usedNames.size % 10}`;
-    usedNames.add(name);
+    const givenName = drawGivenName(rng, id);
 
     const satiety = 60 + rng.unit('birth', 0, id, 'vitals', 0, 0, 'satiety') * 24;
     const thirst = 63 + rng.unit('birth', 0, id, 'vitals', 0, 0, 'thirst') * 24;
@@ -135,7 +112,8 @@ export function createPopulation(options: PopulationOptions): Person[] {
     const carryingFood = Math.floor(rng.unit('birth', 0, id, 'vitals', 0, 0, 'food') * 3);
     people.push({
       id,
-      name,
+      name: givenName,
+      givenName,
       sex,
       birthTick,
       x,
@@ -203,19 +181,36 @@ export function createPopulation(options: PopulationOptions): Person[] {
       addRelation(dad.parent, child.id, 'child', dad.intensity);
     }
   }
+  const byId = new Map(people.map((p) => [p.id, p]));
   for (const p of people) {
     const age = ageOf(p, 0);
     if (age < 16 || p.relations.some((r) => r.kind === 'partner')) continue;
     if (rng.unit('kin', 0, p.id, 'partner', 0, 0, 'wish') > 0.62) continue;
     const pool = bySex[p.sex === 'f' ? 'm' : 'f'].filter((q) => {
       const a = ageOf(q, 0);
-      return q.id !== p.id && a >= 16 && a <= 60 && Math.abs(a - age) <= 13 && !q.relations.some((r) => r.kind === 'partner');
+      return (
+        q.id !== p.id &&
+        a >= 16 &&
+        a <= 60 &&
+        Math.abs(a - age) <= 13 &&
+        !q.relations.some((r) => r.kind === 'partner') &&
+        !areCloseKin(p, q, byId)
+      );
     });
     if (pool.length === 0) continue;
     const q = pool[rng.die('kin', 0, p.id, 'partner', 0, 0, 'pick', pool.length)];
     const intensity = 55 + Math.round(rng.unit('kin', 0, p.id, 'partner', 1, 0, 'i') * 30);
     addRelation(p, q.id, 'partner', intensity);
     addRelation(q, p.id, 'partner', intensity);
+  }
+
+  // A parent-derived byname is contextual and is not inherited. Children keep the short
+  // personal name that was drawn above; this display layer only disambiguates names.
+  for (const p of people) {
+    const father = p.relations.find((r) => r.kind === 'father');
+    const mother = p.relations.find((r) => r.kind === 'mother');
+    const parent = byId.get(father?.otherId ?? mother?.otherId ?? '');
+    if (parent?.givenName) p.name = `${p.givenName}（${parent.givenName}之${p.sex === 'f' ? '女' : '子'}）`;
   }
 
   return people;

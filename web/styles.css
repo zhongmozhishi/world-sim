@@ -5055,3 +5055,463 @@ input:focus-visible {
     letter-spacing: 0.05em;
   }
 }
+
+/* 人物生活史 — 编年、世系、家当与负担 ------------------------------ */
+
+.life-pane {
+  display: grid;
+  gap: 15px;
+}
+
+.life-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.7;
+}
+
+.life-section {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.life-section:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.life-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.life-section-head h3 {
+  margin: 0;
+  color: var(--gold-soft);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.life-section-head > span {
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.01em;
+  text-align: right;
+}
+
+.life-chronicle {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0 0 0 2px;
+  list-style: none;
+  border-left: 1px solid var(--line);
+}
+
+.life-entry {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  gap: 8px;
+  margin-left: -6px;
+}
+
+.life-entry-dot {
+  width: 7px;
+  height: 7px;
+  margin-top: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+.life-entry.source-event .life-entry-dot {
+  border-color: var(--gold);
+  background: var(--gold);
+}
+
+.life-entry.source-field .life-entry-dot {
+  border-color: var(--sage);
+}
+
+.life-entry.source-debt .life-entry-dot,
+.life-entry.source-bond .life-entry-dot {
+  border-color: var(--rose);
+}
+
+.life-entry-body {
+  min-width: 0;
+}
+
+.life-entry-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 7px;
+  margin-bottom: 2px;
+}
+
+.life-entry-time {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+
+.life-entry-kind {
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.life-entry-source {
+  padding: 1px 4px;
+  color: var(--sage);
+  border: 1px solid rgba(139, 199, 164, 0.22);
+  font-family: var(--font-mono);
+  font-size: 7px;
+  letter-spacing: 0.02em;
+}
+
+.life-entry-source.is-derived {
+  color: var(--faint);
+  border-color: var(--line);
+}
+
+.life-entry-text {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 10px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.life-generation-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  align-items: start;
+}
+
+.life-generation {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.life-generation-title {
+  padding-bottom: 4px;
+  color: var(--gold);
+  border-bottom: 1px dashed var(--line);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.02em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.life-generation-empty {
+  display: block;
+  padding: 7px 0;
+  color: var(--faint);
+  font-size: 8px;
+  text-align: center;
+}
+
+.life-kin-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 2px 4px;
+  color: var(--ink-dim);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.018);
+  text-align: center;
+}
+
+.life-kin-node:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: var(--line-strong);
+  background: rgba(229, 183, 117, 0.06);
+}
+
+.life-kin-node.is-focus {
+  color: var(--gold-soft);
+  border-color: var(--gold);
+  background: rgba(229, 183, 117, 0.08);
+}
+
+.life-kin-node.is-dead {
+  opacity: 0.56;
+}
+
+.life-kin-node:disabled {
+  cursor: default;
+}
+
+.life-kin-mark {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: rgba(230, 207, 161, 0.11);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 10px;
+}
+
+.life-kin-mark.is-f {
+  background: rgba(221, 152, 135, 0.2);
+  color: #f0c0b2;
+}
+
+.life-kin-mark.is-m {
+  background: rgba(121, 183, 208, 0.19);
+  color: #b8dfef;
+}
+
+.life-kin-copy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  width: 100%;
+}
+
+.life-kin-copy strong {
+  color: inherit;
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.life-kin-copy span {
+  color: var(--muted);
+  font-size: 7px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.life-lineage-note {
+  margin: 8px 0 0;
+  color: var(--faint);
+  font-size: 8px;
+  line-height: 1.6;
+}
+
+.life-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.life-kpi {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.life-kpi span {
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.life-kpi strong {
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.life-household-name {
+  display: grid;
+  gap: 1px;
+  margin-bottom: 6px;
+}
+
+.life-household-name strong {
+  color: var(--gold-soft);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.life-household-name span {
+  color: var(--muted);
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+.life-subhead {
+  margin: 11px 0 5px;
+  color: var(--ink-dim);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+
+.life-members,
+.life-materials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.life-member {
+  padding: 3px 7px;
+  color: var(--ink-dim);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: transparent;
+  font-size: 8.5px;
+}
+
+.life-member:hover {
+  color: var(--gold-soft);
+  border-color: var(--line-strong);
+}
+
+.life-material {
+  padding: 2px 6px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+
+.life-material b {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.life-fields,
+.life-debts,
+.life-bonds {
+  display: grid;
+  gap: 5px;
+}
+
+.life-field,
+.life-debt,
+.life-bond {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.life-field > div,
+.life-debt > div,
+.life-bond > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+.life-field strong {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.life-field-status {
+  color: var(--sage);
+  font-size: 8px;
+}
+
+.life-field-status.is-ripe {
+  color: var(--gold);
+}
+
+.life-field-status.is-untilled {
+  color: var(--faint);
+}
+
+.life-field p,
+.life-debt p,
+.life-bond p {
+  margin: 3px 0 0;
+  color: var(--ink-dim);
+  font-size: 8.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.life-field-detail,
+.life-debt-time,
+.life-bond-time {
+  color: var(--muted) !important;
+  font-size: 8px !important;
+}
+
+.life-debt span,
+.life-bond span {
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.life-debt strong,
+.life-bond strong {
+  color: var(--ink);
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.life-debt.is-open strong,
+.life-bond.is-active strong {
+  color: var(--gold-soft);
+}
+
+.life-empty-block,
+.life-meals {
+  margin: 0;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.65;
+}
+
+.life-meals {
+  color: var(--ink-dim);
+}
+
+.life-footnote {
+  margin: 12px 0 0;
+  padding-top: 8px;
+  color: var(--faint);
+  border-top: 1px dashed var(--line);
+  font-size: 8px;
+  line-height: 1.65;
+}
+
+@media (max-width: 520px) {
+  .life-generation-grid {
+    gap: 3px;
+  }
+
+  .life-kin-copy strong {
+    font-size: 8px;
+  }
+
+  .life-kin-copy span {
+    font-size: 6.5px;
+  }
+
+  .life-generation-title {
+    font-size: 7.5px;
+  }
+}

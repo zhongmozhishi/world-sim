@@ -648,6 +648,150 @@ export interface PersonDetail {
   kin?: PersonKinView;
   outfit: { item: 'raincoat'; condition: number; protection: number } | null;
   climate: PersonClimateView | null;
+  /** Read-only biography assembled from records already held by the simulation. Optional for old captures. */
+  life?: PersonLifeView;
+}
+
+export type LifeChronicleSource = 'history' | 'household' | 'field' | 'debt' | 'bond' | 'outfit' | 'event';
+
+export interface LifeChronicleEntry {
+  id: string;
+  tick: number;
+  timeLabel: string;
+  kind: string;
+  title: string;
+  text: string;
+  source: LifeChronicleSource;
+  /** 'recorded' quotes a stored life event; 'derived' was joined from another ledger. */
+  certainty: 'recorded' | 'derived';
+}
+
+export interface LifeLineageNode {
+  id: string;
+  name: string;
+  sex: Sex;
+  alive: boolean;
+  birthTick: number;
+  deathTick: number | null;
+  deathCause: string | null;
+  ageYears: number;
+  generation: number;
+  relation: string;
+  focus: boolean;
+}
+
+export interface LifeLineageEdge {
+  from: string;
+  to: string;
+  kind: 'parent' | 'partner';
+}
+
+export interface LifeLineageView {
+  focusId: string;
+  nodes: LifeLineageNode[];
+  edges: LifeLineageEdge[];
+}
+
+export interface LifeOutfitView {
+  item: 'raincoat';
+  label: string;
+  condition: number;
+  protection: number;
+  madeTick: number;
+  madeBy: string;
+  madeByName: string;
+}
+
+export interface LifeFieldHolding {
+  id: string;
+  cell: number;
+  status: 'untilled' | 'growing' | 'ripe' | 'stubble';
+  statusLabel: string;
+  sowings: number;
+  harvests: number;
+  grainProduced: number;
+  lastSownTick: number | null;
+  lastHarvestTick: number | null;
+  sowedByName: string | null;
+  harvestedByName: string | null;
+}
+
+export interface LifeMaterialLine {
+  id: MaterialId;
+  label: string;
+  amount: number;
+}
+
+export interface LifeHouseholdView {
+  id: string;
+  settlementId: string;
+  settlementName: string;
+  headId: string;
+  headName: string;
+  isHead: boolean;
+  foundedTick: number;
+  foundedLabel: string;
+  granary: number;
+  memberCount: number;
+  members: Array<{ id: string; name: string; isHead: boolean; alive: boolean }>;
+  materials: LifeMaterialLine[];
+  fields: LifeFieldHolding[];
+  totalFieldGrain: number;
+}
+
+export interface LifeDebtView {
+  id: string;
+  direction: 'owe' | 'lent';
+  counterpartyHouseholdId: string;
+  counterpartyName: string;
+  amount: number;
+  issuedTick: number;
+  dueTick: number;
+  issuedLabel: string;
+  dueLabel: string;
+  status: 'open' | 'repaid' | 'defaulted';
+  statusLabel: string;
+  settledTick: number | null;
+}
+
+export interface LifeBondView {
+  id: string;
+  debtId: string;
+  creditorHouseholdId: string;
+  creditorName: string;
+  remainingHours: number;
+  rewardedHours: number;
+  startedTick: number;
+  endedTick: number | null;
+  reason: string;
+  active: boolean;
+  startedLabel: string;
+  endedLabel: string | null;
+}
+
+export interface LifeMealsView {
+  count: number;
+  grain: number;
+  firstTick: number | null;
+  lastTick: number | null;
+}
+
+export interface LifeBelongingsView {
+  personal: {
+    carryingFood: number;
+    outfit: LifeOutfitView | null;
+  };
+  household: LifeHouseholdView | null;
+  meals: LifeMealsView;
+  debts: LifeDebtView[];
+  bonds: LifeBondView[];
+}
+
+export interface PersonLifeView {
+  asOfTick: number;
+  chronicle: LifeChronicleEntry[];
+  lineage: LifeLineageView;
+  belongings: LifeBelongingsView;
 }
 
 export interface StepRequest {

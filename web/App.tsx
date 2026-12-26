@@ -12,6 +12,7 @@ import { seasonAt, type WeatherState } from '../src/core/weather.js';
 import { api, type Health } from './api.js';
 import { CivicDossier } from './CivicDossier.js';
 import { HabitationDossier } from './HabitationDossier.js';
+import { LifeDossier } from './LifeDossier.js';
 import { WorldProgress } from './WorldProgress.js';
 import { WorldView } from './WorldView.js';
 import { describeClimateLine } from './terrainHover.js';
@@ -31,7 +32,7 @@ const SETTLEMENT_COLORS = [
 
 type BusyKind = 'step' | 'save' | 'reset' | null;
 type ToastTone = 'ok' | 'error';
-type DossierTab = 'traits' | 'skills' | 'timeline';
+type DossierTab = 'traits' | 'skills' | 'timeline' | 'life';
 type RailView = 'person' | 'civic' | 'progress' | 'habitation';
 
 interface ToastState {
@@ -355,6 +356,15 @@ function PersonDossier({
         >
           生平 <span className="tab-count">{detail.timeline.length}</span>
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'life'}
+          className={`dossier-tab ${tab === 'life' ? 'is-active' : ''}`}
+          onClick={() => setTab('life')}
+        >
+          生活史 <span className="tab-count">{detail.life?.chronicle.length ?? 0}</span>
+        </button>
       </div>
 
       {tab === 'traits' && (
@@ -484,6 +494,23 @@ function PersonDossier({
                 </li>
               ))}
             </ol>
+          )}
+        </div>
+      )}
+
+      {tab === 'life' && (
+        <div className="tab-pane life-tab-pane" role="tabpanel">
+          {detail.life ? (
+            <LifeDossier
+              life={detail.life}
+              onSelectPerson={(id) => {
+                if (id === detail.id) return;
+                preserveTabFor.current = id;
+                onSelect(id);
+              }}
+            />
+          ) : (
+            <p className="empty-note">这份人物档案来自没有生活史内容的旧版快照。</p>
           )}
         </div>
       )}

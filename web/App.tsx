@@ -7,6 +7,7 @@ import type {
   WorldData
 } from '../src/core/contracts.js';
 import { formatTick } from '../src/core/calendar.js';
+import { seasonAt, type WeatherState } from '../src/core/weather.js';
 import { api, type Health } from './api.js';
 import { CivicDossier } from './CivicDossier.js';
 import { WorldProgress } from './WorldProgress.js';
@@ -504,10 +505,13 @@ export default function App() {
   const [seedInput, setSeedInput] = useState('20261224');
   const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [weather, setWeather] = useState<WeatherState | null>(null);
+  const [weatherEpoch, setWeatherEpoch] = useState(0);
 
   const selectedIdRef = useRef<string | null>(null);
   const busyRef = useRef(false);
   const detailSeq = useRef(0);
+  const weatherSeq = useRef(0);
   const loadedRef = useRef(false);
   loadedRef.current = state !== null;
 
@@ -591,6 +595,31 @@ export default function App() {
       cancelled = true;
     };
   }, []);
+
+  // Keep the full weather grid in step with the world clock. Only the newest
+  // request may update the observer: older in-flight replies are dropped so a
+  // slow fetch can never overwrite the latest tick's field. A failed refresh
+  // only warns and keeps the last good field instead of blanking the maps.
+  const weatherTick = state?.tick;
+  const weatherSeed = state?.seed;
+  useEffect(() => {
+    if (weatherTick === undefined || weatherSeed === undefined) return;
+    const seq = ++weatherSeq.current;
+    let cancelled = false;
+    void api.weather().then(
+      (next) => {
+        if (cancelled || seq !== weatherSeq.current) return;
+        setWeather(next);
+      },
+      (error: unknown) => {
+        if (cancelled || seq !== weatherSeq.current) return;
+        console.warn('天气场刷新失败，继续显示上一份观测。', error);
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [weatherTick, weatherSeed, weatherEpoch]);
 
   const doStep = useCallback(
     async (ticks: number): Promise<boolean> => {
@@ -682,6 +711,10 @@ export default function App() {
       const nextWorld = await api.world();
       setState(result.state);
       setWorld(nextWorld);
+      // A new seed may reuse the same tick (usually 0): clear the previous
+      // world's field and force a fresh weather request even when tick is equal.
+      setWeather(null);
+      setWeatherEpoch((value) => value + 1);
       setSeedInput(String(result.state.seed));
       setLastSaved(null);
       setDetail(null);
@@ -757,6 +790,8 @@ export default function App() {
   }
 
   const cal = state.calendar;
+  const season = seasonAt(state.tick);
+  const isDaylight = cal.hour >= 6 && cal.hour < 18;
   const { stats } = state;
   const settlements = [...state.settlements].sort((a, b) => b.population - a.population || a.id.localeCompare(b.id));
   const events = state.events.slice(0, 6);
@@ -788,7 +823,18 @@ export default function App() {
             世界时
           </div>
           <div className="timepiece-main">
-            {cal.year} 年 {pad2(cal.month)} 月 {pad2(cal.day)} 日
+            <span className="timepiece-date">
+              {cal.year} 年 {pad2(cal.month)} 月 {pad2(cal.day)} 日
+            </span>
+            <span className="timepiece-season" title={`${season.name}季 · 年内第 ${season.dayOfYear + 1} 日`}>
+              · {season.name}
+            </span>
+            <span
+              className={`timepiece-daypart ${isDaylight ? 'is-day' : 'is-night'}`}
+              title={isDaylight ? '昼 · 06:00–18:00' : '夜 · 18:00–06:00'}
+            >
+              {isDaylight ? '昼' : '夜'}
+            </span>
           </div>
           <div className="timepiece-hour">
             {pad2(cal.hour)}:00 <span>· T+{String(state.tick).padStart(4, '0')}</span>
@@ -988,7 +1034,14 @@ export default function App() {
         </aside>
 
         <section className="viewport-panel" aria-label="三维河谷">
-          <WorldView world={world} overview={state} selectedId={selectedId} onSelect={selectPerson} />
+          <WorldView
+            world={world}
+            overview={state}
+            selectedId={selectedId}
+            onSelect={selectPerson}
+            weather={weather}
+            weatherSummary={state.weather ?? null}
+          />
           {running && (
             <div className="sim-running-pill" aria-live="polite">
               <span className="running-pulse" aria-hidden="true" />

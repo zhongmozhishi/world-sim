@@ -1,7 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { Overview, PersonLite, WorldData } from '../src/core/contracts.js';
+import {
+  sampleWeather,
+  seasonAt,
+  type WeatherOverview,
+  type WeatherSample,
+  type WeatherState
+} from '../src/core/weather.js';
 import {
   CAMERA_TURN_RATE,
   clampOrbitTarget,
@@ -10,6 +17,16 @@ import {
   navigationInput,
   panSpeedForDistance
 } from './cameraNavigation.js';
+import {
+  contourSegments,
+  densityColor,
+  MAP_MODE_LABELS,
+  populationDensity,
+  weatherCellColor,
+  type ContourSegment,
+  type DensityGrid,
+  type MapMode
+} from './mapLayers.js';
 import { describeTerrainAt, terrainAltitudeLabel, terrainSnowLineLabel } from './terrainHover.js';
 import { describeViewpointCell, firstSurfaceCellUnderRay, WATER_SURFACE_OFFSET } from './viewpoint.js';
 
@@ -18,6 +35,10 @@ interface WorldViewProps {
   overview: Overview | null;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Full gridded weather field from GET /api/weather; null until loaded or on old servers. */
+  weather?: WeatherState | null;
+  /** Lightweight current-tick summary from Overview.weather (GET /api/state). */
+  weatherSummary?: WeatherOverview | null;
 }
 
 interface Runtime {
@@ -30,6 +51,18 @@ interface Runtime {
   marker: THREE.Group | null;
   water: THREE.Mesh | null;
   waterBaseY: number;
+}
+
+/** Snapshot of where the local precipitation particles should sit this frame. */
+interface WeatherFxConfig {
+  active: boolean;
+  kind: 'rain' | 'snow';
+  count: number;
+  /** Fall speed in world units per second (scales with real precipMmH). */
+  speed: number;
+  anchorX: number;
+  anchorY: number;
+  anchorZ: number;
 }
 
 const TERRAIN_COLORS = ['#1f4953', '#668a50', '#365e46', '#798148', '#888578', '#e8eff2'];
@@ -60,26 +93,281 @@ const NAVIGATION_CODES = new Set([
   'KeyE'
 ]);
 
+const MAP_MODES: readonly MapMode[] = ['terrain', 'contour', 'weather', 'population'];
+/** Camera distance below world.size * this enters the local-weather view (auto terrain). */
+const NEAR_VIEW_RATIO = 0.25;
+const CONTOUR_STEP_METERS = 100;
+/** Lift contour lines just above the block top they interpolate. */
+const CONTOUR_SURFACE_OFFSET = 0.06;
+/** Half-spacing of the three parallel copies used to thicken 500 m contours. */
+const CONTOUR_MAJOR_WIDTH = 0.32;
+/** Overlay planes float above the tallest terrain / tree crown. */
+const OVERLAY_CLEARANCE = 2.4;
+const WEATHER_FX_MAX = 1400;
+const WEATHER_FX_RADIUS = 15;
+/** Vertical travel of a particle: anchorY - 7 .. anchorY + 17 (world units). */
+const WEATHER_FX_FLOOR = -7;
+const WEATHER_FX_HEIGHT = 24;
+/** Below this real precipitation rate no 3D particle is drawn. */
+const WEATHER_PRECIP_MIN_MMH = 0.02;
+
+const INACTIVE_WEATHER_FX: WeatherFxConfig = {
+  active: false,
+  kind: 'rain',
+  count: 0,
+  speed: 0,
+  anchorX: 0,
+  anchorY: 0,
+  anchorZ: 0
+};
+
 function hash2(x: number, z: number, seed: number): number {
   let h = (x * 374761393 + z * 668265263 + (seed >>> 0) * 2654435761) >>> 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
   return (h ^ (h >>> 16)) >>> 0;
 }
 
+/**
+ * Release geometry, materials and any texture a material owns. Handles every
+ * renderable the scene holds: InstancedMesh, LineSegments and Points overlays.
+ */
 function disposeObject(root: THREE.Object3D): void {
   root.traverse((child) => {
-    const mesh = child as THREE.Mesh;
-    if (!mesh.isMesh) return;
-    mesh.geometry?.dispose();
-    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const renderable = child as THREE.Mesh;
+    if (!renderable.geometry || !renderable.material) return;
+    renderable.geometry.dispose();
+    const materials = Array.isArray(renderable.material) ? renderable.material : [renderable.material];
     for (const material of materials) {
-      if (material) material.dispose();
+      if (!material) continue;
+      const map = (material as THREE.MeshBasicMaterial).map;
+      if (map) map.dispose();
+      material.dispose();
     }
   });
 }
 
+function highestTerrainHeight(world: WorldData): number {
+  let highest = world.waterLevel;
+  for (let i = 0; i < world.heights.length; i += 1) {
+    if (world.heights[i] > highest) highest = world.heights[i];
+  }
+  return highest;
+}
+
+function finiteOrNull(value: number | undefined | null): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+/** A weather field is drawable only when its declared grid and both colour channels exist. */
+function isWeatherGridReady(weather: WeatherState | null | undefined): weather is WeatherState {
+  if (!weather) return false;
+  const cols = Math.floor(weather.cols);
+  const rows = Math.floor(weather.rows);
+  if (!Number.isFinite(cols) || !Number.isFinite(rows) || cols < 1 || rows < 1) return false;
+  const cells = cols * rows;
+  return (
+    Array.isArray(weather.cloud) &&
+    weather.cloud.length >= cells &&
+    Array.isArray(weather.precipMmH) &&
+    weather.precipMmH.length >= cells
+  );
+}
+
+/**
+ * Paint the real weather field (one texel block per coarse cell) as a transparent
+ * canvas: cloud water in grey/white first, then rain/snow in blue/purple on top.
+ * Colours and alpha come from mapLayers.weatherCellColor; nothing is invented.
+ */
+function createWeatherOverlayTexture(weather: WeatherState): THREE.CanvasTexture | null {
+  const cols = Math.floor(weather.cols);
+  const rows = Math.floor(weather.rows);
+  const resolution = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = resolution;
+  canvas.height = resolution;
+  const context = canvas.getContext('2d');
+  if (!context) return null;
+  context.clearRect(0, 0, resolution, resolution);
+  const cellWidth = resolution / cols;
+  const cellHeight = resolution / rows;
+  for (let row = 0; row < rows; row += 1) {
+    for (let col = 0; col < cols; col += 1) {
+      const index = row * cols + col;
+      const sample = {
+        available: true,
+        cloud: finiteOrNull(weather.cloud[index]),
+        precipMmH: finiteOrNull(weather.precipMmH[index]) ?? 0,
+        temperatureC: finiteOrNull(weather.temperatureC?.[index])
+      };
+      const x = col * cellWidth;
+      const y = row * cellHeight;
+      const cloudColor = weatherCellColor('cloud', sample);
+      if (cloudColor !== 'transparent') {
+        context.fillStyle = cloudColor;
+        context.fillRect(x, y, cellWidth, cellHeight);
+      }
+      const precipColor = weatherCellColor('precip', sample);
+      if (precipColor !== 'transparent') {
+        context.fillStyle = precipColor;
+        context.fillRect(x, y, cellWidth, cellHeight);
+      }
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/**
+ * Population preview: a dark base with one crisp block per true density cell
+ * (populationDensity counts actual x/z positions). No dots, names or people.
+ */
+function createPopulationOverlayTexture(grid: DensityGrid): THREE.CanvasTexture | null {
+  const resolution = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = resolution;
+  canvas.height = resolution;
+  const context = canvas.getContext('2d');
+  if (!context) return null;
+  context.clearRect(0, 0, resolution, resolution);
+  context.fillStyle = 'rgba(3, 8, 9, 0.94)';
+  context.fillRect(0, 0, resolution, resolution);
+  const cellWidth = resolution / grid.cols;
+  const cellHeight = resolution / grid.rows;
+  for (let row = 0; row < grid.rows; row += 1) {
+    for (let col = 0; col < grid.cols; col += 1) {
+      const count = grid.counts[row * grid.cols + col] ?? 0;
+      const color = densityColor(count, grid.max);
+      if (color === 'transparent') continue;
+      context.fillStyle = color;
+      context.fillRect(col * cellWidth, row * cellHeight, cellWidth, cellHeight);
+    }
+  }
+  // A faint lattice makes the real counting cells legible without adding fake data.
+  context.strokeStyle = 'rgba(229, 183, 117, 0.07)';
+  context.lineWidth = 1;
+  for (let col = 1; col < grid.cols; col += 1) {
+    context.beginPath();
+    context.moveTo(col * cellWidth, 0);
+    context.lineTo(col * cellWidth, resolution);
+    context.stroke();
+  }
+  for (let row = 1; row < grid.rows; row += 1) {
+    context.beginPath();
+    context.moveTo(0, row * cellHeight);
+    context.lineTo(resolution, row * cellHeight);
+    context.stroke();
+  }
+  context.strokeStyle = 'rgba(229, 183, 117, 0.28)';
+  context.strokeRect(0.5, 0.5, resolution - 1, resolution - 1);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** Small procedural sprite: a vertical streak for rain, a soft round flake for snow. */
+function createParticleTexture(kind: 'rain' | 'snow'): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  if (kind === 'rain') {
+    canvas.width = 16;
+    canvas.height = 64;
+    const context = canvas.getContext('2d');
+    if (context) {
+      const gradient = context.createLinearGradient(0, 0, 0, 64);
+      gradient.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      gradient.addColorStop(0.3, 'rgba(232, 246, 255, 0.95)');
+      gradient.addColorStop(0.8, 'rgba(190, 228, 255, 0.7)');
+      gradient.addColorStop(1, 'rgba(190, 228, 255, 0)');
+      context.fillStyle = gradient;
+      context.fillRect(6, 1, 4, 62);
+    }
+  } else {
+    canvas.width = 32;
+    canvas.height = 32;
+    const context = canvas.getContext('2d');
+    if (context) {
+      const gradient = context.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+      gradient.addColorStop(0.45, 'rgba(255, 255, 255, 0.92)');
+      gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, 32, 32);
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** Human-readable local weather line for the near-view HUD, from the true sample. */
+function describeWeatherMoment(sample: WeatherSample): string {
+  if (!sample.available) return '此刻 · 此格暂无天气读数';
+  const temperature = sample.temperatureC === null ? '—' : `${sample.temperatureC.toFixed(1)}℃`;
+  let phenomenon: string;
+  if (sample.precipKind === 'snow') phenomenon = '降雪';
+  else if (sample.precipKind === 'rain') {
+    phenomenon = sample.precipMmH >= 6 ? '暴雨' : sample.precipMmH >= 2.5 ? '中雨' : '小雨';
+  } else if (sample.cloud === null) phenomenon = '晴';
+  else if (sample.cloud >= 3) phenomenon = '阴';
+  else if (sample.cloud >= 1.2) phenomenon = '多云';
+  else phenomenon = '晴';
+  // 低于 0.05 mm/h 的毛毛雨不要四舍五入成自相矛盾的「0.0 mm/h」。
+  const precipitation =
+    sample.precipKind === 'none' ? '无降水' : sample.precipMmH < 0.05 ? '<0.1 mm/h' : `${sample.precipMmH.toFixed(1)} mm/h`;
+  const cloud = sample.cloud === null ? '云水 —' : `云水 ${sample.cloud.toFixed(1)} g/kg`;
+  return `此刻 ${temperature} · ${phenomenon} · ${precipitation} · ${cloud}`;
+}
+
+/**
+ * Decide whether the local rain/snow particle field is active this frame and
+ * how strong it should be. Purely derived from the real center-tile sample:
+ * precipMmH must exceed 0.02 mm/h; snow requires temperatureC <= 0.
+ */
+function buildWeatherFxConfig(
+  world: WorldData | null,
+  weather: WeatherState | null | undefined,
+  centerTile: number,
+  nearView: boolean
+): WeatherFxConfig {
+  if (!nearView || !world || !weather || !isWeatherGridReady(weather) || centerTile < 0) return INACTIVE_WEATHER_FX;
+  const size = world.size;
+  if (centerTile >= size * size) return INACTIVE_WEATHER_FX;
+  const sample = sampleWeather(world, weather, centerTile);
+  if (!sample.available || sample.precipKind === 'none' || !(sample.precipMmH > WEATHER_PRECIP_MIN_MMH)) {
+    return INACTIVE_WEATHER_FX;
+  }
+  const snow = sample.temperatureC !== null && sample.temperatureC <= 0;
+  const root = Math.sqrt(Math.max(0, sample.precipMmH));
+  const count = Math.max(
+    120,
+    Math.min(WEATHER_FX_MAX, Math.round(snow ? 160 + 280 * root : 180 + 360 * root))
+  );
+  const speed = snow ? 1.6 + 1.1 * root : 8 + 4.5 * root;
+  const tileX = centerTile % size;
+  const tileZ = Math.floor(centerTile / size);
+  const groundY = world.heights[centerTile] ?? world.waterLevel;
+  return {
+    active: true,
+    kind: snow ? 'snow' : 'rain',
+    count,
+    speed,
+    anchorX: tileX - size / 2 + 0.5,
+    anchorY: Math.max(groundY, world.waterLevel - WATER_SURFACE_OFFSET),
+    anchorZ: tileZ - size / 2 + 0.5
+  };
+}
+
 /** A blocky river valley rendered with Three.js, topped with one tiny voxel person per living human. */
-export function WorldView({ world, overview, selectedId, onSelect }: WorldViewProps) {
+export function WorldView({ world, overview, selectedId, onSelect, weather = null, weatherSummary = null }: WorldViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
@@ -88,12 +376,86 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
   const onSelectRef = useRef(onSelect);
   const selectedRef = useRef(selectedId);
   const worldRef = useRef<WorldData | null>(null);
+  const terrainGroupRef = useRef<THREE.Group | null>(null);
+  const contourCacheRef = useRef<{ world: WorldData; segments: ContourSegment[] } | null>(null);
+  const weatherFxConfigRef = useRef<WeatherFxConfig>(INACTIVE_WEATHER_FX);
+  const mapModeRef = useRef<MapMode>('terrain');
+  const nearViewRef = useRef(false);
   const [centerTile, setCenterTile] = useState<number>(-1);
+  const [mapMode, setMapMode] = useState<MapMode>('terrain');
+  const [nearView, setNearView] = useState(false);
 
   peopleRef.current = overview?.people ?? [];
   onSelectRef.current = onSelect;
   selectedRef.current = selectedId;
   worldRef.current = world;
+  mapModeRef.current = mapMode;
+
+  const weatherReady = isWeatherGridReady(weather);
+  const season = overview ? seasonAt(overview.tick) : null;
+
+  // True center-tile sample for the HUD and local particles. Never changes selection.
+  const weatherMoment = useMemo(
+    () => (world && weatherReady && weather && centerTile >= 0 ? sampleWeather(world, weather, centerTile) : null),
+    [world, weather, weatherReady, centerTile]
+  );
+
+  // Field-wide "now" values for the weather legend, computed only from the real grid.
+  const weatherStats = useMemo(() => {
+    if (!weather || !isWeatherGridReady(weather)) return null;
+    const cols = Math.floor(weather.cols);
+    const rows = Math.floor(weather.rows);
+    const total = cols * rows;
+    let temperatureSum = 0;
+    let temperatureCount = 0;
+    let cloudSum = 0;
+    let cloudCount = 0;
+    let wetCells = 0;
+    for (let i = 0; i < total; i += 1) {
+      const temperature = weather.temperatureC?.[i];
+      if (typeof temperature === 'number' && Number.isFinite(temperature)) {
+        temperatureSum += temperature;
+        temperatureCount += 1;
+      }
+      const cloud = weather.cloud[i];
+      if (typeof cloud === 'number' && Number.isFinite(cloud)) {
+        cloudSum += cloud;
+        cloudCount += 1;
+      }
+      if ((weather.precipMmH[i] ?? 0) > 0.005) wetCells += 1;
+    }
+    return {
+      tick: weather.tick,
+      meanTemperatureC: temperatureCount > 0 ? temperatureSum / temperatureCount : null,
+      meanCloud: cloudCount > 0 ? cloudSum / cloudCount : null,
+      wetFraction: total > 0 ? wetCells / total : 0
+    };
+  }, [weather]);
+
+  // Prefer the Overview summary for the current tick (it is in /api/state); fall
+  // back to the field itself when a fast tick has already superseded the grid.
+  const weatherNow = useMemo(() => {
+    if (weatherSummary && (!weatherStats || weatherSummary.tick === weatherStats.tick)) {
+      return {
+        tick: weatherSummary.tick,
+        meanTemperatureC: weatherSummary.meanTemperatureC,
+        meanCloud: weatherSummary.meanCloud,
+        wetFraction: weatherSummary.wetFraction
+      };
+    }
+    if (weatherStats && weatherStats.meanTemperatureC !== null && weatherStats.meanCloud !== null) {
+      return { ...weatherStats, meanTemperatureC: weatherStats.meanTemperatureC, meanCloud: weatherStats.meanCloud };
+    }
+    return null;
+  }, [weatherSummary, weatherStats]);
+
+  // True per-cell resident counts for the population preview (also feeds its legend).
+  const populationStats = useMemo(() => {
+    if (!world || !overview || mapMode !== 'population') return null;
+    return populationDensity(overview.people, world.size);
+  }, [world, overview, mapMode]);
+
+  weatherFxConfigRef.current = buildWeatherFxConfig(world, weather, centerTile, nearView);
 
   // Scene, camera, controls, lights, animation loop.
   useEffect(() => {
@@ -165,7 +527,53 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
     const marker = new THREE.Group();
     marker.add(ring, beam);
     marker.visible = false;
+    marker.userData.selected = false;
     scene.add(marker);
+
+    // Local weather: a fixed pool of THREE.Points whose count/speed/kind follow
+    // the true center-tile sample (see weatherFxConfigRef). Hidden unless active.
+    const rainParticleTexture = createParticleTexture('rain');
+    const snowParticleTexture = createParticleTexture('snow');
+    const fxPositions = new Float32Array(WEATHER_FX_MAX * 3);
+    const fxPositionAttribute = new THREE.BufferAttribute(fxPositions, 3);
+    fxPositionAttribute.setUsage(THREE.DynamicDrawUsage);
+    const fxGeometry = new THREE.BufferGeometry();
+    fxGeometry.setAttribute('position', fxPositionAttribute);
+    fxGeometry.setDrawRange(0, 0);
+    const fxMaterial = new THREE.PointsMaterial({
+      map: rainParticleTexture,
+      color: '#c6e6ff',
+      size: 1,
+      sizeAttenuation: true,
+      transparent: true,
+      opacity: 0.78,
+      alphaTest: 0.02,
+      depthWrite: false,
+      toneMapped: false
+    });
+    const fxPoints = new THREE.Points(fxGeometry, fxMaterial);
+    fxPoints.name = 'weather-particles';
+    fxPoints.frustumCulled = false;
+    fxPoints.visible = false;
+    fxPoints.renderOrder = 8;
+    scene.add(fxPoints);
+    let fxRngState = 0x2f6e2b1;
+    const fxRandom = () => {
+      fxRngState = (Math.imul(fxRngState, 1664525) + 1013904223) >>> 0;
+      return fxRngState / 4294967296;
+    };
+    const fxOffX = new Float32Array(WEATHER_FX_MAX);
+    const fxOffZ = new Float32Array(WEATHER_FX_MAX);
+    const fxPhase = new Float32Array(WEATHER_FX_MAX);
+    const fxRate = new Float32Array(WEATHER_FX_MAX);
+    const fxLife = new Float32Array(WEATHER_FX_MAX);
+    for (let i = 0; i < WEATHER_FX_MAX; i += 1) {
+      fxOffX[i] = (fxRandom() * 2 - 1) * WEATHER_FX_RADIUS;
+      fxOffZ[i] = (fxRandom() * 2 - 1) * WEATHER_FX_RADIUS;
+      fxPhase[i] = fxRandom() * Math.PI * 2;
+      fxRate[i] = 0.7 + fxRandom() * 0.6;
+      fxLife[i] = fxRandom();
+    }
 
     const runtime: Runtime = {
       renderer,
@@ -242,6 +650,8 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
       const moved = Math.hypot(event.clientX - downAt.x, event.clientY - downAt.y);
       downAt = null;
       if (moved > 6) return;
+      // The population preview is a clean observation layer: no people to pick there.
+      if (mapModeRef.current === 'population') return;
       const index = pickPerson(event.clientX, event.clientY);
       const person = index >= 0 ? peopleRef.current[index] : undefined;
       if (person) onSelectRef.current(person.id);
@@ -251,6 +661,11 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
       hoverFrame = requestAnimationFrame(() => {
         hoverFrame = 0;
         if (!tooltip) return;
+        if (mapModeRef.current === 'population') {
+          tooltip.style.opacity = '0';
+          canvas.style.cursor = 'grab';
+          return;
+        }
         const rect = container.getBoundingClientRect();
         const personIndex = pickPerson(event.clientX, event.clientY);
         const person = personIndex >= 0 ? peopleRef.current[personIndex] : undefined;
@@ -361,6 +776,21 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
         camera.position.z += dz;
       }
       controls.update();
+
+      // Near view = camera distance below a quarter of the world span. Zooming
+      // in auto-exits non-terrain previews (and never touches the selected person);
+      // zooming back out leaves the mode on terrain until the observer picks again.
+      const worldSize = worldRef.current?.size ?? 0;
+      const isNear = worldSize > 0 && controls.getDistance() < worldSize * NEAR_VIEW_RATIO;
+      if (isNear !== nearViewRef.current) {
+        nearViewRef.current = isNear;
+        setNearView(isNear);
+      }
+      if (isNear && mapModeRef.current !== 'terrain') {
+        mapModeRef.current = 'terrain';
+        setMapMode('terrain');
+      }
+
       const nextCenterTile = pickCenterTile();
       setCenterTile((prev) => (prev === nextCenterTile ? prev : nextCenterTile));
       if (runtime.water) runtime.water.position.y = runtime.waterBaseY + Math.sin(t * 0.8) * 0.035;
@@ -372,6 +802,46 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
         (ringChild.material as THREE.MeshBasicMaterial).opacity = 0.72 + Math.sin(t * 3.4) * 0.2;
         (beamChild.material as THREE.MeshBasicMaterial).opacity = 0.34 + Math.sin(t * 3.4) * 0.15;
       }
+
+      // Local rain / snow particles around the true center tile. Inactive (far
+      // view, dry sample, <= 0.02 mm/h) hides the Points and its speed is zeroed
+      // by the inactive config, so no rain ever falls without real precipitation.
+      const weatherFx = weatherFxConfigRef.current;
+      if (weatherFx.active && weatherFx.count > 0) {
+        const activeCount = Math.min(WEATHER_FX_MAX, weatherFx.count);
+        const snowing = weatherFx.kind === 'snow';
+        const targetTexture = snowing ? snowParticleTexture : rainParticleTexture;
+        if (fxMaterial.map !== targetTexture) {
+          fxMaterial.map = targetTexture;
+          fxMaterial.needsUpdate = true;
+        }
+        fxMaterial.color.set(snowing ? '#ffffff' : '#c6e6ff');
+        fxMaterial.size = snowing ? 0.64 : 1;
+        fxMaterial.opacity = snowing ? 0.92 : 0.78;
+        if (!fxPoints.visible) fxPoints.visible = true;
+        const travel = WEATHER_FX_HEIGHT;
+        for (let i = 0; i < activeCount; i += 1) {
+          let life = fxLife[i] - (dt * weatherFx.speed * fxRate[i]) / travel;
+          if (life < 0) life += 1;
+          fxLife[i] = life;
+          const base = i * 3;
+          if (snowing) {
+            fxPositions[base] = weatherFx.anchorX + fxOffX[i] + Math.sin(t * 0.8 + fxPhase[i]) * 1.3;
+            fxPositions[base + 1] = weatherFx.anchorY + WEATHER_FX_FLOOR + life * travel;
+            fxPositions[base + 2] = weatherFx.anchorZ + fxOffZ[i] + Math.cos(t * 0.6 + fxPhase[i]) * 0.9;
+          } else {
+            fxPositions[base] = weatherFx.anchorX + fxOffX[i];
+            fxPositions[base + 1] = weatherFx.anchorY + WEATHER_FX_FLOOR + life * travel;
+            fxPositions[base + 2] = weatherFx.anchorZ + fxOffZ[i];
+          }
+        }
+        fxGeometry.setDrawRange(0, activeCount);
+        fxPositionAttribute.needsUpdate = true;
+      } else if (fxPoints.visible) {
+        fxPoints.visible = false;
+        fxGeometry.setDrawRange(0, 0);
+      }
+
       renderer.render(scene, camera);
       runtime.raf = requestAnimationFrame(animate);
     };
@@ -392,6 +862,9 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
       window.removeEventListener('blur', onWindowBlur);
       controls.dispose();
       disposeObject(scene);
+      // disposeObject only releases the currently bound particle map; both sprites belong to us.
+      rainParticleTexture.dispose();
+      snowParticleTexture.dispose();
       renderer.dispose();
       runtimeRef.current = null;
     };
@@ -405,6 +878,8 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
     const half = size / 2;
     const group = new THREE.Group();
     group.name = 'terrain';
+    // A world rebuilt while the population preview is open must stay hidden.
+    group.visible = mapModeRef.current !== 'population';
 
     const box = new THREE.BoxGeometry(1, 1, 1);
     const terrainMaterial = new THREE.MeshLambertMaterial({ color: 0xffffff });
@@ -502,9 +977,11 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
     }
 
     runtime.scene.add(group);
+    terrainGroupRef.current = group;
     return () => {
-      disposeObject(group);
+      if (terrainGroupRef.current === group) terrainGroupRef.current = null;
       runtime.scene.remove(group);
+      disposeObject(group);
       if (runtime.water === water) {
         runtime.water = null;
         runtime.waterBaseY = 2.15;
@@ -535,6 +1012,9 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
       runtime.scene.add(mesh);
       runtime.peopleMesh = mesh;
     }
+    // The population preview hides every person instance; a freshly built mesh
+    // (world reset/first overview) has to inherit that visibility too.
+    mesh.visible = mapModeRef.current !== 'population';
     mesh.count = people.length;
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
@@ -563,26 +1043,204 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
     const marker = runtime.marker;
     if (!marker) return;
     const person = selectedId ? overview.people.find((item) => item.id === selectedId) : undefined;
+    marker.userData.selected = Boolean(person);
     if (!person) {
       marker.visible = false;
       return;
     }
     marker.position.set(person.x - world.size / 2, person.y + 0.08, person.z - world.size / 2);
-    marker.visible = true;
+    marker.visible = mapModeRef.current !== 'population';
   }, [overview, world, selectedId]);
+
+  // Population preview is a clean observation layer: hide terrain, water, trees,
+  // people and the selection ring. Returning to any other mode restores them; the
+  // current selection id is untouched and picking resumes on the same instances.
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    if (!runtime) return;
+    const hidden = mapMode === 'population';
+    const terrain = terrainGroupRef.current;
+    if (terrain) terrain.visible = !hidden;
+    if (runtime.peopleMesh) runtime.peopleMesh.visible = !hidden;
+    if (runtime.marker) runtime.marker.visible = !hidden && runtime.marker.userData.selected === true;
+  }, [mapMode, world, overview]);
+
+  // Contour preview: marching-squares segments lifted to their real interpolated
+  // altitude (elevationMeters / 100 + waterLevel - 1 + 0.06). 100 m lines are
+  // thin light gold; 500 m lines fan three parallel copies to read as bold.
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    if (!runtime || !world || mapMode !== 'contour') return;
+    let cached = contourCacheRef.current;
+    if (!cached || cached.world !== world) {
+      cached = { world, segments: contourSegments(world, CONTOUR_STEP_METERS) };
+      contourCacheRef.current = cached;
+    }
+    const minorPositions: number[] = [];
+    const majorPositions: number[] = [];
+    // Marching-squares endpoints sit on cell edges at the contour level, so the
+    // interpolated elevation at each endpoint is exactly segment.level metres.
+    const baseHeight = world.waterLevel - 1 + CONTOUR_SURFACE_OFFSET;
+    for (const segment of cached.segments) {
+      const dx = segment.bx - segment.ax;
+      const dz = segment.bz - segment.az;
+      const length = Math.hypot(dx, dz);
+      // Corner-exact crossings produce zero-length segments; skip them so they
+      // neither waste vertices nor leave invisible line primitives behind.
+      if (length < 1e-5) continue;
+      const y = segment.level / 100 + baseHeight;
+      if (!segment.major) {
+        minorPositions.push(segment.ax, y, segment.az, segment.bx, y, segment.bz);
+        continue;
+      }
+      // WebGL ignores LineBasicMaterial.linewidth on most platforms, so a 500 m
+      // contour is three copies fanned across the segment normal.
+      const nx = (-dz / length) * CONTOUR_MAJOR_WIDTH;
+      const nz = (dx / length) * CONTOUR_MAJOR_WIDTH;
+      for (const offset of [-1, 0, 1]) {
+        const ox = nx * offset;
+        const oz = nz * offset;
+        majorPositions.push(segment.ax + ox, y, segment.az + oz, segment.bx + ox, y, segment.bz + oz);
+      }
+    }
+    const group = new THREE.Group();
+    group.name = 'overlay-contour';
+    const makeLines = (positions: number[], color: string, opacity: number, renderOrder: number) => {
+      if (positions.length === 0) return null;
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      const material = new THREE.LineBasicMaterial({
+        color,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+        toneMapped: false
+      });
+      const lines = new THREE.LineSegments(geometry, material);
+      lines.frustumCulled = false;
+      lines.renderOrder = renderOrder;
+      return lines;
+    };
+    const minorLines = makeLines(minorPositions, '#f2d58f', 0.45, 4);
+    const majorLines = makeLines(majorPositions, '#ffe9b0', 0.8, 5);
+    if (minorLines) group.add(minorLines);
+    if (majorLines) group.add(majorLines);
+    runtime.scene.add(group);
+    return () => {
+      runtime.scene.remove(group);
+      disposeObject(group);
+    };
+  }, [mapMode, world]);
+
+  // Weather preview: one transparent plane at full world extent, above the tallest
+  // terrain, painted from the real cols x rows field. Rebuilt and old texture
+  // released whenever the field updates; renderer/controls are never recreated.
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    if (!runtime || !world || mapMode !== 'weather' || !weather || !isWeatherGridReady(weather)) return;
+    const texture = createWeatherOverlayTexture(weather);
+    if (!texture) return;
+    const geometry = new THREE.PlaneGeometry(world.size, world.size);
+    const material = new THREE.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = 'overlay-weather';
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = highestTerrainHeight(world) + OVERLAY_CLEARANCE;
+    mesh.renderOrder = 6;
+    mesh.frustumCulled = false;
+    runtime.scene.add(mesh);
+    return () => {
+      runtime.scene.remove(mesh);
+      geometry.dispose();
+      material.dispose();
+      texture.dispose();
+    };
+  }, [mapMode, world, weather]);
+
+  // Population preview: true cell counts on a dark plane; the terrain/people are
+  // hidden by the visibility effect above. Redraw per overview tick and release
+  // the previous texture as soon as the new one replaces it.
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    if (!runtime || !world || mapMode !== 'population' || !populationStats) return;
+    const texture = createPopulationOverlayTexture(populationStats);
+    if (!texture) return;
+    const geometry = new THREE.PlaneGeometry(world.size, world.size);
+    const material = new THREE.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = 'overlay-population';
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = highestTerrainHeight(world) + OVERLAY_CLEARANCE;
+    mesh.renderOrder = 6;
+    mesh.frustumCulled = false;
+    runtime.scene.add(mesh);
+    return () => {
+      runtime.scene.remove(mesh);
+      geometry.dispose();
+      material.dispose();
+      texture.dispose();
+    };
+  }, [mapMode, world, populationStats]);
+
+  const contourAvailable = Boolean(
+    world && Array.isArray(world.elevationMeters) && world.elevationMeters.length >= world.size * world.size
+  );
+  const peopleCount = overview?.people.length ?? 0;
+  const populationMax = populationStats?.max ?? 0;
+  const weatherHint = nearView ? '把视角移向地表，读此刻的天气' : '把视角拉近，读此刻的天气';
 
   return (
     <div className="world-stage" ref={containerRef}>
       <canvas
         ref={canvasRef}
         className="world-canvas"
-        aria-label="可旋转、平移、缩放、点击人物、悬停地块查看海拔与气候的方块河谷三维地图"
+        data-map-mode={mapMode}
+        data-center-tile={centerTile}
+        data-near-view={nearView ? 'true' : 'false'}
+        data-weather-fx={
+          weatherFxConfigRef.current.active
+            ? `${weatherFxConfigRef.current.kind}:${weatherFxConfigRef.current.count}`
+            : 'off'
+        }
+        aria-label="可旋转、平移、缩放、点击人物、悬停地块查看海拔与气候的方块河谷三维地图；可切换地形、等高线、气象云图、人口分布四种地图预览模式"
       />
       <div className="world-crosshair" aria-hidden="true" />
       <div ref={tooltipRef} className="world-tooltip" role="status" aria-live="off" />
       <div className="viewpoint-hud" id="viewpoint-hud" aria-live="polite">
         <div className="viewpoint-hud-title">视角落点 · 生境读数</div>
         <div className="viewpoint-hud-line">{world ? describeViewpointCell(world, centerTile) : '等待世界'}</div>
+        {weatherReady ? (
+          nearView && weatherMoment ? (
+            <div className="viewpoint-hud-weather">
+              <div className="viewpoint-hud-weather-line">
+                {season ? <span className="viewpoint-hud-season">{season.name} · </span> : null}
+                {describeWeatherMoment(weatherMoment)}
+              </div>
+              {weatherMoment.available && weatherMoment.humidity !== null && weatherMoment.windU !== null && weatherMoment.windV !== null ? (
+                <div className="viewpoint-hud-weather-extra">
+                  湿度 {weatherMoment.humidity.toFixed(1)} g/kg · 风 {Math.hypot(weatherMoment.windU, weatherMoment.windV).toFixed(2)} 格/时
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className="viewpoint-hud-weather viewpoint-hud-weather-hint">
+              {season ? <span className="viewpoint-hud-season">{season.name} · </span> : null}
+              {weatherHint}
+            </div>
+          )
+        ) : null}
       </div>
       <div className="world-coordinates">
         <span className="world-coordinates-key">地块</span>
@@ -596,24 +1254,93 @@ export function WorldView({ world, overview, selectedId, onSelect }: WorldViewPr
           </>
         ) : null}
       </div>
-      <div className="world-legend">
-        <div className="legend-row">
-          <span className="legend-swatch legend-swatch-unsettled" />
-          尚未定居
-        </div>
-        <div className="legend-row">
-          <span className="legend-swatch legend-swatch-settled" />
-          已定居 · 色相随聚落
-        </div>
-        <div className="legend-row">
-          <span className="legend-swatch legend-swatch-selected" />
-          正在查看的人
-        </div>
-        <div className="legend-row">
-          <span className="legend-swatch legend-swatch-snow" />
-          雪峰 · 年均温 ≤ 0℃
-        </div>
+      <div className="map-modes" role="group" aria-label="地图预览">
+        {MAP_MODES.map((mode) => {
+          const active = mapMode === mode;
+          return (
+            <button
+              key={mode}
+              type="button"
+              className={`map-mode-button${active ? ' is-active' : ''}`}
+              aria-pressed={active}
+              disabled={nearView}
+              title={nearView ? '拉远视角后可切换地图预览' : `查看${MAP_MODE_LABELS[mode]}`}
+              onClick={() => setMapMode(mode)}
+            >
+              {MAP_MODE_LABELS[mode]}
+            </button>
+          );
+        })}
       </div>
+      {mapMode === 'contour' ? (
+        <div className="world-legend world-legend-contour" aria-label="等高线图例">
+          <div className="legend-title">等高线 100m / 粗线 500m</div>
+          <div className="legend-row">
+            <span className="legend-line legend-line-minor" aria-hidden="true" />
+            普通线 · 浅金 · 海拔每 100m
+          </div>
+          <div className="legend-row">
+            <span className="legend-line legend-line-major" aria-hidden="true" />
+            加粗亮线 · 每 500m
+          </div>
+          <div className="legend-note">
+            {contourAvailable ? '线高按真实海拔插值，叠在真实地形上' : '此世界缺少海拔数据，无法绘制等高线'}
+          </div>
+        </div>
+      ) : mapMode === 'weather' ? (
+        <div className="world-legend world-legend-weather" aria-label="气象云图图例">
+          <div className="legend-title">气象云图 · 云水 / 降水</div>
+          <div className="legend-row">
+            <span className="legend-swatch legend-swatch-cloud" aria-hidden="true" />
+            云水 · 白灰 · g/kg
+          </div>
+          <div className="legend-row">
+            <span className="legend-swatch legend-swatch-precip" aria-hidden="true" />
+            降水 · 蓝紫 · mm/h
+          </div>
+          {weatherNow ? (
+            <div className="legend-meta">
+              此刻 T+{String(weatherNow.tick).padStart(4, '0')} · 均温 {weatherNow.meanTemperatureC.toFixed(1)}℃ · 云水{' '}
+              {weatherNow.meanCloud.toFixed(1)} g/kg · 湿格 {Math.round(weatherNow.wetFraction * 100)}%
+            </div>
+          ) : null}
+          {!weatherReady ? <div className="legend-loading">天气场加载中…</div> : null}
+        </div>
+      ) : mapMode === 'population' ? (
+        <div className="world-legend world-legend-population" aria-label="人口分布图例">
+          <div className="legend-title">人口分布</div>
+          <div className="legend-row legend-row-density">
+            <span className="legend-swatch legend-swatch-density" aria-hidden="true" />
+            人口密度 · {peopleCount.toLocaleString('en-US')} 个实际点位
+          </div>
+          <div className="legend-density-scale">
+            <span>稀</span>
+            <span className="legend-density-bar" aria-hidden="true" />
+            <span>密</span>
+            <span className="legend-density-max">最高 {populationMax} 人/格</span>
+          </div>
+          <div className="legend-note">按每格真实点位计数 · 无人区留白 · 地形与小人已隐藏</div>
+        </div>
+      ) : (
+        <div className="world-legend">
+          <div className="legend-row">
+            <span className="legend-swatch legend-swatch-unsettled" />
+            尚未定居
+          </div>
+          <div className="legend-row">
+            <span className="legend-swatch legend-swatch-settled" />
+            已定居 · 色相随聚落
+          </div>
+          <div className="legend-row">
+            <span className="legend-swatch legend-swatch-selected" />
+            正在查看的人
+          </div>
+          <div className="legend-row">
+            <span className="legend-swatch legend-swatch-snow" />
+            雪峰 · 年均温 ≤ 0℃
+          </div>
+        </div>
+      )}
       <div className="world-hint">
         <span>拖动旋转</span>
         <span className="hint-dot">·</span>

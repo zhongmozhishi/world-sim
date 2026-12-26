@@ -1,5 +1,6 @@
 import type { LifeChronicleEntry, LifeLineageNode, PersonLifeView } from '../src/core/contracts.js';
 import { formatTick } from '../src/core/calendar.js';
+import { LineageTree } from './LineageTree.js';
 
 const SOURCE_LABELS: Record<LifeChronicleEntry['source'], string> = {
   history: '亲历记录',
@@ -135,6 +136,7 @@ export function LifeDossier({
             );
           })}
         </div>
+        <LineageTree lineage={life.lineage} onSelectPerson={onSelectPerson} />
         <p className="life-lineage-note">由已记下的亲子、伴侣和共育关系铺开；点击名字换看那个人的册子。</p>
       </section>
 

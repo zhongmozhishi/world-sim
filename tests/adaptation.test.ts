@@ -1139,6 +1139,24 @@ describe('ensureNeededWorks: settlement public works start from need, once per k
     ensureNeededWorks(sim, settlement.id, 100);
     expect(sim.civ.adaptation.works.map((work) => work.kind)).toEqual(['well']);
   });
+
+  it('does not start or progress works for an inactive settlement', () => {
+    const g = workScenario({ temperatureC: 12, precipitationMm: 300, stock: { wood: 1, stone: 1, clay: 1 } });
+    const { sim, settlement, adults } = g;
+    const field = g.fields[0];
+    field.cell = cellIndex(sim, Math.floor(settlement.x) + 3, Math.floor(settlement.z));
+    sim.world.waterDist[field.cell] = 6;
+    settlement.active = false;
+    const state = sim.civ.adaptation;
+
+    ensureNeededWorks(sim, settlement.id, 100);
+    expect(state.works).toEqual([]);
+
+    pushCompletedWell(sim, settlement.id, 'building');
+    const before = JSON.stringify(state);
+    expect(adaptationHour(sim, adults[0], 101)).toBe(false);
+    expect(JSON.stringify(state)).toBe(before);
+  });
 });
 
 describe('adaptationHour: public works gather, deposit, then labor in the same free slots', () => {
@@ -1366,6 +1384,29 @@ describe('adaptationHour: public works gather, deposit, then labor in the same f
     expect(work.completedTick).toBeNull();
     expect(work.laborHours).toBe(WORK_SPECS.well.requiredLabor - 1);
     expect(hasCompletedWork(state, settlement.id, 'well')).toBe(false);
+  });
+
+  it('does not create an all-zero materials entry when every short material is neither stocked nor gatherable', () => {
+    const g = workScenario({ temperatureC: 12, precipitationMm: 300 });
+    const { sim, settlement, adults } = g;
+    const cx = Math.floor(settlement.x);
+    const cz = Math.floor(settlement.z);
+    g.fields[0].cell = cellIndex(sim, cx + 3, cz);
+    sim.world.waterDist[g.fields[0].cell] = 6;
+    for (let dz = -8; dz <= 8; dz++) {
+      for (let dx = -8; dx <= 8; dx++) {
+        const i = (cz + dz) * sim.world.size + cx + dx;
+        sim.world.heights[i] = sim.world.waterLevel - 1;
+        sim.world.biomes[i] = 0;
+        sim.world.waterDist[i] = 999;
+      }
+    }
+    const state = sim.civ.adaptation;
+
+    expect(adaptationHour(sim, adults[0], 100)).toBe(false);
+    expect(state.works.length).toBeGreaterThan(0);
+    expect(state.materials).toEqual({});
+    expect(state.ledger).toEqual([]);
   });
 
   it('lets the raincoat branch go first: a fully coated household then starts and gathers for a well in the same slot stream', () => {

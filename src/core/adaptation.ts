@@ -164,6 +164,7 @@ function addWork(state: AdaptationState, settlementId: string, kind: WorkKind, T
  * 没有气候数组的旧世界不发起水渠、蓄水池，但水井仍按 waterDist 发起。
  */
 export function ensureNeededWorks(sim: WorldSimulation, settlementId: string, T: number): void {
+  if (!sim.settlements.some((s) => s.id === settlementId && s.active)) return;
   const state = sim.civ.adaptation;
   const fields = sim.civ.fields.filter((f) => f.settlementId === settlementId);
   const wetNeed = fields.some((f) => {
@@ -241,14 +242,15 @@ export function adaptationHour(sim: WorldSimulation, person: Person, T: number):
     // 无制衣手艺的户不制衣，但仍可在同一时隙为聚落公共工程出力。
   }
 
+  if (!sim.settlements.some((s) => s.id === household.settlementId && s.active)) return false;
   ensureNeededWorks(sim, household.settlementId, T);
   const work = state.works.find((w) => w.settlementId === household.settlementId && w.status === 'building');
   if (!work) return false;
-  const matStock = stockFor(state, household.id);
+  const matStock = state.materials[household.id] ?? emptyStock();
   const short = MATERIAL_IDS.filter((m) => work.paid[m] < work.need[m]);
   const stocked = short.find((m) => matStock[m] > 0);
   if (stocked) {
-    matStock[stocked] -= 1;
+    stockFor(state, household.id)[stocked] -= 1;
     work.paid[stocked] += 1;
     appendMaterialLedger(state, {
       tick: T,

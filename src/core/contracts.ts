@@ -108,6 +108,8 @@ export interface Person {
   targetCell: number | null;
   lastSettleAttemptTick: number;
   history: TimelineEntry[];
+  /** 可选：只记规则已经造成的三类健康损耗；旧存档缺省。 */
+  afflictions?: AfflictionRecord[];
 }
 
 export interface GlobalEvent {
@@ -619,6 +621,91 @@ export type PersonClimateView = ClimateFactors & {
   coldLossPerHour: number;
 };
 
+export type AfflictionKind = 'cold' | 'hunger' | 'thirst';
+
+export interface AfflictionRecord {
+  id: string;
+  kind: AfflictionKind;
+  startedTick: number;
+  lastDamagedTick: number;
+  endedTick: number | null;
+  hours: number;
+  totalLoss: number;
+  minHealth: number;
+}
+
+export interface AfflictionView extends AfflictionRecord {
+  label: string;
+  status: 'active' | 'ended';
+  statusLabel: string;
+  severity: 'mild' | 'moderate' | 'severe';
+  severityLabel: string;
+  startedLabel: string;
+  lastDamagedLabel: string;
+  endedLabel: string | null;
+}
+
+export interface PersonTagView {
+  id: string;
+  label: string;
+  category: 'condition' | 'household' | 'aptitude';
+  detail: string;
+}
+
+export interface PersonNowHousehold {
+  id: string;
+  settlementName: string | null;
+  headId: string;
+  headName: string;
+  isHead: boolean;
+  memberCount: number;
+  granary: number;
+  materials: LifeMaterialLine[];
+  fieldCount: number;
+  fields: Array<{ id: string; cell: number; statusLabel: string; grainProduced: number }>;
+}
+
+export interface PersonNowView {
+  tick: number;
+  timeLabel: string;
+  alive: boolean;
+  stateLabel: string;
+  settled: boolean;
+  cell: number;
+  x: number;
+  z: number;
+  biome: string | null;
+  elevationMeters: number | null;
+  annualTemperatureC: number | null;
+  annualPrecipitationMm: number | null;
+  climate: {
+    temperatureC: number | null;
+    precipitationMm: number | null;
+    thirstMultiplier: number;
+    foodMultiplier: number;
+    coldIntensity: number;
+    protection: number;
+    coldLossPerHour: number;
+  } | null;
+  home: { x: number; z: number; label: string } | null;
+  householdId: string | null;
+  householdName: string | null;
+  isHead: boolean;
+  bondId: string | null;
+  carryingFood: number;
+  outfit: { item: 'raincoat'; label: string; condition: number; protection: number } | null;
+  personal: {
+    carryingFood: number;
+    outfit: { item: 'raincoat'; label: string; condition: number; protection: number } | null;
+  };
+  vitals: { satiety: number; thirst: number; health: number } | null;
+  hourly: { hungerLoss: number; thirstLoss: number; coldLoss: number };
+  critical: { hungry: boolean; thirsty: boolean; cold: boolean };
+  household: PersonNowHousehold | null;
+  activeAfflictions: AfflictionView[];
+  tags: PersonTagView[];
+}
+
 export interface PersonDetail {
   id: string;
   name: string;
@@ -650,6 +737,10 @@ export interface PersonDetail {
   climate: PersonClimateView | null;
   /** Read-only biography assembled from records already held by the simulation. Optional for old captures. */
   life?: PersonLifeView;
+  /** 只读的「此刻」投影；旧 API 捕获可能没有。 */
+  now?: PersonNowView;
+  afflictions?: AfflictionView[];
+  tags?: PersonTagView[];
 }
 
 export type LifeChronicleSource = 'history' | 'household' | 'field' | 'debt' | 'bond' | 'outfit' | 'event';

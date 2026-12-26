@@ -19,6 +19,7 @@ import { buildKinshipOverview, buildPersonKinView } from './kin.js';
 import { buildWorldProgress } from './progress.js';
 import { buildHabitationView } from './habitation.js';
 import { buildPersonLifeView } from './life.js';
+import { buildPersonAfflictionViews, buildPersonNowView, buildPersonTags } from './present.js';
 import { RandomSource } from './rng.js';
 import { resolveCheck } from './checks.js';
 import { ageYearsAt, calendarAt, formatTick, TICKS_PER_YEAR } from './calendar.js';
@@ -1095,7 +1096,10 @@ export class WorldSimulation {
         ? { item: outfitEntry.item, condition: outfitEntry.condition, protection }
         : null,
       climate,
-      life: buildPersonLifeView(this, p)
+      life: buildPersonLifeView(this, p),
+      now: buildPersonNowView(this, p),
+      afflictions: buildPersonAfflictionViews(p),
+      tags: buildPersonTags(this, p)
     };
   }
 }

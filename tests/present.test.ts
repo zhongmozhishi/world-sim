@@ -1,9 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { SkillDef } from '../src/core/contracts.js';
-import { buildPersonNowView } from '../src/core/present.js';
+import { ATTR_DEFS, type SkillDef } from '../src/core/contracts.js';
+import {
+  buildPersonAfflictionViews,
+  buildPersonNowView,
+  buildPersonTags
+} from '../src/core/present.js';
 import { WorldSimulation } from '../src/core/simulation.js';
+import { createWeatherState } from '../src/core/weather.js';
 
 const skills: SkillDef[] = JSON.parse(
   fs.readFileSync(path.resolve('data/knowledge/skills.json'), 'utf8')
@@ -46,8 +51,10 @@ describe('read-only present projection', () => {
         stock.clay
       ]);
     }
-    expect(now.activeAfflictions).toEqual([]);
-    expect(now.tags).toEqual([]);
+    expect(now.activeAfflictions).toEqual(
+      buildPersonAfflictionViews(person).filter((a) => a.status === 'active')
+    );
+    expect(now.tags).toEqual(buildPersonTags(sim, person));
   });
 
   it('falls back neutrally when an old world has no climate arrays', () => {
@@ -76,5 +83,158 @@ describe('read-only present projection', () => {
     expect(now.vitals).toBeNull();
     expect(now.hourly).toEqual({ hungerLoss: 0, thirstLoss: 0, coldLoss: 0 });
     expect(now.tags).toEqual([]);
+    expect(buildPersonTags(sim, person)).toEqual([]);
+  });
+
+  it('projects stored afflictions in occurrence order with labels and severity, without inventing any', () => {
+    const sim = makeSim();
+    const person = sim.people.find((p) => p.alive)!;
+    const base = { lastDamagedTick: 3, hours: 3, totalLoss: 1.26 };
+    person.afflictions = [
+      {
+        id: `${person.id}:cold:10`,
+        kind: 'cold',
+        startedTick: 10,
+        lastDamagedTick: 25,
+        endedTick: null,
+        hours: 16,
+        totalLoss: 4.2,
+        minHealth: 12
+      },
+      {
+        id: `${person.id}:hunger:1`,
+        kind: 'hunger',
+        startedTick: 1,
+        endedTick: 15,
+        minHealth: 55,
+        ...base
+      },
+      {
+        id: `${person.id}:thirst:5`,
+        kind: 'thirst',
+        startedTick: 5,
+        lastDamagedTick: 6,
+        endedTick: 18,
+        hours: 2,
+        totalLoss: 1,
+        minHealth: 20
+      }
+    ];
+    const before = JSON.stringify(sim.toSnapshot());
+    const views = buildPersonAfflictionViews(person);
+    expect(views.map((v) => [v.kind, v.label, v.status, v.statusLabel, v.severity, v.severityLabel])).toEqual([
+      ['hunger', '饥饿损耗', 'ended', '已结束', 'mild', '轻度'],
+      ['thirst', '缺水', 'ended', '已结束', 'moderate', '中度'],
+      ['cold', '受寒', 'active', '进行中', 'severe', '重度']
+    ]);
+    expect(views[0].endedLabel).not.toBeNull();
+    expect(views[0].endedLabel).not.toBe(views[0].startedLabel);
+    expect(views[2].endedLabel).toBeNull();
+    expect(views[2].hours).toBe(16);
+    expect(views[2].totalLoss).toBe(4.2);
+    expect(JSON.stringify(sim.toSnapshot())).toBe(before);
+    expect(buildPersonAfflictionViews({ ...person, afflictions: undefined })).toEqual([]);
+  });
+
+  it('derives observer tags in fixed order and caps them at three', () => {
+    const sim = makeSim();
+    sim.tick = 4809;
+    sim.weather = createWeatherState(sim.world, sim.tick);
+    const person = sim.people.find((p) => p.alive)!;
+    person.householdId = null;
+    person.bondId = 'B-test';
+    person.satiety = 5;
+    person.thirst = 5;
+    person.health = 30;
+    person.afflictions = [
+      {
+        id: `${person.id}:cold:${sim.tick}`,
+        kind: 'cold',
+        startedTick: sim.tick,
+        lastDamagedTick: sim.tick,
+        endedTick: null,
+        hours: 1,
+        totalLoss: 1,
+        minHealth: 30
+      }
+    ];
+    sim.civ.adaptation.outfits[person.id] = {
+      personId: person.id,
+      item: 'raincoat',
+      condition: 70,
+      madeTick: 1,
+      madeBy: person.id
+    };
+    const before = JSON.stringify(sim.toSnapshot());
+    const tags = buildPersonTags(sim, person);
+    expect(tags.map((t) => t.label)).toEqual(['在役债劳', '正在受寒', '腹中饥饿']);
+    expect(tags.every((t) => t.category === 'condition')).toBe(true);
+    expect(tags.every((t) => t.detail.length > 0)).toBe(true);
+    expect(new Set(tags.map((t) => t.id)).size).toBe(tags.length);
+    expect(JSON.stringify(sim.toSnapshot())).toBe(before);
+    // The next condition items are still in fixed order when the first one is gone.
+    person.bondId = null;
+    expect(buildPersonTags(sim, person).map((t) => t.label)).toEqual(['正在受寒', '腹中饥饿', '口渴缺水']);
+    person.afflictions = [];
+    expect(buildPersonTags(sim, person).map((t) => t.label)).toEqual([
+      '腹中饥饿',
+      '口渴缺水',
+      '身体虚弱'
+    ]);
+    person.satiety = 50;
+    person.thirst = 50;
+    person.health = 100;
+    person.attr = ATTR_DEFS.map(() => 10);
+    person.skills = {};
+    expect(buildPersonTags(sim, person).map((t) => t.label)).toEqual(['身披蓑衣']);
+  });
+
+  it('shows household facts before long-term aptitude and uses real attribute/skill grades', () => {
+    const sim = makeSim();
+    sim.advance(720);
+    sim.tick = 4809;
+    sim.weather = createWeatherState(sim.world, sim.tick);
+    const household = sim.civ.households.find((h) => h.fieldIds.length > 0)!;
+    expect(household).toBeDefined();
+    const head = sim.people.find((p) => p.id === household.headId)!;
+    expect(head.alive).toBe(true);
+    head.satiety = 50;
+    head.thirst = 50;
+    head.health = 100;
+    head.bondId = null;
+    head.afflictions = [];
+    delete sim.civ.adaptation.outfits[head.id];
+    sim.civ.debts.push({
+      id: 'D-tag-test',
+      settlementId: household.settlementId,
+      creditorHouseholdId: 'H-other',
+      debtorHouseholdId: household.id,
+      amount: 1,
+      issuedTick: 1,
+      dueTick: 2,
+      status: 'defaulted',
+      settledTick: 2,
+      bondId: null
+    });
+    head.attr = ATTR_DEFS.map((_, i) => (i === 0 ? 16 : 10));
+    let tags = buildPersonTags(sim, head);
+    expect(tags.map((t) => t.label)).toEqual(['户主', '有田者', '负债户']);
+    expect(tags.every((t) => t.category === 'household')).toBe(true);
+
+    // Without household facts, the highest attribute at 15 wins before any skill.
+    head.householdId = null;
+    head.attr = ATTR_DEFS.map((_, i) => (i === 8 ? 15 : 10));
+    head.skills = { 'test-skill': { grade: 99, xp: 0 } };
+    tags = buildPersonTags(sim, head);
+    expect(tags.map((t) => [t.label, t.category])).toEqual([['智力突出', 'aptitude']]);
+
+    // Otherwise the highest learned skill that reaches the documented grade threshold is shown.
+    head.attr = ATTR_DEFS.map(() => 10);
+    const def = sim.skillDefs[0];
+    head.skills = { [def.id]: { grade: 10, xp: 0 } };
+    tags = buildPersonTags(sim, head);
+    expect(tags.map((t) => [t.label, t.category])).toEqual([[`${def.name}熟练`, 'aptitude']]);
+    head.skills = { [def.id]: { grade: 9.9, xp: 0 } };
+    expect(buildPersonTags(sim, head)).toEqual([]);
   });
 });

@@ -152,4 +152,101 @@ describe('read-only life history', () => {
       expect(['owe', 'lent']).toContain(d.direction);
     }
   });
+
+  it('adds affliction episodes to the chronicle only when stored records exist', () => {
+    const sim = makeSim();
+    const person = sim.people.find((p) => p.alive)!;
+    person.afflictions = [
+      {
+        id: `${person.id}:hunger:1`,
+        kind: 'hunger',
+        startedTick: 1,
+        lastDamagedTick: 3,
+        endedTick: 15,
+        hours: 3,
+        totalLoss: 1.26,
+        minHealth: 55
+      },
+      {
+        id: `${person.id}:cold:10`,
+        kind: 'cold',
+        startedTick: 10,
+        lastDamagedTick: 25,
+        endedTick: null,
+        hours: 16,
+        totalLoss: 4.2,
+        minHealth: 12
+      }
+    ];
+    const before = JSON.stringify(sim.toSnapshot());
+    const entries = buildPersonLifeView(sim, person).chronicle.filter((e) => e.source === 'affliction');
+    expect(entries.map((e) => [e.kind, e.title, e.tick, e.certainty])).toEqual([
+      ['affliction', '受寒所伤', 10, 'recorded'],
+      ['affliction', '饥饿所伤', 1, 'recorded']
+    ]);
+    expect(entries[1].text).toContain('3 小时');
+    expect(entries[1].text).toContain('1.26');
+    expect(entries[1].text).toContain('55');
+    expect(entries[0].text).toContain('16 小时');
+    expect(entries[0].text).toContain('4.2');
+    expect(entries[0].text).toContain('12');
+    expect(JSON.stringify(sim.toSnapshot())).toBe(before);
+    const empty = sim.people.find((p) => p.alive && !(p.afflictions?.length));
+    expect(empty).toBeDefined();
+    expect(
+      buildPersonLifeView(sim, empty!).chronicle.filter((e) => e.source === 'affliction')
+    ).toEqual([]);
+  });
+
+  it('records field reclamation at the allocation tick from the real ledger field', () => {
+    const sim = makeSim();
+    sim.advance(SETTLE_TICKS);
+    const household = sim.civ.households.find((h) => h.fieldIds.length > 0)!;
+    expect(household).toBeDefined();
+    const member = sim.people.find((p) => household.memberIds.includes(p.id))!;
+    const life = buildPersonLifeView(sim, member);
+    const entries = life.chronicle.filter((e) => e.kind === 'field_claimed');
+    const claimedFields = household.fieldIds
+      .map((id) => sim.civ.fields.find((f) => f.id === id)!)
+      .filter((f) => f.claimedTick !== undefined);
+    expect(claimedFields.length).toBeGreaterThan(0);
+    expect(entries.length).toBe(claimedFields.length);
+    for (const field of claimedFields) {
+      const entry = entries.find((e) => e.tick === field.claimedTick && e.text.includes(field.id));
+      expect(entry).toBeDefined();
+      expect(entry!.source).toBe('field');
+      expect(entry!.certainty).toBe('derived');
+      expect(entry!.text).toContain('开垦');
+      if (field.sownTick !== null) expect(entry!.tick).toBeLessThanOrEqual(field.sownTick);
+    }
+  });
+
+  it('derives one opening-partner entry per actual partner relation and never invents one', () => {
+    const sim = makeSim();
+    const person = sim.people.find((p) => p.relations.some((r) => r.kind === 'partner'))!;
+    expect(person).toBeDefined();
+    const partners = person.relations.filter((r) => r.kind === 'partner');
+    const entries = buildPersonLifeView(sim, person).chronicle.filter(
+      (e) => e.kind === 'partner_from_start'
+    );
+    expect(entries.length).toBe(partners.length);
+    for (const entry of entries) {
+      expect(entry.source).toBe('partner');
+      expect(entry.tick).toBe(0);
+      expect(entry.title).toBe('开局已有伴侣');
+      expect(entry.certainty).toBe('derived');
+      expect(entry.text).toContain('开局关系账本中已有');
+    }
+    for (const partner of partners) {
+      const other = sim.people.find((p) => p.id === partner.otherId)!;
+      expect(entries.some((e) => e.text.includes(other.name))).toBe(true);
+    }
+    const unpaired = sim.people.find(
+      (p) => p.alive && !p.relations.some((r) => r.kind === 'partner')
+    );
+    expect(unpaired).toBeDefined();
+    expect(
+      buildPersonLifeView(sim, unpaired!).chronicle.filter((e) => e.source === 'partner')
+    ).toEqual([]);
+  });
 });

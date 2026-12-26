@@ -978,7 +978,8 @@ describe('settlement siting includes crop suitability (+4S) with no hard floor',
     // 基线在 599e29c（任务 6 改动前）用同一 seed/人口/世界尺寸跑出；+4S 对旧存档是每格同样的 +4，不应改变任何定居结果。
     // 任务 8 起 CivicState 多了 adaptation；任务 3 起快照 v3 多了逐时 weather 与 0.7.0 版本号，
     // 整份状态哈希因此变化，但定居人数 195 与 8 个聚落保持不变（旧存档无气候数组仍回退静态中性）。
-    // 这里的 53f8… 是包含 adaptation 与 weather 的 v3 快照哈希。
+    // 53f8… 是含 adaptation 与 weather 的 v3 基线；第三阶段在田块上新增 claimedTick，
+    // 所以整份状态哈希变为 61aa…。把 153 个 claimedTick 删掉后重新哈希仍是 53f8…。
     const sim = makeSim(20261224, 600, 64);
     delete sim.world.temperatureC;
     delete sim.world.precipitationMm;
@@ -988,7 +989,7 @@ describe('settlement siting includes crop suitability (+4S) with no hard floor',
     const settled = sim.people.filter((p) => p.settledTick !== null);
     expect(settled).toHaveLength(195);
     expect(sim.settlements).toHaveLength(8);
-    expect(sim.getStateHash()).toBe('53f8f7aa82f8fc8bf775755789854c7165b59e69423b078af1bce9f1f985754c');
+    expect(sim.getStateHash()).toBe('61aa8a257bd88513b5772afb74219b7ac6ceb3264c721f596573ed90cd4cc910');
   });
 });
 

@@ -89,6 +89,8 @@ export interface CivicField {
   failedHarvests: number;
   sowedBy: string | null;
   harvestedBy: string | null;
+  /** Tick when this household was allocated the plot; optional for old saves. */
+  claimedTick?: number;
 }
 
 export interface CivicDebt {
@@ -568,7 +570,8 @@ function claimField(
     grainProduced: 0,
     failedHarvests: 0,
     sowedBy: null,
-    harvestedBy: null
+    harvestedBy: null,
+    claimedTick: sim.tick
   };
 }
 

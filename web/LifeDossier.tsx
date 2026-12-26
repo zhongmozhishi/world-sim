@@ -8,7 +8,9 @@ const SOURCE_LABELS: Record<LifeChronicleEntry['source'], string> = {
   debt: '粮账',
   bond: '劳役册',
   outfit: '蓑衣',
-  event: '河谷大事'
+  event: '河谷大事',
+  affliction: '伤痛录',
+  partner: '伴侣簿'
 };
 
 const GENERATION_LABELS: Record<string, string> = {

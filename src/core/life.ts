@@ -1,4 +1,5 @@
 import type {
+  AfflictionKind,
   LifeBelongingsView,
   LifeBondView,
   LifeChronicleEntry,
@@ -42,6 +43,16 @@ const DEBT_STATUS_LABELS: Record<CivicDebt['status'], string> = {
   repaid: '已还清',
   defaulted: '已逾期'
 };
+
+const AFFLICTION_TITLES: Record<AfflictionKind, string> = {
+  cold: '受寒所伤',
+  hunger: '饥饿所伤',
+  thirst: '干渴所伤'
+};
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
 
 function personName(byId: Map<string, Person>, id: string | null | undefined): string {
   if (!id) return '佚名';
@@ -315,6 +326,36 @@ export function buildPersonLifeView(sim: WorldSimulation, person: Person): Perso
     });
   }
 
+  for (const record of person.afflictions ?? []) {
+    const span =
+      record.endedTick === null
+        ? `自 ${formatTick(record.startedTick)} 起，最近一次受损在 ${formatTick(record.lastDamagedTick)}，尚未结束`
+        : `自 ${formatTick(record.startedTick)} 起，至 ${formatTick(record.endedTick)} 结束`;
+    add({
+      tick: record.startedTick,
+      kind: 'affliction',
+      title: AFFLICTION_TITLES[record.kind],
+      text: `${span}；累计 ${record.hours} 小时受损，共损血 ${round2(record.totalLoss)}，其间最低健康 ${round2(record.minHealth)}。`,
+      source: 'affliction',
+      certainty: 'recorded'
+    });
+  }
+
+  // The current rule only pairs partners when the population is created.
+  for (const relation of person.relations) {
+    if (relation.kind !== 'partner') continue;
+    const other = byId.get(relation.otherId);
+    if (!other) continue;
+    add({
+      tick: 0,
+      kind: 'partner_from_start',
+      title: '开局已有伴侣',
+      text: `开局关系账本中已有 ${other.name}。这是开局时就有的伴侣关系，不是后来成婚。`,
+      source: 'partner',
+      certainty: 'derived'
+    });
+  }
+
   if (household) {
     add({
       tick: household.foundedTick,
@@ -326,6 +367,18 @@ export function buildPersonLifeView(sim: WorldSimulation, person: Person): Perso
     });
     for (const f of fields) {
       const who = household.headId === person.id ? '你所在的家户' : `你所在的${householdLabel(household, byId)}`;
+      if (f.claimedTick !== undefined) {
+        const fx = f.cell % sim.world.size;
+        const fz = Math.floor(f.cell / sim.world.size);
+        add({
+          tick: f.claimedTick,
+          kind: 'field_claimed',
+          title: '家户开垦',
+          text: `${who}在格 ${fx}, ${fz} 开垦了田块 ${f.id}；户册只记家户分得这块地，不记谁举的锄头。`,
+          source: 'field',
+          certainty: 'derived'
+        });
+      }
       if (f.sownTick !== null) {
         add({
           tick: f.sownTick,

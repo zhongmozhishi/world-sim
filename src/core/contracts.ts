@@ -743,7 +743,16 @@ export interface PersonDetail {
   tags?: PersonTagView[];
 }
 
-export type LifeChronicleSource = 'history' | 'household' | 'field' | 'debt' | 'bond' | 'outfit' | 'event';
+export type LifeChronicleSource =
+  | 'history'
+  | 'household'
+  | 'field'
+  | 'debt'
+  | 'bond'
+  | 'outfit'
+  | 'event'
+  | 'affliction'
+  | 'partner';
 
 export interface LifeChronicleEntry {
   id: string;

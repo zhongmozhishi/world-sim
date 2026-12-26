@@ -66,6 +66,11 @@ function clampPercent(value: number): number {
   return Math.max(0, Math.min(100, value));
 }
 
+/** 生息统计数字：未提供时显示破折号，避免把「旧快照没有该字段」误读成 0。 */
+function countText(value: number | undefined): string {
+  return value === undefined ? '—' : value.toLocaleString('en-US');
+}
+
 function pickInitialPerson(people: PersonLite[]): PersonLite | undefined {
   return (
     people.find((p) => p.age >= 26 && p.age <= 40 && p.state === 'wander') ??
@@ -449,7 +454,7 @@ function PersonDossier({
             <span>身边被记下的人</span>
             <span>{detail.relations.length} 条</span>
           </div>
-          <p className="relation-note">伴侣是这一版开局时的两两配对；共育者按共同生育的子女列出，不等同于伴侣，可以不止一人。</p>
+          <p className="relation-note">伴侣来自开局配对或后来运行时结成的婚配；共育者按共同生育的子女列出，不等同于伴侣，可以不止一人。</p>
           {detail.relations.length === 0 ? (
             <p className="empty-note">没有记录下任何亲属、伴侣或共育关系。</p>
           ) : (
@@ -527,9 +532,59 @@ function PersonDossier({
 
       {tab === 'now' && (
         <div className="tab-pane now-tab-pane" role="tabpanel">
-          <PersonNowDossier now={detail.now} afflictions={detail.afflictions} tags={detail.tags} />
+          <PersonNowDossier
+            now={detail.now}
+            afflictions={detail.afflictions}
+            tags={detail.tags}
+            lifecycle={detail.lifecycle}
+            sex={detail.sex}
+            onSelectPerson={(id) => {
+              if (id === detail.id) return;
+              preserveTabFor.current = id;
+              onSelect(id);
+            }}
+          />
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * 「此刻的河谷」顶部的生息小条：新生 · 妊娠 · 伴侣。
+ * 三个字段全是 undefined 的旧快照整行不渲染；缺其中某个时显示破折号。
+ */
+export function LifecycleStats({
+  births,
+  pregnancies,
+  pairs
+}: {
+  births?: number;
+  pregnancies?: number;
+  pairs?: number;
+}) {
+  if (births === undefined && pregnancies === undefined && pairs === undefined) return null;
+  return (
+    <div
+      className="stat-strip stat-strip-triple lifecycle-strip"
+      role="group"
+      aria-label="新生、妊娠与伴侣"
+    >
+      <div className="stat-cell">
+        <span className="stat-label">新生</span>
+        <span className="stat-value gold">{countText(births)}</span>
+        <span className="stat-sub">这一局里出生</span>
+      </div>
+      <div className="stat-cell">
+        <span className="stat-label">妊娠</span>
+        <span className="stat-value sage">{countText(pregnancies)}</span>
+        <span className="stat-sub">此刻怀着孩子</span>
+      </div>
+      <div className="stat-cell">
+        <span className="stat-label">伴侣</span>
+        <span className="stat-value">{countText(pairs)}</span>
+        <span className="stat-sub">此刻在世的伴侣对</span>
+      </div>
     </div>
   );
 }
@@ -991,6 +1046,11 @@ export default function App() {
                 <span>孩子 {stats.children.toLocaleString('en-US')}</span>
                 <span>地表采集存量 {Math.max(0, stats.forage).toLocaleString('en-US')}</span>
               </div>
+              <LifecycleStats
+                births={stats.births}
+                pregnancies={stats.pregnancies}
+                pairs={stats.pairs}
+              />
             </section>
 
             <section className="rail-section control-section">

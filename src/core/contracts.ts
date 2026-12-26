@@ -67,12 +67,30 @@ export interface Relation {
   otherId: string;
   kind: RelationKind;
   intensity: number;
+  /** 运行时才形成的伴侣关系记录形成时刻；开局已有关系或旧存档可缺省。 */
+  sinceTick?: number;
 }
 
 export interface TimelineEntry {
   tick: number;
   kind: string;
   text: string;
+}
+
+/** 当前正在进行的妊娠。只由运行时规则写入；旧存档的自然人没有这个字段。 */
+export interface PregnancyRecord {
+  conceivedTick: number;
+  /** 预产时刻；到此刻的下一次黎明，母亲若仍活着就生产。 */
+  dueTick: number;
+  /** 另一个亲本（运行时婚配的伴侣）的 id。 */
+  otherParentId: string;
+}
+
+/** 仅存运行时才出现的人口序；旧存档缺省时由模拟从 people 反推。 */
+export interface LifecycleState {
+  nextPersonNumber: number;
+  marriages: number;
+  births: number;
 }
 
 export interface Person {
@@ -110,6 +128,8 @@ export interface Person {
   history: TimelineEntry[];
   /** 可选：只记规则已经造成的三类健康损耗；旧存档缺省。 */
   afflictions?: AfflictionRecord[];
+  /** 可选：仅正在妊娠的活着的人有；旧存档缺省即 null。 */
+  pregnancy?: PregnancyRecord | null;
 }
 
 export interface GlobalEvent {
@@ -197,6 +217,12 @@ export interface WorldStats {
   /** Deaths whose cause was cold exposure; a subset of `deaths`, counted from the dead. */
   coldDeaths: number;
   forage: number;
+  /** 从模拟开始后由妊娠规则实际出生的孩子数（不含初始人口）。 */
+  births?: number;
+  /** 当前活着且正在妊娠的人数。 */
+  pregnancies?: number;
+  /** 当前两人互认伴侣的对数。 */
+  pairs?: number;
 }
 
 export type CivicStageId = 'S0' | 'S1' | 'S2' | 'S3' | 'S4';
@@ -741,6 +767,41 @@ export interface PersonDetail {
   now?: PersonNowView;
   afflictions?: AfflictionView[];
   tags?: PersonTagView[];
+  /** 家与生育的只读投影；旧 API 捕获或旧存档可能没有。 */
+  lifecycle?: PersonLifecycleView;
+}
+
+export interface PersonLifecycleView {
+  /** 现任伴侣（运行时婚配或开局已有）；没有则 null。 */
+  partner: {
+    id: string;
+    name: string;
+    alive: boolean;
+    pairedTick: number | null;
+    pairedLabel: string | null;
+  } | null;
+  /** 本人当前妊娠；没有则 null。 */
+  pregnancy: {
+    conceivedTick: number;
+    dueTick: number;
+    conceivedLabel: string;
+    dueLabel: string;
+    remainingHours: number;
+    otherParentId: string;
+    otherParentName: string;
+  } | null;
+  /** 与本人有 parent→child 关系的孩子，出生序由 birthTick/id 排。 */
+  children: Array<{
+    id: string;
+    name: string;
+    sex: Sex;
+    alive: boolean;
+    birthTick: number;
+    birthLabel: string;
+    ageYears: number;
+  }>;
+  /** 本人是被谁所生；初始人口按同一套既有关系读，运行时新人也有。 */
+  parents: Array<{ id: string; name: string; kind: 'mother' | 'father'; alive: boolean }>;
 }
 
 export type LifeChronicleSource =

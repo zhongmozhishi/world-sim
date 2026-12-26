@@ -188,6 +188,24 @@ export function buildWorldProgress(sim: WorldSimulation, civic: CivicOverview): 
     const name = sim.people.find((person) => person.id === firstFulfilled!.personId)?.name ?? firstFulfilled.personId;
     add('bondFulfilled', '首笔债劳抵满', firstFulfilled.tick, `${name} · ${firstFulfilled.rewardedHours} 工时`);
   }
+  // 第四阶段：运行时婚配与出生也会在史册上留下第一笔。旧快照没有这类记录时自然不出现。
+  const firstPartnership = sim.people
+    .flatMap((person) =>
+      person.history
+        .filter((entry) => entry.kind === 'partnership')
+        .map((entry) => ({ tick: entry.tick, personId: person.id }))
+    )
+    .sort((a, b) => a.tick - b.tick || a.personId.localeCompare(b.personId))[0];
+  if (firstPartnership) {
+    const names = sim.people
+      .filter((person) => person.relations.some((r) => r.kind === 'partner' && r.sinceTick === firstPartnership.tick))
+      .map((person) => person.name);
+    add('partnership', '第一对伴侣结成', firstPartnership.tick, names.join('、') || `第 ${firstPartnership.tick} tick`);
+  }
+  const firstBorn = sim.people
+    .filter((person) => person.birthTick >= 0)
+    .sort((a, b) => a.birthTick - b.birthTick || a.id.localeCompare(b.id))[0];
+  if (firstBorn) add('birth', '第一个新生孩子出生', firstBorn.birthTick, firstBorn.name);
   milestones.sort((a, b) => a.tick - b.tick);
 
   return { tick: sim.tick, revision: sim.revision, leader, distribution, next, milestones, recent };

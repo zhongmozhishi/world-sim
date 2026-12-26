@@ -7,9 +7,11 @@ import {
   type CivicSettlementDetail,
   type EmotionView,
   type GlobalEvent,
+  type LifecycleState,
   type Overview,
   type Person,
   type PersonDetail,
+  type PersonLifecycleView,
   type Settlement,
   type SkillDef,
   type SkillView,
@@ -23,11 +25,17 @@ import { buildPersonLifeView } from './life.js';
 import { buildPersonAfflictionViews, buildPersonNowView, buildPersonTags } from './present.js';
 import { RandomSource } from './rng.js';
 import { resolveCheck } from './checks.js';
-import { ageYearsAt, calendarAt, formatTick, TICKS_PER_YEAR } from './calendar.js';
+import { ageYearsAt, calendarAt, formatTick, formatYearSpan, TICKS_PER_YEAR } from './calendar.js';
 import { coldLossPerHour, type ClimateFactors } from './climate.js';
 import { adaptationHour, hasCompletedWork, outfitProtection, wearOutfitsForColdHour } from './adaptation.js';
 import { type WorldMap, generateWorld, normalizeSeed } from './worldgen.js';
 import { createPopulation } from './population.js';
+import {
+  attemptConceptions,
+  deliverDueBirths,
+  formPartnerships,
+  type LifecycleContext
+} from './lifecycle.js';
 import {
   WEATHER_VERSION,
   advanceWeather,
@@ -90,6 +98,29 @@ export interface SimSnapshot {
   settlements: Settlement[];
   civic?: CivicState;
   weather?: WeatherState;
+  /** 可选：运行时婚配/出生才需要的序号与累计数；旧存档缺省时从 people 反推。 */
+  lifecycle?: LifecycleState;
+}
+
+function maxPersonNumber(people: Person[]): number {
+  let max = 0;
+  for (const person of people) {
+    const match = /^P(\d+)$/.exec(person.id);
+    if (match) max = Math.max(max, Number(match[1]));
+  }
+  return max;
+}
+
+function normalizeLifecycle(value: unknown, people: Person[]): LifecycleState {
+  const fallbackBirths = people.filter((p) => p.birthTick >= 0).length;
+  const raw = value && typeof value === 'object' ? (value as Partial<LifecycleState>) : {};
+  const safeCount = (candidate: unknown, fallback: number) =>
+    typeof candidate === 'number' && Number.isFinite(candidate) && candidate >= 0 ? Math.floor(candidate) : fallback;
+  return {
+    nextPersonNumber: Math.max(maxPersonNumber(people) + 1, safeCount(raw.nextPersonNumber, 1)),
+    marriages: safeCount(raw.marriages, 0),
+    births: safeCount(raw.births, fallbackBirths)
+  };
 }
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -154,6 +185,7 @@ export class WorldSimulation {
   public skillDefs: SkillDef[];
   public rng: RandomSource;
   public civ: CivicState;
+  public lifecycle: LifecycleState;
   private byId: Map<string, Person>;
   private eventSeq = 0;
   private settlementSeq = 0;
@@ -177,8 +209,12 @@ export class WorldSimulation {
       skillDefs: this.skillDefs
     });
     this.civ = createCivState();
+    this.lifecycle = { nextPersonNumber: maxPersonNumber(this.people) + 1, marriages: 0, births: 0 };
     this.byId = new Map(this.people.map((p) => [p.id, p]));
-    for (const p of this.people) this.addHomeCount(p);
+    for (const p of this.people) {
+      if (p.pregnancy === undefined) p.pregnancy = null;
+      this.addHomeCount(p);
+    }
     this.revision = 0;
     this.weather = createWeatherState(this.world, 0);
   }
@@ -200,9 +236,11 @@ export class WorldSimulation {
     sim.settlements = snap.settlements;
     sim.skillDefs = skillDefs;
     sim.civ = normalizeCivicState(snap.civic);
+    sim.lifecycle = normalizeLifecycle(snap.lifecycle, sim.people);
     for (const p of sim.people) {
       if (p.householdId === undefined) p.householdId = null;
       if (p.bondId === undefined) p.bondId = null;
+      if (p.pregnancy === undefined) p.pregnancy = null;
     }
     sim.rng = new RandomSource(snap.seed);
     sim.byId = new Map(snap.people.map((p) => [p.id, p]));
@@ -233,7 +271,8 @@ export class WorldSimulation {
       events: this.events,
       settlements: this.settlements,
       civic: this.civ,
-      weather: this.weather
+      weather: this.weather,
+      lifecycle: this.lifecycle
     };
   }
 
@@ -380,6 +419,7 @@ export class WorldSimulation {
     for (const record of p.afflictions ?? []) {
       if (record.endedTick === null) record.endedTick = T;
     }
+    p.pregnancy = null;
     p.alive = false;
     this.removeHomeCount(p);
     p.deathTick = T;
@@ -819,8 +859,51 @@ export class WorldSimulation {
         this.world.forageStock[i] = Math.min(cap, Math.round((this.world.forageStock[i] + regen) * 100) / 100);
       }
     }
+    this.lifecycleDawn(now);
     this.refreshSettlements(now);
     civilizationDay(this, now);
+  }
+
+  /** 每逢黎明：婚配按周判定、受孕按月判定，到期妊娠当黎明生产。 */
+  private lifecycleDawn(now: number): void {
+    const ctx: LifecycleContext = {
+      people: this.people,
+      byId: this.byId,
+      households: this.civ.households,
+      rng: this.rng,
+      tick: now,
+      state: this.lifecycle,
+      worldSize: this.world.size
+    };
+    const pairs = formPartnerships(ctx);
+    for (const pair of pairs) {
+      const a = this.byId.get(pair.aId);
+      const b = this.byId.get(pair.bId);
+      if (!a || !b) continue;
+      this.emit(
+        now,
+        'partnership',
+        '两人结为伴侣',
+        `${a.name}（${a.id}）与${b.name}（${b.id}）结为伴侣，开始共同生活。`,
+        [a.id, b.id],
+        a.settlementId ?? undefined
+      );
+    }
+    attemptConceptions(ctx);
+    const births = deliverDueBirths(ctx);
+    for (const birth of births) {
+      this.addHomeCount(birth.child);
+      const mother = this.byId.get(birth.motherId);
+      const father = birth.fatherId ? this.byId.get(birth.fatherId) : undefined;
+      this.emit(
+        now,
+        'birth',
+        `${birth.child.name} 出生`,
+        `${birth.child.name}（${birth.child.id}）出生。母亲 ${mother?.name ?? birth.motherId}${father ? `，父亲 ${father.name}` : ''}。`,
+        [birth.child.id, birth.motherId, ...(birth.fatherId ? [birth.fatherId] : [])],
+        mother?.settlementId ?? undefined
+      );
+    }
   }
 
   /** Settlement is a late, observational grouping of people who already have a fixed home. */
@@ -994,6 +1077,8 @@ export class WorldSimulation {
     let food = 0;
     let sat = 0;
     let coldDeaths = 0;
+    let pregnancies = 0;
+    let partneredAlive = 0;
     const people = [] as Overview['people'];
     for (const p of this.people) {
       if (!p.alive) {
@@ -1001,6 +1086,8 @@ export class WorldSimulation {
         continue;
       }
       aliveCount++;
+      if (p.pregnancy) pregnancies++;
+      if (p.relations.some((r) => r.kind === 'partner' && this.byId.get(r.otherId)?.alive)) partneredAlive++;
       const age = ageYearsAt(p.birthTick, this.tick);
       if (age >= 16) adults++;
       else children++;
@@ -1043,7 +1130,10 @@ export class WorldSimulation {
         food,
         deaths: this.people.length - aliveCount,
         coldDeaths,
-        forage: Math.round(forage)
+        forage: Math.round(forage),
+        births: this.lifecycle.births,
+        pregnancies,
+        pairs: Math.floor(partneredAlive / 2)
       },
       people,
       settlements: activeSettlements,
@@ -1145,7 +1235,66 @@ export class WorldSimulation {
       life: buildPersonLifeView(this, p),
       now: buildPersonNowView(this, p),
       afflictions: buildPersonAfflictionViews(p),
-      tags: buildPersonTags(this, p)
+      tags: buildPersonTags(this, p),
+      lifecycle: this.buildPersonLifecycleView(p)
+    };
+  }
+
+  /** 只读的家与生育投影：现任伴侣、当前妊娠、孩子与父母。 */
+  private buildPersonLifecycleView(p: Person): PersonLifecycleView {
+    const now = this.tick;
+    const partnerRel =
+      p.relations.find((r) => r.kind === 'partner' && this.byId.get(r.otherId)?.alive) ??
+      p.relations.find((r) => r.kind === 'partner');
+    const partnerPerson = partnerRel ? this.byId.get(partnerRel.otherId) : undefined;
+    const pairedTick = partnerRel?.sinceTick ?? null;
+    const pregnancy = p.alive && p.pregnancy ? p.pregnancy : null;
+    const otherParent = pregnancy ? this.byId.get(pregnancy.otherParentId) : undefined;
+    const children = p.relations
+      .filter((r) => r.kind === 'child')
+      .map((r) => this.byId.get(r.otherId))
+      .filter((child): child is Person => !!child)
+      .sort((a, b) => a.birthTick - b.birthTick || a.id.localeCompare(b.id))
+      .map((child) => ({
+        id: child.id,
+        name: child.name,
+        sex: child.sex,
+        alive: child.alive,
+        birthTick: child.birthTick,
+        birthLabel: child.birthTick < 0
+          ? `开局前约 ${formatYearSpan(Math.abs(child.birthTick))}`
+          : formatTick(child.birthTick),
+        ageYears: Math.round(ageYearsAt(child.birthTick, now) * 10) / 10
+      }));
+    const parents = (['mother', 'father'] as const).flatMap((kind) => {
+      const rel = p.relations.find((r) => r.kind === kind);
+      const person = rel ? this.byId.get(rel.otherId) : undefined;
+      return person ? [{ id: person.id, name: person.name, kind, alive: person.alive }] : [];
+    });
+    return {
+      partner:
+        partnerRel && partnerPerson
+          ? {
+              id: partnerPerson.id,
+              name: partnerPerson.name,
+              alive: partnerPerson.alive,
+              pairedTick,
+              pairedLabel: pairedTick !== null ? formatTick(pairedTick) : null
+            }
+          : null,
+      pregnancy: pregnancy
+        ? {
+            conceivedTick: pregnancy.conceivedTick,
+            dueTick: pregnancy.dueTick,
+            conceivedLabel: formatTick(pregnancy.conceivedTick),
+            dueLabel: formatTick(pregnancy.dueTick),
+            remainingHours: Math.max(0, pregnancy.dueTick - now),
+            otherParentId: pregnancy.otherParentId,
+            otherParentName: otherParent?.name ?? pregnancy.otherParentId
+          }
+        : null,
+      children,
+      parents
     };
   }
 }

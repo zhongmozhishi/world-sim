@@ -249,4 +249,52 @@ describe('read-only life history', () => {
       buildPersonLifeView(sim, unpaired!).chronicle.filter((e) => e.source === 'partner')
     ).toEqual([]);
   });
+
+  it('titles partnership, pregnancy and birth history and never back-dates a runtime pairing', () => {
+    const sim = makeSim();
+    sim.advance(SETTLE_TICKS);
+    const pairedAtRuntime = sim.people.find((p) =>
+      p.relations.some((r) => r.kind === 'partner' && r.sinceTick !== undefined)
+    );
+    expect(pairedAtRuntime).toBeDefined();
+    const relation = pairedAtRuntime!.relations.find(
+      (r) => r.kind === 'partner' && r.sinceTick !== undefined
+    )!;
+    const recorded = pairedAtRuntime!.history.find((h) => h.kind === 'partnership');
+    expect(recorded).toBeDefined();
+
+    const life = buildPersonLifeView(sim, pairedAtRuntime!);
+    // A runtime marriage is not an opening-ledger relationship.
+    expect(life.chronicle.some((e) => e.kind === 'partner_from_start')).toBe(false);
+    expect(life.chronicle.some((e) => e.source === 'partner')).toBe(false);
+    const partnership = life.chronicle.find((e) => e.kind === 'partnership');
+    expect(partnership).toMatchObject({
+      title: '结为伴侣',
+      tick: relation.sinceTick,
+      source: 'history',
+      certainty: 'recorded',
+      text: recorded!.text
+    });
+    // The partner still appears in the read-only lineage, just without a start-of-game claim.
+    expect(life.lineage.nodes.some((n) => n.id === relation.otherId && n.relation === '伴侣')).toBe(true);
+
+    // Pregnancy history written by the lifecycle core is titled, not left as a generic '个人经历'.
+    const expectant = sim.people.find((p) => p.history.some((h) => h.kind === 'pregnancy'));
+    expect(expectant).toBeDefined();
+    const pregnancy = buildPersonLifeView(sim, expectant!).chronicle.find(
+      (e) => e.kind === 'pregnancy'
+    );
+    expect(pregnancy).toBeDefined();
+    expect(pregnancy!.title).toBe('怀有身孕');
+    expect(pregnancy!.certainty).toBe('recorded');
+
+    // Birth history uses the same title table (no birth has fallen due yet at this tick).
+    pairedAtRuntime!.history.push({
+      tick: 700,
+      kind: 'birth',
+      text: '孩子测试（P-test）于第1年 1月2日 04:00（tick 700）出生，母亲是测试之母（P-mother）。'
+    });
+    const birth = buildPersonLifeView(sim, pairedAtRuntime!).chronicle.find((e) => e.kind === 'birth');
+    expect(birth).toMatchObject({ title: '孩子出生', tick: 700, source: 'history', certainty: 'recorded' });
+  });
 });

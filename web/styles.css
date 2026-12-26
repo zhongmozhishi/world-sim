@@ -6039,3 +6039,200 @@ input:focus-visible {
   font-size: 9px;
   line-height: 1.6;
 }
+
+/* 第四阶段 · 生息：顶部统计小条与「家与新生」只读区 */
+
+.stat-strip.stat-strip-triple {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 8px;
+}
+
+.lifecycle-strip .stat-cell {
+  min-width: 0;
+  padding: 8px 9px 7px;
+}
+
+.lifecycle-strip .stat-value {
+  font-size: 16px;
+}
+
+.lifecycle-strip .stat-label,
+.lifecycle-strip .stat-sub {
+  overflow-wrap: anywhere;
+}
+
+.now-family .family-list {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+
+.family-row {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 9px;
+  background: var(--panel-deep);
+}
+
+.family-row dt {
+  color: var(--faint);
+  font-size: 8.5px;
+  letter-spacing: 0.06em;
+  line-height: 1.65;
+}
+
+.family-row dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.family-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 7px;
+  min-width: 0;
+}
+
+.family-name {
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.family-link {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--gold-soft);
+  font: inherit;
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.55;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.family-link:hover {
+  color: var(--gold);
+}
+
+.family-link:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.family-main {
+  display: block;
+  color: var(--ink);
+  font-size: 10px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.family-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--faint);
+  font-size: 8.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.family-none {
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.6;
+}
+
+.family-kin {
+  flex: none;
+  padding: 1px 5px;
+  border: 1px solid var(--line-strong);
+  color: var(--muted);
+  font-size: 8px;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.family-kin.is-mother {
+  border-color: rgba(221, 152, 135, 0.32);
+  color: #e2b5aa;
+}
+
+.family-kin.is-father {
+  border-color: rgba(121, 183, 208, 0.3);
+  color: #add1df;
+}
+
+.family-state {
+  flex: none;
+  color: var(--muted);
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+.family-state.is-alive {
+  color: var(--sage);
+}
+
+.family-state.is-gone {
+  color: var(--rose);
+}
+
+.family-members {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.family-members > li {
+  min-width: 0;
+}
+
+.now-family .now-footnote {
+  margin-top: 8px;
+}
+
+@media (max-width: 520px) {
+  .lifecycle-strip .stat-cell {
+    padding: 7px 7px 6px;
+  }
+
+  .lifecycle-strip .stat-value {
+    font-size: 15px;
+  }
+
+  .lifecycle-strip .stat-sub {
+    font-size: 7.5px;
+    line-height: 1.45;
+  }
+
+  .family-row {
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 6px;
+    padding: 7px 7px;
+  }
+
+  .family-row dt {
+    font-size: 8px;
+  }
+}

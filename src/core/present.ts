@@ -76,6 +76,17 @@ export function buildPersonTags(sim: WorldSimulation, person: Person): PersonTag
   };
 
   // Current situation, in its fixed order.
+  // A pregnancy is the most immediate condition; it goes first so the three-tag
+  // cap can never drop it behind an ordinary hardship or an outfit.
+  if (person.pregnancy) {
+    const dueTick = person.pregnancy.dueTick;
+    add({
+      id: 'condition:pregnancy',
+      label: '正在妊娠',
+      category: 'condition',
+      detail: `预产 ${formatTick(dueTick)}（tick ${dueTick}）；此刻正怀着孩子。`
+    });
+  }
   if (person.bondId !== null) {
     add({
       id: 'condition:bond',

@@ -1,18 +1,201 @@
-import type { AfflictionView, PersonNowView, PersonTagView } from '../src/core/contracts.js';
+import type {
+  AfflictionView,
+  PersonLifecycleView,
+  PersonNowView,
+  PersonTagView,
+  Sex
+} from '../src/core/contracts.js';
 
 function num(value: number | null | undefined, digits = 1): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
   return value.toFixed(digits);
 }
 
+/** 剩余小时保留一位小数，整数不拖 .0；非有限值退回破折号。 */
+function hourText(hours: number): string {
+  if (!Number.isFinite(hours)) return '—';
+  const rounded = Math.round(hours * 10) / 10;
+  return Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(1);
+}
+
+/** 年龄同样保留至多一位小数。 */
+function ageText(age: number): string {
+  if (!Number.isFinite(age)) return '—';
+  const rounded = Math.round(age * 10) / 10;
+  return Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(1);
+}
+
+function familyPersonRef(
+  id: string,
+  name: string,
+  onSelectPerson?: (id: string) => void
+) {
+  if (!onSelectPerson) return <strong className="family-name">{name}</strong>;
+  return (
+    <button
+      type="button"
+      className="family-link"
+      onClick={() => onSelectPerson(id)}
+      title={`查看 ${name} 的人物档案`}
+    >
+      {name}
+    </button>
+  );
+}
+
+/**
+ * 「家与新生」：只读投影 detail.lifecycle。
+ * 旧 API 快照没有 lifecycle 时只留一行空态说明，不补写任何亲属。
+ */
+function FamilySection({
+  alive,
+  lifecycle,
+  sex,
+  onSelectPerson
+}: {
+  alive: boolean;
+  lifecycle: PersonLifecycleView | undefined;
+  sex?: Sex;
+  onSelectPerson?: (id: string) => void;
+}) {
+  if (!lifecycle) {
+    return (
+      <section className="now-section now-family" aria-label="家与新生">
+        <div className="now-heading"><span>家与新生</span><small>伴侣、妊娠与血缘 · 只读</small></div>
+        <p className="now-empty">
+          这份档案来自没有「家与新生」记录的旧版快照，伴侣、妊娠、子女与父母暂无记录。
+        </p>
+      </section>
+    );
+  }
+  const { partner, pregnancy, children, parents } = lifecycle;
+  // 妊娠栏只对正在妊娠的人或女性出现：不要对男性说「此刻没有妊娠」。
+  const showPregnancy = pregnancy !== null || (alive && sex === 'f');
+  return (
+    <section className="now-section now-family" aria-label="家与新生">
+      <div className="now-heading">
+        <span>家与新生</span>
+        <small>{showPregnancy ? '伴侣、妊娠与血缘 · 只读' : '伴侣、子女与血缘 · 只读'}</small>
+      </div>
+      <dl className="family-list">
+        <div className="family-row">
+          <dt>伴侣</dt>
+          <dd>
+            {partner ? (
+              <>
+                <span className="family-line">
+                  {familyPersonRef(partner.id, partner.name, onSelectPerson)}
+                  {!partner.alive && <span className="family-state is-gone">已故</span>}
+                </span>
+                <span className="family-sub">
+                  {partner.pairedLabel
+                    ? `自 ${partner.pairedLabel} 起为伴侣`
+                    : '开局已有伴侣 · 成对时刻无记录'}
+                </span>
+              </>
+            ) : (
+              <span className="family-none">尚未有伴侣</span>
+            )}
+          </dd>
+        </div>
+
+        {showPregnancy && (
+          <div className="family-row">
+            <dt>妊娠</dt>
+            <dd>
+              {!alive ? (
+                <span className="family-none">已故，不再把妊娠记为进行中</span>
+              ) : pregnancy ? (
+                <>
+                  <span className="family-main">
+                    正在妊娠 · 自 {pregnancy.conceivedLabel} 起 · 预产 {pregnancy.dueLabel} · 还剩{' '}
+                    {hourText(pregnancy.remainingHours)} 小时
+                  </span>
+                  <span className="family-sub">
+                    另一亲本：
+                    {familyPersonRef(pregnancy.otherParentId, pregnancy.otherParentName, onSelectPerson)}
+                  </span>
+                </>
+              ) : (
+                <span className="family-none">此刻没有妊娠</span>
+              )}
+            </dd>
+          </div>
+        )}
+
+        <div className="family-row">
+          <dt>子女</dt>
+          <dd>
+            {children.length === 0 ? (
+              <span className="family-none">还没有子女记录</span>
+            ) : (
+              <ul className="family-members">
+                {children.map((child) => (
+                  <li key={child.id}>
+                    <span className="family-line">
+                      {familyPersonRef(child.id, child.name, onSelectPerson)}
+                      <span className={`family-state ${child.alive ? 'is-alive' : 'is-gone'}`}>
+                        {child.alive ? '在世' : '已故'}
+                      </span>
+                    </span>
+                    <span className="family-sub">
+                      约 {ageText(child.ageYears)} 岁 · 出生 {child.birthLabel || '时刻无记录'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </dd>
+        </div>
+
+        <div className="family-row">
+          <dt>父母</dt>
+          <dd>
+            {parents.length === 0 ? (
+              <span className="family-none">没有父母的记录</span>
+            ) : (
+              <ul className="family-members">
+                {parents.map((parent) => (
+                  <li key={`${parent.kind}-${parent.id}`}>
+                    <span className="family-line">
+                      <span className={`family-kin is-${parent.kind}`}>
+                        {parent.kind === 'mother' ? '母亲' : '父亲'}
+                      </span>
+                      {familyPersonRef(parent.id, parent.name, onSelectPerson)}
+                      <span className={`family-state ${parent.alive ? 'is-alive' : 'is-gone'}`}>
+                        {parent.alive ? '在世' : '已故'}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </dd>
+        </div>
+      </dl>
+      <p className="now-footnote">
+        只读展示已记下的{showPregnancy ? '伴侣、妊娠与亲子关系' : '伴侣、子女与亲子关系'}；没有记录的亲属不会被补写。
+      </p>
+    </section>
+  );
+}
+
 export function PersonNowDossier({
   now,
   afflictions,
-  tags
+  tags,
+  lifecycle,
+  sex,
+  onSelectPerson
 }: {
   now: PersonNowView | undefined;
   afflictions?: AfflictionView[];
   tags?: PersonTagView[];
+  /** 家与生育的只读投影；旧 API 快照可能没有这一块。 */
+  lifecycle?: PersonLifecycleView;
+  /** 由档案的 sex 传入，仅用于决定是否显示女性专属的「此刻没有妊娠」空态。 */
+  sex?: Sex;
+  onSelectPerson?: (id: string) => void;
 }) {
   if (!now) {
     return <p className="empty-note">这份档案来自没有「此刻」投影的旧版快照，只能读取已有的档案字段。</p>;
@@ -131,6 +314,13 @@ export function PersonNowDossier({
           <p className="now-empty">还没有立户，所以没有户仓、四材或田块。</p>
         )}
       </section>
+
+      <FamilySection
+        alive={now.alive}
+        lifecycle={lifecycle}
+        sex={sex}
+        onSelectPerson={onSelectPerson}
+      />
 
       <section className="now-section">
         <div className="now-heading"><span>伤痛录</span><small>只记真实健康损耗，含已结束</small></div>

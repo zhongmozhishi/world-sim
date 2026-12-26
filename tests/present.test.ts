@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ATTR_DEFS, type SkillDef } from '../src/core/contracts.js';
+import { formatTick } from '../src/core/calendar.js';
 import {
   buildPersonAfflictionViews,
   buildPersonNowView,
@@ -187,6 +188,42 @@ describe('read-only present projection', () => {
     person.attr = ATTR_DEFS.map(() => 10);
     person.skills = {};
     expect(buildPersonTags(sim, person).map((t) => t.label)).toEqual(['身披蓑衣']);
+  });
+
+  it('puts an ongoing pregnancy first among condition tags and leaves the no-pregnancy order unchanged', () => {
+    const sim = makeSim();
+    sim.tick = 4809;
+    sim.weather = createWeatherState(sim.world, sim.tick);
+    const person = sim.people.find((p) => p.alive)!;
+    person.householdId = null;
+    person.bondId = 'B-test';
+    person.satiety = 5;
+    person.thirst = 5;
+    person.health = 30;
+    person.afflictions = [];
+    const baseline = ['condition:bond', 'condition:hungry', 'condition:thirsty'];
+    expect(buildPersonTags(sim, person).map((t) => t.id)).toEqual(baseline);
+
+    const dueTick = 6500;
+    person.pregnancy = { conceivedTick: dueTick - 6480, dueTick, otherParentId: 'P-other' };
+    const before = JSON.stringify(sim.toSnapshot());
+    const tags = buildPersonTags(sim, person);
+    // The pregnancy is the first condition even though three other tags already exist.
+    expect(tags.map((t) => t.id)).toEqual(['condition:pregnancy', 'condition:bond', 'condition:hungry']);
+    expect(tags[0]).toMatchObject({ label: '正在妊娠', category: 'condition' });
+    expect(tags[0].detail).toContain('预产');
+    expect(tags[0].detail).toContain(formatTick(dueTick));
+    expect(new Set(tags.map((t) => t.id)).size).toBe(tags.length);
+    expect(JSON.stringify(sim.toSnapshot())).toBe(before);
+
+    // Without a pregnancy the previous order is untouched.
+    person.pregnancy = null;
+    expect(buildPersonTags(sim, person).map((t) => t.id)).toEqual(baseline);
+
+    // The dead are never labelled as pregnant, even if a stale record is left behind.
+    person.pregnancy = { conceivedTick: 10, dueTick, otherParentId: 'P-other' };
+    person.alive = false;
+    expect(buildPersonTags(sim, person)).toEqual([]);
   });
 
   it('shows household facts before long-term aptitude and uses real attribute/skill grades', () => {

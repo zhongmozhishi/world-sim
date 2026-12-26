@@ -28,7 +28,10 @@ const HISTORY_TITLES: Record<string, string> = {
   civic_bond: '以工抵债',
   civic_released: '债劳解除',
   civic_authority: '成为裁断者',
-  civic_harvest_failed: '旱歉失收'
+  civic_harvest_failed: '旱歉失收',
+  partnership: '结为伴侣',
+  pregnancy: '怀有身孕',
+  birth: '孩子出生'
 };
 
 const FIELD_STATUS_LABELS: Record<CivicField['status'], string> = {
@@ -341,9 +344,11 @@ export function buildPersonLifeView(sim: WorldSimulation, person: Person): Perso
     });
   }
 
-  // The current rule only pairs partners when the population is created.
+  // Only partners from the opening ledger get the derived "from the start" entry.
+  // Runtime marriages carry `sinceTick` and already have their recorded
+  // `partnership` history, so they must not be back-dated to tick 0.
   for (const relation of person.relations) {
-    if (relation.kind !== 'partner') continue;
+    if (relation.kind !== 'partner' || relation.sinceTick !== undefined) continue;
     const other = byId.get(relation.otherId);
     if (!other) continue;
     add({

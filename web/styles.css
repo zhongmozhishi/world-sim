@@ -5144,6 +5144,16 @@ input:focus-visible {
   border-color: var(--rose);
 }
 
+.life-entry.source-affliction .life-entry-dot {
+  border-color: var(--rose);
+  background: rgba(196, 104, 112, 0.3);
+}
+
+.life-entry.source-partner .life-entry-dot {
+  border-color: #b895c8;
+  background: rgba(184, 149, 200, 0.24);
+}
+
 .life-entry-body {
   min-width: 0;
 }
@@ -5717,6 +5727,24 @@ input:focus-visible {
 .now-affliction.is-mild { border-left-color: var(--gold); }
 .now-affliction.is-moderate { border-left-color: #d8a465; }
 .now-affliction.is-severe { border-left-color: var(--rose); }
+
+.now-affliction-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.now-affliction-head em {
+  font-style: normal;
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.now-affliction.is-active .now-affliction-head em { color: var(--gold-soft); }
+.now-affliction.is-ended { background: transparent; border-left-color: var(--line-strong); opacity: 0.78; }
 
 .now-tag {
   display: inline-flex;

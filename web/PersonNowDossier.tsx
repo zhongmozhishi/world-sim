@@ -1,15 +1,25 @@
-import type { PersonNowView } from '../src/core/contracts.js';
+import type { AfflictionView, PersonNowView, PersonTagView } from '../src/core/contracts.js';
 
 function num(value: number | null | undefined, digits = 1): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
   return value.toFixed(digits);
 }
 
-export function PersonNowDossier({ now }: { now: PersonNowView | undefined }) {
+export function PersonNowDossier({
+  now,
+  afflictions,
+  tags
+}: {
+  now: PersonNowView | undefined;
+  afflictions?: AfflictionView[];
+  tags?: PersonTagView[];
+}) {
   if (!now) {
     return <p className="empty-note">这份档案来自没有「此刻」投影的旧版快照，只能读取已有的档案字段。</p>;
   }
   const h = now.household;
+  const afflictionList = afflictions ?? now.activeAfflictions ?? [];
+  const tagList = tags ?? now.tags ?? [];
   return (
     <div className="now-pane">
       <div className="now-lede">
@@ -122,30 +132,42 @@ export function PersonNowDossier({ now }: { now: PersonNowView | undefined }) {
         )}
       </section>
 
-      {now.activeAfflictions.length > 0 && (
-        <section className="now-section">
-          <div className="now-heading"><span>正在发作的伤痛</span><small>只记真实健康损耗</small></div>
+      <section className="now-section">
+        <div className="now-heading"><span>伤痛录</span><small>只记真实健康损耗，含已结束</small></div>
+        {afflictionList.length > 0 ? (
           <div className="now-affliction-list">
-            {now.activeAfflictions.map((a) => (
-              <div key={a.id} className={`now-affliction is-${a.severity}`}>
-                <strong>{a.label}</strong>
-                <span>{a.severityLabel} · 已持续 {a.hours} 小时 · 累计损血 {num(a.totalLoss, 2)}</span>
+            {afflictionList.map((a) => (
+              <div key={a.id} className={`now-affliction is-${a.severity} is-${a.status}`}>
+                <div className="now-affliction-head">
+                  <strong>{a.label}</strong>
+                  <em>{a.statusLabel}</em>
+                </div>
+                <span>
+                  {a.severityLabel} · {a.status === 'active' ? `已持续 ${a.hours} 小时` : `共 ${a.hours} 小时`}
+                  {' · '}累计损血 {num(a.totalLoss, 2)} · 最低健康 {num(a.minHealth, 1)}
+                </span>
+                <span>
+                  {a.startedLabel} 起 · 最近受损 {a.lastDamagedLabel}
+                  {a.status === 'ended' && a.endedLabel ? ` · ${a.endedLabel} 结束` : ''}
+                </span>
               </div>
             ))}
           </div>
-        </section>
-      )}
+        ) : (
+          <p className="now-footnote">还没有记下由受寒、饥饿或干渴造成的伤痛。</p>
+        )}
+      </section>
 
       <section className="now-section">
         <div className="now-heading"><span>观察者注记</span><small>由当前状态派生，不写入存档</small></div>
-        {now.tags.length > 0 ? (
+        {tagList.length > 0 ? (
           <div className="now-tags">
-            {now.tags.map((t) => (
+            {tagList.map((t) => (
               <span key={t.id} className={`now-tag is-${t.category}`} title={t.detail}>{t.label}</span>
             ))}
           </div>
         ) : (
-          <p className="now-footnote">此刻没有足够状态生出词条。</p>
+          <p className="now-footnote">没有足够记录生出词条。</p>
         )}
       </section>
     </div>

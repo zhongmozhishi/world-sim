@@ -527,7 +527,7 @@ function PersonDossier({
 
       {tab === 'now' && (
         <div className="tab-pane now-tab-pane" role="tabpanel">
-          <PersonNowDossier now={detail.now} />
+          <PersonNowDossier now={detail.now} afflictions={detail.afflictions} tags={detail.tags} />
         </div>
       )}
     </div>

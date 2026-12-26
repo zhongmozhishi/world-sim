@@ -1,6 +1,6 @@
 # 四季、天气与观察层 实现计划
 
-> **面向 AI 代理的工作者：** 必需子技能：使用 superpowers:subagent-driven-development（推荐）或 superpowers:executing-plans 逐任务实现此计划。步骤使用复选框（`- [ ]`）语法来跟踪进度。
+> **面向 AI 代理的工作者：** 必需子技能：使用 superpowers:subagent-driven-development（推荐）或 superpowers:executing-plans 逐任务实现此计划。步骤使用复选框（`- [x]`）语法来跟踪进度。
 
 **目标：** 让 5,000 人的河谷有真正的四季和逐格天气：气温、云水、降水、风随时间演变，进入人的体温、取食、田块与植被；观察者在近处能看见并读到局部天气，从高空能切换地形、等高线、气象云图和人口分布四种预览。
 
@@ -75,10 +75,10 @@ describe('weather primitives', () => {
 ```
 
 **步骤：**
-- [ ] 创建 `tests/weather.test.ts`，跑 `npx vitest run tests/weather.test.ts`，确认因找不到模块而失败。
-- [ ] 实现上述类型、季节、qSat、网格与初始化。不要接 simulation / UI。
-- [ ] 跑 `npx vitest run tests/weather.test.ts` 和 `npm run typecheck`，应通过。
-- [ ] 提交：`git add src/core/weather.ts tests/weather.test.ts && git commit -m "feat(core): add seasonal weather state and grid helpers"`。
+- [x] 创建 `tests/weather.test.ts`，跑 `npx vitest run tests/weather.test.ts`，确认因找不到模块而失败。
+- [x] 实现上述类型、季节、qSat、网格与初始化。不要接 simulation / UI。
+- [x] 跑 `npx vitest run tests/weather.test.ts` 和 `npm run typecheck`，应通过。
+- [x] 提交：`git add src/core/weather.ts tests/weather.test.ts && git commit -m "feat(core): add seasonal weather state and grid helpers"`。
 
 ---
 
@@ -112,9 +112,9 @@ export function weatherOverview(world: WorldData, state: WeatherState): WeatherO
 - 测旧世界缺 `temperatureC/precipitationMm` 时返回 neutral climate。
 
 **步骤：**
-- [ ] 先加测试，跑出 `advanceWeather is not a function` 等红灯。
-- [ ] 实现 `advanceWeather` / `sampleWeather` / `weatherClimateAt` / `weatherOverview`；若 30 日无雨先只调参数/符号（确认风平流方向与 `C` 潜热），不得改测试断言来绕过。
-- [ ] `npx vitest run tests/weather.test.ts`、`npm run typecheck` 绿。提交：`git add src/core/weather.ts tests/weather.test.ts && git commit -m "feat(core): advance seasonal weather and derive climate factors"`。
+- [x] 先加测试，跑出 `advanceWeather is not a function` 等红灯。
+- [x] 实现 `advanceWeather` / `sampleWeather` / `weatherClimateAt` / `weatherOverview`；若 30 日无雨先只调参数/符号（确认风平流方向与 `C` 潜热），不得改测试断言来绕过。
+- [x] `npx vitest run tests/weather.test.ts`、`npm run typecheck` 绿。提交：`git add src/core/weather.ts tests/weather.test.ts && git commit -m "feat(core): advance seasonal weather and derive climate factors"`。
 
 ---
 
@@ -141,9 +141,9 @@ export function weatherOverview(world: WorldData, state: WeatherState): WeatherO
 - 回归：`tests/climate-simulation.test.ts`, `tests/civ.test.ts`, `tests/adaptation*` 全绿。
 
 **步骤：**
-- [ ] 先加集成测试并确认红灯。
-- [ ] 改 contracts/simulation/civ/adaptation；`npm test`、`npm run typecheck` 全绿。
-- [ ] 提交：`git add -A && git commit -m "feat(core): drive survival and fields with hourly weather"`。
+- [x] 先加集成测试并确认红灯。
+- [x] 改 contracts/simulation/civ/adaptation；`npm test`、`npm run typecheck` 全绿。
+- [x] 提交：`git add -A && git commit -m "feat(core): drive survival and fields with hourly weather"`。
 
 ---
 
@@ -187,7 +187,7 @@ export function densityColor(value:number, max:number): string;
 - 测试：构造 3×3 `elevationMeters` 与简单 `heights`，断言 100m 线数 >0、500 线 `major=true`、全低于阈值空、坐标落在范围内、总体线端不 NaN；人口密度把 4 个点放四角时 counts 和 sum 等于 4、max=1；颜色函数对 0 透明和高降水不透明有断言。
 
 **步骤：**
-- [ ] 写测试先失败 → 实现 → `npx vitest run tests/mapLayers.test.ts` → `npm run typecheck` → 提交 `feat(web): add contour and population map helpers`。
+- [x] 写测试先失败 → 实现 → `npx vitest run tests/mapLayers.test.ts` → `npm run typecheck` → 提交 `feat(web): add contour and population map helpers`。
 
 ---
 
@@ -219,11 +219,11 @@ export function densityColor(value:number, max:number): string;
 ### 任务 7：全量验收、文档与截图
 
 **步骤：**
-- [ ] `npm test`、`npm run typecheck`、`npm run build`、`npm run verify:civic` 全部通过（旧回归不许为了新天气改弱）。
-- [ ] `npm run dev` 起 5173/8788；对默认种子 20261224 截 `docs/screenshots/09-weather-*.png` 至少地形/等高线/云图/人口四模式，再用 Playwright 拉近相机验证 HUD/粒子，1440×900 与 390×844 无横向溢出。
-- [ ] 更新 `docs/discussions/round-47-seasons-weather-observation.md`（用户愿景、实现内容、验证、未做：物候/积温/播种日历/真实GCM、旧快照载入天气、`verify:civic` 结果），`docs/discussions/README.md` 当前轮改 47；README 加天气/四季/四模式入口与截图、SIM_VERSION 0.7.0；`.superpowers/sdd/progress.md` 记录完成。
-- [ ] `git status` 清掉临时探针文件，只留应提交内容；`git add -A && git commit -m "feat: add seasonal weather and observer map layers"`。
-- [ ] 最终回复只给结果、如何看（npm run dev → http://127.0.0.1:5173）、验证数字和未做事项；不要夸大准确气象/未实现物候。
+- [x] `npm test`、`npm run typecheck`、`npm run build`、`npm run verify:civic` 全部通过（旧回归不许为了新天气改弱）。
+- [x] `npm run dev` 起 5173/8788；对默认种子 20261224 截 `docs/screenshots/09-weather-*.png` 至少地形/等高线/云图/人口四模式，再用 Playwright 拉近相机验证 HUD/粒子，1440×900 与 390×844 无横向溢出。
+- [x] 更新 `docs/discussions/round-47-seasons-weather-observation.md`（用户愿景、实现内容、验证、未做：物候/积温/播种日历/真实GCM、旧快照载入天气、`verify:civic` 结果），`docs/discussions/README.md` 当前轮改 47；README 加天气/四季/四模式入口与截图、SIM_VERSION 0.7.0；`.superpowers/sdd/progress.md` 记录完成。
+- [x] `git status` 清掉临时探针文件，只留应提交内容；`git add -A && git commit -m "feat: add seasonal weather and observer map layers"`。
+- [x] 最终回复只给结果、如何看（npm run dev → http://127.0.0.1:5173）、验证数字和未做事项；不要夸大准确气象/未实现物候。
 
 ---
 

@@ -392,12 +392,15 @@ export function WorldView({ world, overview, selectedId, onSelect, weather = nul
   mapModeRef.current = mapMode;
 
   const weatherReady = isWeatherGridReady(weather);
+  // A fast step can land before its /api/weather response. Do not label a stale
+  // grid as the observer's "now"; wait for the grid tick to catch up with state.
+  const weatherFresh = weatherReady && weather !== null && overview !== null && weather.tick === overview.tick;
   const season = overview ? seasonAt(overview.tick) : null;
 
   // True center-tile sample for the HUD and local particles. Never changes selection.
   const weatherMoment = useMemo(
-    () => (world && weatherReady && weather && centerTile >= 0 ? sampleWeather(world, weather, centerTile) : null),
-    [world, weather, weatherReady, centerTile]
+    () => (world && weatherFresh && weather && centerTile >= 0 ? sampleWeather(world, weather, centerTile) : null),
+    [world, weatherFresh, weather, centerTile]
   );
 
   // Field-wide "now" values for the weather legend, computed only from the real grid.
@@ -455,7 +458,7 @@ export function WorldView({ world, overview, selectedId, onSelect, weather = nul
     return populationDensity(overview.people, world.size);
   }, [world, overview, mapMode]);
 
-  weatherFxConfigRef.current = buildWeatherFxConfig(world, weather, centerTile, nearView);
+  weatherFxConfigRef.current = buildWeatherFxConfig(world, weather, centerTile, nearView && weatherFresh);
 
   // Scene, camera, controls, lights, animation loop.
   useEffect(() => {
@@ -1222,7 +1225,9 @@ export function WorldView({ world, overview, selectedId, onSelect, weather = nul
         <div className="viewpoint-hud-title">视角落点 · 生境读数</div>
         <div className="viewpoint-hud-line">{world ? describeViewpointCell(world, centerTile) : '等待世界'}</div>
         {weatherReady ? (
-          nearView && weatherMoment ? (
+          !weatherFresh ? (
+            <div className="viewpoint-hud-weather viewpoint-hud-weather-hint">天气场同步中…</div>
+          ) : nearView && weatherMoment ? (
             <div className="viewpoint-hud-weather">
               <div className="viewpoint-hud-weather-line">
                 {season ? <span className="viewpoint-hud-season">{season.name} · </span> : null}
@@ -1354,7 +1359,7 @@ export function WorldView({ world, overview, selectedId, onSelect, weather = nul
         <span className="hint-dot">·</span>
         <span>R 回正</span>
         <span className="hint-dot">·</span>
-        <span>点击小人打开档案</span>
+        <span>{mapMode === 'population' ? '人口分布模式：点击不选中人物' : '点击小人打开档案'}</span>
       </div>
     </div>
   );

@@ -24,6 +24,7 @@ import {
   stockFor
 } from '../src/core/adaptation.js';
 import { TICKS_PER_YEAR, ageYearsAt } from '../src/core/calendar.js';
+import { climateAt } from '../src/core/climate.js';
 import {
   civilizationHour,
   createCivState,
@@ -195,6 +196,8 @@ describe('adaptation state and snapshot migration', () => {
 function settledSim(): WorldSimulation {
   const sim = makeSim();
   sim.advance(72);
+  // 这一组旧行为测试以静态年均气候为基准；逐时天气接入由 weather-integration 覆盖。
+  sim.climateAtCell = (cell) => climateAt(sim.world, cell);
   return sim;
 }
 
@@ -1471,6 +1474,7 @@ describe('stepPerson: a completed well restores drinking away from surface water
     const cell = sim.world.waterDist.findIndex(() => true);
     sim.world.temperatureC = new Array(sim.world.heights.length).fill(12);
     sim.world.precipitationMm = new Array(sim.world.heights.length).fill(800);
+    sim.climateAtCell = (c) => climateAt(sim.world, c);
     sim.world.waterDist[cell] = options.waterDist;
     sim.people = [person];
     sim.tick = 1;

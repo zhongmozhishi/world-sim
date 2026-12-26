@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { climateAt } from '../src/core/climate.js';
 import { SaveStore } from '../src/server/archive.js';
 import { loadSkillCatalog, WorldApplication } from '../src/server/index.js';
 
@@ -173,6 +174,9 @@ describe('HTTP API', () => {
 
   it('serves read-only civilization overviews and settlement ledgers with validation', async () => {
     const { url, app } = await startApp({ store: null, population: 600, worldSize: 64 });
+    // 这条旧用例固定的是静态年均气候下 tick 72 的早期 S0 账本形状；
+    // 逐时天气改变开田与收成时点，其行为由 weather-integration.test 与 /api/weather 用例覆盖。
+    app.simulation.climateAtCell = (cell) => climateAt(app.simulation.world, cell);
     const stepped = (await (
       await fetch(url + '/api/step', {
         method: 'POST',

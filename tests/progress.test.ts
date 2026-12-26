@@ -40,7 +40,9 @@ describe('world progress projection', () => {
 
   it('derives the lead, distribution, milestones and recent window from recorded civic state', () => {
     const sim = makeSim();
-    sim.advance(24 * 45);
+    // 逐时天气改变了收成/债券/借贷的推进节奏：45 天时还停在 S1→S2 的 surplus 门槛。
+    // 观察 180 天（之后 210、240 天仍是 S4 且 next=null），此时完整阶段与里程碑均已落账。
+    sim.advance(24 * 180);
     const o = sim.getOverview();
     const p = o.progress;
     expect(p).toBeDefined();

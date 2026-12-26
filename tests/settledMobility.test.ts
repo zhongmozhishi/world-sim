@@ -23,7 +23,10 @@ function homeDistance(p: { x: number; z: number; homeCell: number | null }, size
 describe('settled people keep a daily round', () => {
   it('walks from home to the nearest field at dawn and comes home by night', () => {
     const sim = makeSim();
-    sim.advance(120);
+    // 逐时天气把开田推迟到适宜季节；120 天（tick 2880）时田亩与住户已稳定，
+    // 这是午夜，便于沿用下面 06:00 出发、白天在田、夜间回家的同一组断言。
+    const T = 24 * 120;
+    sim.advance(T);
     const households = new Map(sim.civ.households.map((h) => [h.id, h]));
     const fields = new Map(sim.civ.fields.map((f) => [f.id, f]));
 
@@ -34,7 +37,7 @@ describe('settled people keep a daily round', () => {
           p.settledTick !== null &&
           p.homeCell !== null &&
           p.householdId !== null &&
-          ageYearsAt(p.birthTick, 120) >= 14
+          ageYearsAt(p.birthTick, T) >= 14
       )
       .map((p) => {
         const h = households.get(p.householdId!);
@@ -57,7 +60,11 @@ describe('settled people keep a daily round', () => {
       );
 
     expect(candidates.length).toBeGreaterThan(0);
-    const { p, field } = candidates[0];
+    // 第 120 天午夜，部分住在离田较远（>5 步返程）的住户还在最后一两步回家路上；
+    // 从已经回到家的候选里取第一个，才能从「午夜仍在家」这一刻开始验证完整日间往返。
+    const homeAtMidnight = candidates.find((c) => homeDistance(c.p, 64) < 0.06);
+    expect(homeAtMidnight).toBeDefined();
+    const { p, field } = homeAtMidnight!;
     expect(homeDistance(p, 64)).toBeLessThan(0.06);
 
     // Midnight to 06:00: still home. 06:00–07:00: one walking step, not a teleport.
@@ -80,14 +87,15 @@ describe('settled people keep a daily round', () => {
 
   it('gives settled people without a field a nearby daytime outing', () => {
     const sim = makeSim();
-    sim.advance(120);
+    const T = 24 * 120;
+    sim.advance(T);
     const households = new Map(sim.civ.households.map((h) => [h.id, h]));
     const withoutField = sim.people.filter(
       (p) =>
         p.alive &&
         p.settledTick !== null &&
         p.homeCell !== null &&
-        ageYearsAt(p.birthTick, 120) >= 14 &&
+        ageYearsAt(p.birthTick, T) >= 14 &&
         !(p.householdId !== null && households.get(p.householdId)?.fieldIds.length)
     );
     expect(withoutField.length).toBeGreaterThan(0);

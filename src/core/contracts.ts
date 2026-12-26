@@ -1,5 +1,6 @@
 /** Pure contracts shared by the deterministic core, the HTTP server and the browser UI. */
 import type { ClimateFactors } from './climate.js';
+import type { WeatherOverview } from './weather.js';
 
 export type Sex = 'f' | 'm';
 
@@ -461,6 +462,7 @@ export interface Overview {
   seed: number;
   tick: number;
   revision: number;
+  weather: WeatherOverview;
   calendar: CalendarView;
   stamp: string;
   stats: WorldStats;

@@ -9,7 +9,7 @@ import {
   wearOutfitsForColdHour
 } from '../src/core/adaptation.js';
 import { TICKS_PER_YEAR } from '../src/core/calendar.js';
-import { coldLossPerHour } from '../src/core/climate.js';
+import { climateAt, coldLossPerHour } from '../src/core/climate.js';
 import type { Person, SkillDef } from '../src/core/contracts.js';
 import { WorldSimulation } from '../src/core/simulation.js';
 
@@ -22,6 +22,8 @@ function makeSim(seed = 20261224, population = 10, worldSize = 24): WorldSimulat
 function fillClimate(sim: WorldSimulation, temperatureC: number, precipitationMm: number): void {
   sim.world.temperatureC = new Array(sim.world.heights.length).fill(temperatureC);
   sim.world.precipitationMm = new Array(sim.world.heights.length).fill(precipitationMm);
+  // 这里验证的是给定静态气候下的雨衣磨损/保命规则；逐时天气另由 weather-integration 覆盖。
+  sim.climateAtCell = (cell) => climateAt(sim.world, cell);
 }
 
 function putRaincoat(sim: WorldSimulation, personId: string, condition: number): void {

@@ -14,7 +14,8 @@ import {
   ensureSettlementStats,
   transfer
 } from '../src/core/civ.js';
-import { climateAt, fieldClimate } from '../src/core/climate.js';
+import { hasCompletedWork } from '../src/core/adaptation.js';
+import { fieldClimate } from '../src/core/climate.js';
 import { SIM_VERSION, WorldSimulation } from '../src/core/simulation.js';
 import type { SkillDef } from '../src/core/contracts.js';
 import { FIELD_CARD_LIMIT, FieldSection } from '../web/CivicDossier.js';
@@ -134,12 +135,12 @@ describe('civilization inside the deterministic valley', () => {
     expect(civic.summary.harvests).toBeGreaterThan(0);
     expect(civic.stage.stage).not.toBe('S0');
     expect(a.getStateHash()).toBe(b.getStateHash());
-    // A saved v2 state continues to the same hash.
+    // A saved v3 state continues to the same hash.
     const restored = WorldSimulation.fromSnapshot(JSON.parse(a.serialize()), skills);
-    expect(restored.toSnapshot().version).toBe(2);
+    expect(restored.toSnapshot().version).toBe(3);
     expect(restored.toSnapshot().civic?.version).toBe(1);
-    expect(SIM_VERSION).toBe('0.6.0');
-    expect(restored.getOverview().version).toBe('0.6.0');
+    expect(SIM_VERSION).toBe('0.7.0');
+    expect(restored.getOverview().version).toBe('0.7.0');
     expect(restored.getStateHash()).toBe(a.getStateHash());
     a.advance(48);
     restored.advance(48);
@@ -285,7 +286,8 @@ describe('civilization inside the deterministic valley', () => {
 
   it('shows field suitability and drought baseline from the same fieldClimate inputs', () => {
     const sim = makeSim(20261224, 600, 64);
-    sim.advance(24 * 20);
+    // 逐时天气下开田集中在适宜季节；第 60 天同一聚落已有多块田，能真实检验不同格的气候展示差异。
+    sim.advance(24 * 60);
     const civic = sim.getOverview().civic;
     const settlement = civic.settlements.find((s) => (sim.getCivicSettlementDetail(s.id)?.fields.length ?? 0) > 0);
     expect(settlement).toBeDefined();
@@ -293,15 +295,17 @@ describe('civilization inside the deterministic valley', () => {
     expect(first.fields.length).toBeGreaterThan(0);
     const fieldsById = new Map(sim.civ.fields.map((f) => [f.id, f]));
 
-    // Give the first card's cell a known non-neutral climate so the displayed numbers
-    // cannot be the neutral fallback or a hard-coded demo value.
+    // 逐时天气接入后，田卡展示的应是同一 tick、同一格气候的真实结果，而不是静态年均或写死的示例值；
+    // 日平均更适合检验展示取数：期望直接取 sim.climateAtCell(sampleCell)，并确认样本不是中性回退。
     const sample = first.fields[0];
     const sampleCell = fieldsById.get(sample.id)!.cell;
     expect(sim.world.temperatureC).toBeDefined();
     expect(sim.world.precipitationMm).toBeDefined();
-    sim.world.temperatureC![sampleCell] = 12;
-    sim.world.precipitationMm![sampleCell] = 400;
-    const sampleExpected = fieldClimate(climateAt(sim.world, sampleCell));
+    // 与田卡同一份输入：该 tick 的逐时天气 + 本聚落已完工的水渠/蓄水池。
+    const canal = hasCompletedWork(sim.civ.adaptation, settlement!.id, 'canal');
+    const reservoir = hasCompletedWork(sim.civ.adaptation, settlement!.id, 'reservoir');
+    const climateOptions = { irrigated: canal, reservoir };
+    const sampleExpected = fieldClimate(sim.climateAtCell(sampleCell), climateOptions);
     expect(sampleExpected.hasClimate).toBe(true);
     expect(sampleExpected.cropSuitability).not.toBe(1);
     expect(sampleExpected.droughtRisk).not.toBe(0.08);
@@ -318,7 +322,7 @@ describe('civilization inside the deterministic valley', () => {
       expect(view.householdId).toBe(raw!.householdId);
       expect(view.cell).toBe(raw!.cell);
       expect(view.statusLabel.length).toBeGreaterThan(0);
-      const expected = fieldClimate(climateAt(sim.world, raw!.cell));
+      const expected = fieldClimate(sim.climateAtCell(raw!.cell), climateOptions);
       expect(expected.hasClimate).toBe(true);
       expect(view.cropSuitability).toBe(expected.cropSuitability);
       expect(view.droughtRisk).toBe(expected.droughtRisk);

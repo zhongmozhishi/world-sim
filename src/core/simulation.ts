@@ -20,10 +20,19 @@ import { buildWorldProgress } from './progress.js';
 import { RandomSource } from './rng.js';
 import { resolveCheck } from './checks.js';
 import { ageYearsAt, calendarAt, formatTick, TICKS_PER_YEAR } from './calendar.js';
-import { climateAt, coldLossPerHour, type ClimateFactors } from './climate.js';
+import { coldLossPerHour, type ClimateFactors } from './climate.js';
 import { adaptationHour, hasCompletedWork, outfitProtection, wearOutfitsForColdHour } from './adaptation.js';
 import { type WorldMap, generateWorld, normalizeSeed } from './worldgen.js';
 import { createPopulation } from './population.js';
+import {
+  WEATHER_VERSION,
+  advanceWeather,
+  createWeatherState,
+  weatherClimateAt,
+  weatherGridSize,
+  weatherOverview,
+  type WeatherState
+} from './weather.js';
 import {
   buildCivicOverview,
   buildCivicSettlementDetail,
@@ -36,7 +45,7 @@ import {
   type CivicState
 } from './civ.js';
 
-export const SIM_VERSION = '0.6.0';
+export const SIM_VERSION = '0.7.0';
 const ACTION_EVERY = 4;
 const SETTLE_MIN_TICK = 48;
 const SETTLE_FOOD_NEED = 6;
@@ -76,15 +85,63 @@ export interface SimSnapshot {
   events: GlobalEvent[];
   settlements: Settlement[];
   civic?: CivicState;
+  weather?: WeatherState;
 }
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
+function snapshotTick(value: number): number {
+  return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+}
+
+const WEATHER_ARRAY_FIELDS = [
+  'temperatureC',
+  'humidity',
+  'cloud',
+  'precipMmH',
+  'windU',
+  'windV',
+  'rainMemoryMm'
+] as const;
+
+/**
+ * v3 快照里的天气必须完整且与快照 tick 对齐才可信；否则（非整数/非有限 tick、
+ * 错长度数组、非有限场值）由恢复方在存档 tick 重新初始化，避免脏存档把
+ * NaN 或错误时间推进带进模拟。
+ */
+function isRestorableWeather(world: WorldMap, value: unknown, tick: number): value is WeatherState {
+  if (!value || typeof value !== 'object') return false;
+  const state = value as Partial<WeatherState>;
+  if (state.version !== WEATHER_VERSION || state.tick !== tick) return false;
+  const expected = weatherGridSize(world.size);
+  if (typeof state.cols !== 'number' || typeof state.rows !== 'number') return false;
+  if (!Number.isInteger(state.cols) || !Number.isInteger(state.rows)) return false;
+  if (state.cols !== expected || state.rows !== expected) return false;
+  const cells = state.cols * state.rows;
+  for (const field of WEATHER_ARRAY_FIELDS) {
+    const fieldValue = state[field];
+    if (!Array.isArray(fieldValue) || fieldValue.length !== cells) return false;
+    for (const v of fieldValue) {
+      if (typeof v !== 'number' || !Number.isFinite(v)) return false;
+    }
+  }
+  return true;
+}
+
+function restoreWeather(world: WorldMap, snap: SimSnapshot, tick: number): WeatherState {
+  if (snap.version === 3 && isRestorableWeather(world, snap.weather, tick)) {
+    // 相同 tick 下 advanceWeather 返回深拷贝：既保留原天气，又不与快照对象共享数组。
+    return advanceWeather(world, snap.weather, tick);
+  }
+  return createWeatherState(world, tick);
+}
+
 export class WorldSimulation {
   public seed: number;
   public world: WorldMap;
+  public weather: WeatherState;
   public people: Person[];
   public tick = 0;
   public revision = 0;
@@ -119,10 +176,11 @@ export class WorldSimulation {
     this.byId = new Map(this.people.map((p) => [p.id, p]));
     for (const p of this.people) this.addHomeCount(p);
     this.revision = 0;
+    this.weather = createWeatherState(this.world, 0);
   }
 
   static fromSnapshot(snap: SimSnapshot, skillDefs: SkillDef[]): WorldSimulation {
-    if (!snap || snap.format !== 'world-sim-snapshot' || (snap.version !== 1 && snap.version !== 2)) {
+    if (!snap || snap.format !== 'world-sim-snapshot' || (snap.version !== 1 && snap.version !== 2 && snap.version !== 3)) {
       throw new Error('unreadable simulation snapshot');
     }
     if (!Array.isArray(snap.people) || !snap.world || !Array.isArray(snap.events) || !Array.isArray(snap.settlements)) {
@@ -132,7 +190,7 @@ export class WorldSimulation {
     sim.seed = snap.seed;
     sim.world = snap.world;
     sim.people = snap.people;
-    sim.tick = snap.tick;
+    sim.tick = snapshotTick(snap.tick);
     sim.revision = snap.revision;
     sim.events = snap.events;
     sim.settlements = snap.settlements;
@@ -152,13 +210,14 @@ export class WorldSimulation {
     sim.overviewCache = null;
     sim.settledDayPlan = null;
     sim.settledStrollTargets = new Map();
+    sim.weather = restoreWeather(sim.world, snap, sim.tick);
     return sim;
   }
 
   toSnapshot(): SimSnapshot {
     return {
       format: 'world-sim-snapshot',
-      version: 2,
+      version: 3,
       seed: this.seed,
       tick: this.tick,
       revision: this.revision,
@@ -169,7 +228,8 @@ export class WorldSimulation {
       people: this.people,
       events: this.events,
       settlements: this.settlements,
-      civic: this.civ
+      civic: this.civ,
+      weather: this.weather
     };
   }
 
@@ -196,6 +256,10 @@ export class WorldSimulation {
     };
   }
 
+  public climateAtCell(cell: number): ClimateFactors {
+    return weatherClimateAt(this.world, this.weather, cell);
+  }
+
   advance(ticks: number): void {
     if (!Number.isInteger(ticks) || ticks < 1) throw new Error('ticks must be a positive integer');
     for (let i = 0; i < ticks; i++) this.step();
@@ -204,12 +268,13 @@ export class WorldSimulation {
   /** Process hour T, advance to T+1, and close the day at the new midnight. */
   step(): void {
     const T = this.tick;
+    this.tick = T + 1;
+    this.weather = advanceWeather(this.world, this.weather, this.tick);
     for (let i = 0; i < this.people.length; i++) {
       const p = this.people[i];
       if (!p.alive) continue;
       this.stepPerson(p, i, T);
     }
-    this.tick = T + 1;
     if (this.tick % 24 === 0) this.dawn(this.tick);
     this.revision++;
   }
@@ -218,7 +283,7 @@ export class WorldSimulation {
     const age = ageYearsAt(p.birthTick, T);
     const child = age < 14 ? 0.62 : 1;
     const cell = this.cellIndex(p.x, p.z);
-    const climate = climateAt(this.world, cell);
+    const climate = this.climateAtCell(cell);
     p.satiety = Math.max(0, p.satiety - 0.22 * child * climate.foodMultiplier);
     p.thirst = Math.max(0, p.thirst - 0.35 * (age < 14 ? 0.72 : 1) * climate.thirstMultiplier);
 
@@ -680,7 +745,7 @@ export class WorldSimulation {
           const kz = Math.floor(kinCell / size);
           if (Math.max(Math.abs(nx - kx), Math.abs(nz - kz)) <= 3) kinNearby++;
         }
-        const cf = climateAt(this.world, idx);
+        const cf = this.climateAtCell(idx);
         const score =
           this.world.forageCap[idx] +
           Math.min(nearbyHomes, 12) * SETTLE_CROWD_PULL +
@@ -700,7 +765,7 @@ export class WorldSimulation {
     for (let i = 0; i < this.world.forageCap.length; i++) {
       const cap = this.world.forageCap[i];
       if (cap > 0) {
-        const factors: ClimateFactors = climateAt(this.world, i);
+        const factors: ClimateFactors = this.climateAtCell(i);
         const regen = (cap * 0.08 + 0.05) * factors.vegetationRegenMultiplier;
         this.world.forageStock[i] = Math.min(cap, Math.round((this.world.forageStock[i] + regen) * 100) / 100);
       }
@@ -912,6 +977,7 @@ export class WorldSimulation {
       seed: this.seed,
       tick: this.tick,
       revision: this.revision,
+      weather: weatherOverview(this.world, this.weather),
       calendar: calendarAt(this.tick),
       stamp: formatTick(this.tick),
       stats: {
@@ -983,7 +1049,7 @@ export class WorldSimulation {
     const wd = this.world.waterDist[homeCell];
     const label = wd <= 1 ? '河畔' : wd <= 5 ? '河边台地' : wd <= 20 ? '丘陵缓坡' : '高地';
     const cellNow = this.cellIndex(p.x, p.z);
-    const cf = climateAt(this.world, cellNow);
+    const cf = this.climateAtCell(cellNow);
     const protection = this.outfitProtection(p);
     const outfitEntry = this.civ.adaptation.outfits[p.id];
     const climate: PersonDetail['climate'] = {

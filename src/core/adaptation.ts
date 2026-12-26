@@ -3,7 +3,6 @@ import type {
   MaterialId, MaterialLedgerLine, MaterialStock, Person, WorkKind
 } from './contracts.js';
 import { ageYearsAt } from './calendar.js';
-import { climateAt } from './climate.js';
 import type { WorldSimulation } from './simulation.js';
 
 export const MATERIAL_IDS: MaterialId[] = ['fiber', 'wood', 'stone', 'clay'];
@@ -168,11 +167,11 @@ export function ensureNeededWorks(sim: WorldSimulation, settlementId: string, T:
   const state = sim.civ.adaptation;
   const fields = sim.civ.fields.filter((f) => f.settlementId === settlementId);
   const wetNeed = fields.some((f) => {
-    const c = climateAt(sim.world, f.cell);
+    const c = sim.climateAtCell(f.cell);
     return c.hasClimate && c.cropMoisture < 0.90;
   });
   const dryNeed = fields.some((f) => {
-    const c = climateAt(sim.world, f.cell);
+    const c = sim.climateAtCell(f.cell);
     return c.hasClimate && c.droughtRisk > 0.08;
   });
   const wellNeed = fields.some((f) => (sim.world.waterDist[f.cell] ?? 9999) > 5);
@@ -196,7 +195,7 @@ export function adaptationHour(sim: WorldSimulation, person: Person, T: number):
   const coldAt = (m: Person): number => {
     const home = m.homeCell ?? person.homeCell ?? 0;
     const here = Math.floor(m.z) * sim.world.size + Math.floor(m.x);
-    return Math.max(climateAt(sim.world, home).coldIntensity, climateAt(sim.world, here).coldIntensity);
+    return Math.max(sim.climateAtCell(home).coldIntensity, sim.climateAtCell(here).coldIntensity);
   };
   const needMember = household.memberIds
     .map((id) => sim.getPersonById(id))

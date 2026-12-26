@@ -17,7 +17,7 @@ import type {
 } from './contracts.js';
 import { buildAdaptationOverview, createAdaptationState, hasCompletedWork, normalizeAdaptationState } from './adaptation.js';
 import { ageYearsAt, formatTick } from './calendar.js';
-import { climateAt, fieldClimate } from './climate.js';
+import { fieldClimate } from './climate.js';
 import type { WorldSimulation } from './simulation.js';
 
 /**
@@ -536,7 +536,7 @@ function claimField(
       const cell = z * size + x;
       if (occupied.has(cell)) continue;
       if (sim.world.heights[cell] <= sim.world.waterLevel) continue;
-      const factors = fieldClimate(climateAt(sim.world, cell), {
+      const factors = fieldClimate(sim.climateAtCell(cell), {
         irrigated: hasCompletedWork(state.adaptation, household.settlementId, 'canal')
       });
       if (factors.hasClimate && factors.cropSuitability < 0.2) continue;
@@ -655,7 +655,7 @@ function sowField(
   field.sowedBy = worker.id;
   field.harvestedBy = null;
   field.sowings += 1;
-  const factors = fieldClimate(climateAt(sim.world, field.cell), {
+  const factors = fieldClimate(sim.climateAtCell(field.cell), {
     irrigated: hasCompletedWork(state.adaptation, field.settlementId, 'canal')
   });
   field.yieldEstimate = Math.max(
@@ -675,7 +675,7 @@ function harvestField(
   const worker = chosenFieldWorker(sim, household, T) ?? sim.getPersonById(field.sowedBy ?? '') ?? null;
   if (!worker) return;
   const stats = ensureSettlementStats(state, household.settlementId);
-  const factors = fieldClimate(climateAt(sim.world, field.cell), {
+  const factors = fieldClimate(sim.climateAtCell(field.cell), {
     irrigated: hasCompletedWork(state.adaptation, field.settlementId, 'canal'),
     reservoir: hasCompletedWork(state.adaptation, field.settlementId, 'reservoir')
   });
@@ -1190,7 +1190,7 @@ export function buildCivicSettlementDetail(sim: WorldSimulation, settlementId: s
     .sort((a, b) => FIELD_STATUS_ORDER[a.status] - FIELD_STATUS_ORDER[b.status] || a.id.localeCompare(b.id))
     .slice(0, FIELD_VIEW_LIMIT)
     .map((f): CivicFieldView => {
-      const factors = fieldClimate(climateAt(sim.world, f.cell), { irrigated: canal, reservoir });
+      const factors = fieldClimate(sim.climateAtCell(f.cell), { irrigated: canal, reservoir });
       return {
         id: f.id,
         settlementId: f.settlementId,

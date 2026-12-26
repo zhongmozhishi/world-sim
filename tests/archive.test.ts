@@ -81,7 +81,7 @@ describe('SaveStore (sqlite, one snapshot)', () => {
     loaded.advance(24);
     expect(loaded.tick).toBe(72);
     expect(loaded.civ.households.length).toBeGreaterThan(0);
-    expect(loaded.toSnapshot().version).toBe(2);
+    expect(loaded.toSnapshot().version).toBe(3);
     expect(loaded.toSnapshot().civic?.version).toBe(1);
   });
 });

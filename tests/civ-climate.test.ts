@@ -30,11 +30,19 @@ function makeSim(seed = 20261224, population = 120, worldSize = SIZE): WorldSimu
 function fillClimate(sim: WorldSimulation, temperatureC: number, precipitationMm: number): void {
   sim.world.temperatureC = new Array(sim.world.heights.length).fill(temperatureC);
   sim.world.precipitationMm = new Array(sim.world.heights.length).fill(precipitationMm);
+  pinStaticClimate(sim);
 }
 
 function removeClimate(sim: WorldSimulation): void {
   delete sim.world.temperatureC;
   delete sim.world.precipitationMm;
+  pinStaticClimate(sim);
+}
+
+// 这一组测试验证的是气候阈值与选田/选点逻辑在给定静态年均场下的行为；
+// 把该模拟实例的取气候入口钉回同一份静态场，动态逐时天气由 weather-integration 覆盖。
+function pinStaticClimate(sim: WorldSimulation): void {
+  sim.climateAtCell = (cell) => climateAt(sim.world, cell);
 }
 
 function prepareAdult(p: Person, settlementId: string, householdId: string | null, homeCell: number | null): void {
@@ -968,17 +976,19 @@ describe('settlement siting includes crop suitability (+4S) with no hard floor',
 
   it('keeps old saves (no climate arrays) settling exactly as the pre-change baseline', () => {
     // 基线在 599e29c（任务 6 改动前）用同一 seed/人口/世界尺寸跑出；+4S 对旧存档是每格同样的 +4，不应改变任何定居结果。
-    // 任务 8 起 CivicState 多了一个空的 adaptation 字段，整份快照的哈希随之变化；把新快照里的
-    // civic.adaptation 删掉后哈希仍逐位等于旧基线 fd4bc022…，定居人数 195 与 8 个聚落也保持不变。
+    // 任务 8 起 CivicState 多了 adaptation；任务 3 起快照 v3 多了逐时 weather 与 0.7.0 版本号，
+    // 整份状态哈希因此变化，但定居人数 195 与 8 个聚落保持不变（旧存档无气候数组仍回退静态中性）。
+    // 这里的 53f8… 是包含 adaptation 与 weather 的 v3 快照哈希。
     const sim = makeSim(20261224, 600, 64);
     delete sim.world.temperatureC;
     delete sim.world.precipitationMm;
+    pinStaticClimate(sim);
     sim.advance(72);
 
     const settled = sim.people.filter((p) => p.settledTick !== null);
     expect(settled).toHaveLength(195);
     expect(sim.settlements).toHaveLength(8);
-    expect(sim.getStateHash()).toBe('14fa345a79b0b09a5d7de402ee7bedbb88cc5b06334a861786bbf64cebb1328e');
+    expect(sim.getStateHash()).toBe('53f8f7aa82f8fc8bf775755789854c7165b59e69423b078af1bce9f1f985754c');
   });
 });
 

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TICKS_PER_YEAR } from '../src/core/calendar.js';
+import { climateAt } from '../src/core/climate.js';
 import type { Person, SkillDef } from '../src/core/contracts.js';
 import { WorldSimulation } from '../src/core/simulation.js';
 
@@ -14,6 +15,9 @@ function makeSim(seed = 20261224, population = 120, worldSize = 32): WorldSimula
 function fillClimate(sim: WorldSimulation, temperatureC: number, precipitationMm: number): void {
   sim.world.temperatureC = new Array(sim.world.heights.length).fill(temperatureC);
   sim.world.precipitationMm = new Array(sim.world.heights.length).fill(precipitationMm);
+  // 这些是静态气候的生存/植被规则单测：把该模拟实例的取气候入口钉到同一份静态场；
+  // 真实 step 的逐时天气路径由 weather-integration 的端到端测试验证。
+  sim.climateAtCell = (cell) => climateAt(sim.world, cell);
 }
 
 /** 只留一个已定居的 30 岁成人；每项测试给它铺同一种气候，避免走动换格。 */

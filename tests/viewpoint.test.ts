@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { climateFactors } from '../src/core/climate.js';
+import { climateAt, climateFactors } from '../src/core/climate.js';
 import {
   BIOME_LABELS,
   CLIMATE_LABELS,
@@ -66,6 +66,8 @@ describe('person detail current-cell climate projection', () => {
     sim.world.precipitationMm[cellNow] = 300;
     p.x = 10.5;
     p.z = 10.5;
+    // 档案投影的旧验收按静态年均气候断言；把当前格的取气候入口钉回同一份年均场。
+    sim.climateAtCell = (cell) => climateAt(sim.world, cell);
 
     const detail = sim.getPersonDetail(p.id);
     expect(detail).not.toBeNull();
@@ -97,6 +99,7 @@ describe('person detail current-cell climate projection', () => {
     delete sim.world.temperatureC;
     delete sim.world.precipitationMm;
     delete sim.world.climateZones;
+    sim.climateAtCell = (cell) => climateAt(sim.world, cell);
 
     const detail = sim.getPersonDetail(p.id);
     expect(detail).not.toBeNull();

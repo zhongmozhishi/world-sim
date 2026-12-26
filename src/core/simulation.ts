@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import {
   ATTR_DEFS,
   EMOTION_LABELS,
+  type AfflictionKind,
   type AttributeView,
   type CivicSettlementDetail,
   type EmotionView,
@@ -296,12 +297,19 @@ export class WorldSimulation {
     }
     this.tryFeed(p, age, T);
 
-    if (p.satiety <= 8) p.health -= 0.42;
-    if (p.thirst <= 8) p.health -= 0.5;
+    if (p.satiety <= 8) {
+      p.health -= 0.42;
+      this.recordAffliction(p, 'hunger', T, 0.42);
+    }
+    if (p.thirst <= 8) {
+      p.health -= 0.5;
+      this.recordAffliction(p, 'thirst', T, 0.5);
+    }
     const protection = this.outfitProtection(p);
     const coldLoss = coldLossPerHour(climate.coldIntensity, protection);
     const healthBeforeCold = p.health;
     p.health -= coldLoss;
+    if (coldLoss > 0) this.recordAffliction(p, 'cold', T, coldLoss);
     if (protection > 0 && climate.coldIntensity > 0) wearOutfitsForColdHour(this.civ.adaptation, p.id);
     if (p.satiety > 55 && p.thirst > 45) p.health = Math.min(100, p.health + 0.02);
     if (p.health <= 0 || p.satiety <= 0 || p.thirst <= 0) {
@@ -310,6 +318,7 @@ export class WorldSimulation {
       this.kill(p, T, cause);
       return;
     }
+    this.closeAfflictionGaps(p, T);
 
     if (p.settledTick === null) this.movePerson(p, T);
     else this.moveSettledPerson(p, T);
@@ -368,6 +377,9 @@ export class WorldSimulation {
   }
 
   private kill(p: Person, T: number, cause: string): void {
+    for (const record of p.afflictions ?? []) {
+      if (record.endedTick === null) record.endedTick = T;
+    }
     p.alive = false;
     this.removeHomeCount(p);
     p.deathTick = T;
@@ -375,6 +387,40 @@ export class WorldSimulation {
     p.health = 0;
     p.history.push({ tick: T, kind: 'death', text: `生命在${cause}中耗尽，倒在了河谷里。` });
     this.emit(T, 'death', '有人未能撑过这一天', `${p.name}（${p.id}）死于${cause}。`, [p.id], undefined);
+  }
+
+  /** Append only when the existing hourly damage rules actually subtracted health. */
+  private recordAffliction(p: Person, kind: AfflictionKind, T: number, loss: number): void {
+    const records = (p.afflictions ??= []);
+    const open = records.find(
+      (record) => record.kind === kind && record.endedTick === null && record.lastDamagedTick === T - 1
+    );
+    if (open) {
+      open.lastDamagedTick = T;
+      open.hours += 1;
+      open.totalLoss += loss;
+      open.minHealth = Math.min(open.minHealth, p.health);
+      return;
+    }
+    records.push({
+      id: `${p.id}:${kind}:${T}`,
+      kind,
+      startedTick: T,
+      lastDamagedTick: T,
+      endedTick: null,
+      hours: 1,
+      totalLoss: loss,
+      minHealth: p.health
+    });
+  }
+
+  /** Twelve complete ticks after the last damage closes an open episode. */
+  private closeAfflictionGaps(p: Person, T: number): void {
+    for (const record of p.afflictions ?? []) {
+      if (record.endedTick === null && record.lastDamagedTick + 12 <= T) {
+        record.endedTick = record.lastDamagedTick + 12;
+      }
+    }
   }
 
   private cellIndex(x: number, z: number): number {

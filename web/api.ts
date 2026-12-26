@@ -1,4 +1,5 @@
 import type { CivicOverview, CivicSettlementDetail, Overview, PersonDetail, WorldData } from '../src/core/contracts.js';
+import type { WeatherState } from '../src/core/weather.js';
 
 export interface SaveMeta {
   tick: number;
@@ -62,6 +63,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 export const api = {
   health: () => request<Health>('/api/health'),
   state: () => request<Overview>('/api/state'),
+  weather: () => request<WeatherState>('/api/weather'),
   world: () => request<WorldData>('/api/world'),
   person: (id: string) => request<PersonDetail>(`/api/person/${encodeURIComponent(id)}`),
   civic: () => request<CivicOverview>('/api/civic'),

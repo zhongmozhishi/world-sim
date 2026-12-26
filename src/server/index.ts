@@ -197,6 +197,10 @@ export class WorldApplication {
       sendJson(res, 200, this.simulation.getOverview());
       return;
     }
+    if (pathname === '/api/weather' && method === 'GET') {
+      sendJson(res, 200, this.simulation.weather);
+      return;
+    }
     if (pathname === '/api/world' && method === 'GET') {
       sendJson(res, 200, this.simulation.getWorldData());
       return;

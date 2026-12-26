@@ -234,4 +234,63 @@ describe('HTTP API', () => {
     expect(app.simulation.tick).toBe(72);
     expect(app.simulation.getOverview().civic.summary.households).toBe(civic.summary.households);
   });
+
+  it('serves the full hourly weather field read-only without stepping or writing saves', async () => {
+    const { url, app } = await startApp({ population: 60, worldSize: 32 });
+    const stepResponse = await fetch(url + '/api/step', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ticks: 6 })
+    });
+    expect(stepResponse.status).toBe(200);
+    const tickBefore = app.simulation.tick;
+    const revisionBefore = app.simulation.revision;
+    const metaBefore = app.store?.latestMeta() ?? null;
+    expect(tickBefore).toBe(6);
+    expect(metaBefore).toBeNull();
+
+    const weatherResponse = await fetch(url + '/api/weather');
+    expect(weatherResponse.status).toBe(200);
+    expect(weatherResponse.headers.get('content-type')).toContain('application/json');
+    const weather = (await weatherResponse.json()) as any;
+    expect(weather.tick).toBe(tickBefore);
+    expect(Number.isInteger(weather.cols)).toBe(true);
+    expect(Number.isInteger(weather.rows)).toBe(true);
+    expect(weather.cols).toBe(8);
+    expect(weather.rows).toBe(8);
+    const cells = weather.cols * weather.rows;
+    expect(cells).toBeGreaterThan(0);
+    for (const field of ['temperatureC', 'humidity', 'cloud', 'precipMmH', 'windU', 'windV', 'rainMemoryMm']) {
+      expect(Array.isArray(weather[field])).toBe(true);
+      expect(weather[field]).toHaveLength(cells);
+      expect(weather[field].every((value: unknown) => typeof value === 'number' && Number.isFinite(value))).toBe(true);
+    }
+
+    const state1 = (await (await fetch(url + '/api/state')).json()) as any;
+    const state2 = (await (await fetch(url + '/api/state')).json()) as any;
+    expect(state1.tick).toBe(tickBefore);
+    expect(state1.revision).toBe(revisionBefore);
+    expect(state2.tick).toBe(tickBefore);
+    expect(state2.revision).toBe(revisionBefore);
+    expect(typeof state1.weather.meanTemperatureC).toBe('number');
+    expect(Number.isFinite(state1.weather.meanTemperatureC)).toBe(true);
+    expect(state1.weather.tick).toBe(tickBefore);
+    expect(state1.weather.cols).toBe(weather.cols);
+    expect(state1.weather.rows).toBe(weather.rows);
+
+    expect(app.simulation.tick).toBe(tickBefore);
+    expect(app.simulation.revision).toBe(revisionBefore);
+    expect(app.store?.latestMeta() ?? null).toEqual(metaBefore);
+
+    const post = await fetch(url + '/api/weather', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}'
+    });
+    expect(post.status).not.toBe(200);
+    expect(post.status).toBe(404);
+    expect(app.simulation.tick).toBe(tickBefore);
+    expect(app.simulation.revision).toBe(revisionBefore);
+    expect(app.store?.latestMeta() ?? null).toEqual(metaBefore);
+  });
 });

@@ -15,7 +15,7 @@ import type {
   CivicSummary,
   Person
 } from './contracts.js';
-import { buildAdaptationOverview, createAdaptationState, normalizeAdaptationState } from './adaptation.js';
+import { buildAdaptationOverview, createAdaptationState, hasCompletedWork, normalizeAdaptationState } from './adaptation.js';
 import { ageYearsAt, formatTick } from './calendar.js';
 import { climateAt, fieldClimate } from './climate.js';
 import type { WorldSimulation } from './simulation.js';
@@ -536,7 +536,9 @@ function claimField(
       const cell = z * size + x;
       if (occupied.has(cell)) continue;
       if (sim.world.heights[cell] <= sim.world.waterLevel) continue;
-      const factors = fieldClimate(climateAt(sim.world, cell));
+      const factors = fieldClimate(climateAt(sim.world, cell), {
+        irrigated: hasCompletedWork(state.adaptation, household.settlementId, 'canal')
+      });
       if (factors.hasClimate && factors.cropSuitability < 0.2) continue;
       const distanceSq = (x + 0.5 - homeX) ** 2 + (z + 0.5 - homeZ) ** 2;
       const score = 6 * factors.cropSuitability - 0.05 * distanceSq;
@@ -653,7 +655,9 @@ function sowField(
   field.sowedBy = worker.id;
   field.harvestedBy = null;
   field.sowings += 1;
-  const factors = fieldClimate(climateAt(sim.world, field.cell));
+  const factors = fieldClimate(climateAt(sim.world, field.cell), {
+    irrigated: hasCompletedWork(state.adaptation, field.settlementId, 'canal')
+  });
   field.yieldEstimate = Math.max(
     1,
     Math.round((BASE_HARVEST + Math.floor((worker.skills.F04?.grade ?? 0) / 12)) * factors.cropSuitability)
@@ -671,7 +675,10 @@ function harvestField(
   const worker = chosenFieldWorker(sim, household, T) ?? sim.getPersonById(field.sowedBy ?? '') ?? null;
   if (!worker) return;
   const stats = ensureSettlementStats(state, household.settlementId);
-  const factors = fieldClimate(climateAt(sim.world, field.cell));
+  const factors = fieldClimate(climateAt(sim.world, field.cell), {
+    irrigated: hasCompletedWork(state.adaptation, field.settlementId, 'canal'),
+    reservoir: hasCompletedWork(state.adaptation, field.settlementId, 'reservoir')
+  });
   const drought = sim.rng.unit('civic', T, field.id, 'harvest', 0, 0, 'drought') < factors.droughtRisk;
   field.lastHarvestTick = T;
   if (drought) {
@@ -1174,14 +1181,16 @@ export function buildCivicSettlementDetail(sim: WorldSimulation, settlementId: s
   const freeCounts = freeAdultsBySettlement(sim);
   const report = buildSettlementReport(sim, settlement, freeCounts.get(settlementId) ?? 0);
   const names = new Map(sim.people.map((p) => [p.id, p.name]));
-  // Same source as sowing and harvest: fieldClimate(climateAt(world, cell)). No irrigation
-  // or reservoir options yet; worlds without climate fall back to neutral inside fieldClimate.
+  // Same source as field choice, sowing and harvest: a completed canal/reservoir of this
+  // settlement feeds fieldClimate; worlds without climate stay neutral inside fieldClimate.
+  const canal = hasCompletedWork(state.adaptation, settlementId, 'canal');
+  const reservoir = hasCompletedWork(state.adaptation, settlementId, 'reservoir');
   const fields = state.fields
     .filter((f) => f.settlementId === settlementId)
     .sort((a, b) => FIELD_STATUS_ORDER[a.status] - FIELD_STATUS_ORDER[b.status] || a.id.localeCompare(b.id))
     .slice(0, FIELD_VIEW_LIMIT)
     .map((f): CivicFieldView => {
-      const factors = fieldClimate(climateAt(sim.world, f.cell));
+      const factors = fieldClimate(climateAt(sim.world, f.cell), { irrigated: canal, reservoir });
       return {
         id: f.id,
         settlementId: f.settlementId,

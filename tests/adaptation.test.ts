@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
   MATERIAL_IDS,
@@ -12,6 +14,7 @@ import {
   appendMaterialLedger,
   createAdaptationState,
   emptyStock,
+  ensureNeededWorks,
   gatherOneMaterial,
   hasAnyWork,
   hasCompletedWork,
@@ -30,7 +33,8 @@ import {
   type CivicHousehold
 } from '../src/core/civ.js';
 import { WorldSimulation } from '../src/core/simulation.js';
-import type { AdaptationWork, Person, Settlement, SkillDef, WorkKind } from '../src/core/contracts.js';
+import type { AdaptationOverview, AdaptationWork, Person, Settlement, SkillDef, WorkKind } from '../src/core/contracts.js';
+import { AdaptationSection } from '../web/CivicDossier.js';
 
 const skills: SkillDef[] = JSON.parse(fs.readFileSync(path.resolve('data/knowledge/skills.json'), 'utf8')).skills;
 
@@ -575,13 +579,20 @@ describe('material ledger and gathering', () => {
     expect(stockFor(sim.civ.adaptation, elsewhere!.id)).toEqual({ fiber: 0, wood: 0, stone: 0, clay: 0 });
   });
 
-  it('does not gather on its own while the simulation advances', () => {
+  it('does not gather or craft for outfits on its own while the simulation advances, though public works may start', () => {
     const sim = settledSim();
-    const before = JSON.stringify(sim.civ.adaptation);
+    const fiberBefore = Object.values(sim.civ.adaptation.materials).reduce((sum, stock) => sum + stock.fiber, 0);
     sim.advance(48);
-    expect(JSON.stringify(sim.civ.adaptation)).toBe(before);
-    expect(sim.civ.adaptation.materials).toEqual({});
-    expect(sim.civ.adaptation.ledger).toEqual([]);
+    const state = sim.civ.adaptation;
+    // 公共工程可能已在自由时隙里开工并采料/投料，但没有任何制衣或穿衣行为。
+    expect(state.outfits).toEqual({});
+    expect(state.ledger.filter((line) => line.kind === 'craft')).toEqual([]);
+    expect(state.ledger.filter((line) => line.kind === 'gather' && line.material === 'fiber')).toEqual([]);
+    expect(Object.values(state.materials).reduce((sum, stock) => sum + stock.fiber, 0)).toBe(fiberBefore);
+    for (const line of state.ledger) {
+      expect(['gather', 'deposit']).toContain(line.kind);
+      expect(line.kind === 'gather' ? line.material !== 'fiber' : true).toBe(true);
+    }
   });
 
   it('invalidates a cached overview immediately after gathering material', () => {
@@ -1000,6 +1011,608 @@ describe('adaptationHour: households gather fiber and sew raincoats in free slot
     expect(JSON.stringify(state)).toBe(before);
     expect(adaptationHour(sim, p, 101)).toBe(true);
     expect(stockFor(state, household.id).fiber).toBe(1);
+  });
+});
+
+interface WorkScenario extends ColdHousehold {
+  fields: CivicField[];
+}
+
+/**
+ * 暖户（无缺衣者、无制衣技能）的公共工程受控场景：聚落只留这一户，
+ * 默认 12℃ / 300mm（既需要水渠也需要蓄水池），水田与底图由各测试按需改写。
+ */
+function workScenario(options: {
+  temperatureC?: number;
+  precipitationMm?: number;
+  adults?: number;
+  stock?: Partial<Record<'fiber' | 'wood' | 'stone' | 'clay', number>>;
+  fields?: Partial<CivicField>[];
+} = {}): WorkScenario {
+  const g = coldHousehold(options.adults ?? 1);
+  const { sim, household } = g;
+  sim.world.temperatureC = new Array(sim.world.heights.length).fill(options.temperatureC ?? 12);
+  sim.world.precipitationMm = new Array(sim.world.heights.length).fill(options.precipitationMm ?? 300);
+  sim.civ.households = [household];
+  sim.civ.fields = [];
+  household.fieldIds = [];
+  const fields = (options.fields ?? [{}]).map((overrides, index) => {
+    const field = makeField(g, { id: `F90${String(index + 1).padStart(2, '0')}`, ...overrides });
+    sim.civ.fields.push(field);
+    household.fieldIds.push(field.id);
+    return field;
+  });
+  if (options.stock) {
+    const stock = stockFor(sim.civ.adaptation, household.id);
+    for (const material of MATERIAL_IDS) stock[material] = options.stock[material] ?? 0;
+  }
+  return { ...g, fields };
+}
+
+function pushCompletedWell(
+  sim: WorldSimulation,
+  settlementId: string,
+  status: 'building' | 'complete' = 'complete'
+): void {
+  const state = sim.civ.adaptation;
+  state.workSeq += 1;
+  state.works.push({
+    id: `W${state.workSeq}`,
+    settlementId,
+    kind: 'well',
+    status,
+    need: { ...WORK_SPECS.well.need },
+    paid: emptyStock(),
+    laborHours: status === 'complete' ? WORK_SPECS.well.requiredLabor : 0,
+    requiredLabor: WORK_SPECS.well.requiredLabor,
+    startedTick: 1,
+    completedTick: status === 'complete' ? 2 : null
+  });
+}
+
+describe('ensureNeededWorks: settlement public works start from need, once per kind', () => {
+  it('starts canal, reservoir and well in order when all three needs hold, and never duplicates a kind', () => {
+    const g = workScenario();
+    const { sim, settlement } = g;
+    const field = g.fields[0];
+    field.cell = cellIndex(sim, Math.floor(settlement.x) + 3, Math.floor(settlement.z));
+    sim.world.waterDist[field.cell] = 6;
+
+    ensureNeededWorks(sim, settlement.id, 100);
+    const state = sim.civ.adaptation;
+    expect(state.works.map((work) => [work.id, work.kind, work.status])).toEqual([
+      ['W1', 'canal', 'building'],
+      ['W2', 'reservoir', 'building'],
+      ['W3', 'well', 'building']
+    ]);
+    for (const work of state.works) {
+      expect(work.settlementId).toBe(settlement.id);
+      expect(work.need).toEqual(WORK_SPECS[work.kind].need);
+      expect(work.paid).toEqual(emptyStock());
+      expect(work.laborHours).toBe(0);
+      expect(work.requiredLabor).toBe(WORK_SPECS[work.kind].requiredLabor);
+      expect(work.startedTick).toBe(100);
+      expect(work.completedTick).toBeNull();
+    }
+    expect(state.workSeq).toBe(3);
+
+    const once = JSON.stringify(state.works);
+    ensureNeededWorks(sim, settlement.id, 101);
+    ensureNeededWorks(sim, settlement.id, 102);
+    expect(JSON.stringify(state.works)).toBe(once);
+    expect(state.workSeq).toBe(3);
+
+    for (const work of state.works) {
+      work.status = 'complete';
+      work.completedTick = 200;
+    }
+    ensureNeededWorks(sim, settlement.id, 201);
+    expect(state.works).toHaveLength(3);
+    expect(state.works.every((work) => work.status === 'complete')).toBe(true);
+    expect(state.workSeq).toBe(3);
+  });
+
+  it('uses strict climate thresholds: moisture exactly 0.90 needs no canal and drought risk exactly 0.08 needs no reservoir', () => {
+    const reservoirs = workScenario({ temperatureC: 12, precipitationMm: 720 });
+    ensureNeededWorks(reservoirs.sim, reservoirs.settlement.id, 100);
+    expect(reservoirs.sim.civ.adaptation.works.map((work) => work.kind)).toEqual(['reservoir']);
+
+    const none = workScenario({ temperatureC: 12, precipitationMm: 800 });
+    ensureNeededWorks(none.sim, none.settlement.id, 100);
+    expect(none.sim.civ.adaptation.works).toEqual([]);
+    expect(none.sim.civ.adaptation.workSeq).toBe(0);
+
+    const both = workScenario({ temperatureC: 12, precipitationMm: 719 });
+    ensureNeededWorks(both.sim, both.settlement.id, 100);
+    expect(both.sim.civ.adaptation.works.map((work) => work.kind)).toEqual(['canal', 'reservoir']);
+  });
+
+  it('starts no climate works in an old world without weather, but still starts a well when water is far', () => {
+    const g = workScenario({ temperatureC: 12, precipitationMm: 300 });
+    const { sim, settlement } = g;
+    const field = g.fields[0];
+    field.cell = cellIndex(sim, Math.floor(settlement.x) + 3, Math.floor(settlement.z));
+    sim.world.waterDist[field.cell] = 6;
+    delete (sim.world as any).temperatureC;
+    delete (sim.world as any).precipitationMm;
+
+    ensureNeededWorks(sim, settlement.id, 100);
+    expect(sim.civ.adaptation.works.map((work) => work.kind)).toEqual(['well']);
+  });
+});
+
+describe('adaptationHour: public works gather, deposit, then labor in the same free slots', () => {
+  it('gathers one short material per slot, deposits it next, and only labor after every need is fully paid', () => {
+    // 家户已有 1 木、3 石、1 黏土，只差最后 1 份木料；底图只留下中心格可采木料。
+    const g = workScenario({ temperatureC: 12, precipitationMm: 800, stock: { wood: 1, stone: 3, clay: 1 } });
+    const { sim, settlement, household, adults } = g;
+    const cx = Math.floor(settlement.x);
+    const cz = Math.floor(settlement.z);
+    const fieldCell = cellIndex(sim, cx + 3, cz);
+    const field = g.fields[0];
+    field.cell = fieldCell;
+    sim.world.heights[fieldCell] = sim.world.waterLevel + 1;
+    sim.world.biomes[fieldCell] = 1;
+    sim.world.waterDist[fieldCell] = 6;
+    rewriteCell(sim, cx, cz, { land: true, biome: 2, waterDist: 3 }); // 木料来源，草纤维仍在，但工程不需要纤维
+    const person = adults[0];
+    const state = sim.civ.adaptation;
+    expect(state.works).toEqual([]);
+    const slot = (T: number) => {
+      sim.tick = T; // 采集入账沿用 sim.tick，与本次时隙对齐。
+      return adaptationHour(sim, person, T);
+    };
+
+    // 第 1 时隙：第一次检查需求，开工水井；库存先投 1 份木料，不重复采集。
+    expect(slot(101)).toBe(true);
+    expect(state.works.map((work) => work.kind)).toEqual(['well']);
+    const work = state.works[0];
+    expect(work).toMatchObject({
+      id: 'W1',
+      settlementId: settlement.id,
+      kind: 'well',
+      status: 'building',
+      laborHours: 0,
+      requiredLabor: WORK_SPECS.well.requiredLabor,
+      startedTick: 101,
+      completedTick: null
+    });
+    expect(work.paid).toEqual({ fiber: 0, wood: 1, stone: 0, clay: 0 });
+    expect(work.laborHours).toBe(0);
+    expect(stockFor(state, household.id)).toEqual({ fiber: 0, wood: 0, stone: 3, clay: 1 });
+    expect(state.ledger[0]).toMatchObject({
+      kind: 'deposit',
+      material: 'wood',
+      amount: 1,
+      tick: 101,
+      settlementId: settlement.id,
+      householdId: household.id,
+      note: `${person.name} 为水井投料`
+    });
+
+    // 第 2..4 时隙：库存石料逐份投料，每时隙只投 1 份，料未齐不投工。
+    for (let k = 0; k < 3; k++) {
+      expect(slot(102 + k)).toBe(true);
+      expect(work.paid.stone).toBe(k + 1);
+      expect(work.laborHours).toBe(0);
+      expect(stockFor(state, household.id).stone).toBe(2 - k);
+      expect(state.ledger[1 + k]).toMatchObject({
+        kind: 'deposit',
+        material: 'stone',
+        amount: 1,
+        tick: 102 + k,
+        householdId: household.id,
+        note: `${person.name} 为水井投料`
+      });
+    }
+
+    // 第 5 时隙：投 1 份黏土后，木料仍差 1 份且库存为 0。
+    expect(slot(105)).toBe(true);
+    expect(work.paid).toEqual({ fiber: 0, wood: 1, stone: 3, clay: 1 });
+    expect(stockFor(state, household.id).clay).toBe(0);
+    expect(work.laborHours).toBe(0);
+    expect(state.ledger[4]).toMatchObject({ kind: 'deposit', material: 'clay', amount: 1, tick: 105 });
+
+    // 第 6 时隙：库存没有可投的缺料，改去采 1 份木料入账。
+    expect(slot(106)).toBe(true);
+    expect(work.paid).toEqual({ fiber: 0, wood: 1, stone: 3, clay: 1 });
+    expect(work.laborHours).toBe(0);
+    expect(stockFor(state, household.id)).toEqual({ fiber: 0, wood: 1, stone: 0, clay: 0 });
+    expect(state.ledger[5]).toMatchObject({
+      kind: 'gather',
+      material: 'wood',
+      amount: 1,
+      tick: 106,
+      settlementId: settlement.id,
+      householdId: household.id,
+      note: '采集木料'
+    });
+
+    // 第 7 时隙：把新采的木料投进去，四材齐账；料齐之前不投工。
+    expect(slot(107)).toBe(true);
+    expect(work.paid).toEqual(WORK_SPECS.well.need);
+    expect(stockFor(state, household.id)).toEqual(emptyStock());
+    expect(work.laborHours).toBe(0);
+    expect(work.status).toBe('building');
+    expect(state.ledger[6]).toMatchObject({ kind: 'deposit', material: 'wood', amount: 1, tick: 107 });
+    expect(state.ledger.map((line) => line.kind)).toEqual([
+      'deposit',
+      'deposit',
+      'deposit',
+      'deposit',
+      'deposit',
+      'gather',
+      'deposit'
+    ]);
+
+    // 第 8..19 时隙：料已齐，每时隙只投 1 工时；最后一工时完工并写 completedTick。
+    for (let k = 1; k <= 12; k++) {
+      expect(slot(107 + k)).toBe(true);
+      if (k < 12) {
+        expect(work.status).toBe('building');
+        expect(work.completedTick).toBeNull();
+        expect(work.laborHours).toBe(k);
+      }
+    }
+    expect(work.status).toBe('complete');
+    expect(work.completedTick).toBe(119);
+    expect(work.laborHours).toBe(WORK_SPECS.well.requiredLabor);
+    expect(work.paid).toEqual(WORK_SPECS.well.need);
+    expect(work.need).toEqual(WORK_SPECS.well.need);
+    expect(stockFor(state, household.id)).toEqual(emptyStock());
+    expect(hasCompletedWork(state, settlement.id, 'well')).toBe(true);
+    expect(state.ledger).toHaveLength(7);
+    expect(state.workSeq).toBe(1);
+
+    // 完工后：水井需求仍在，但同种工程已存在，不重复开工；没有 building 就返回 false 且不改状态。
+    const done = JSON.stringify(state);
+    expect(slot(120)).toBe(false);
+    expect(JSON.stringify(state)).toBe(done);
+  });
+
+  it('keeps working on the earliest building, then the next; both complete on separate ticks and survive a snapshot', () => {
+    const g = workScenario({ temperatureC: 12, precipitationMm: 300, stock: { wood: 1, stone: 4, clay: 8 } });
+    const { sim, settlement, household, adults } = g;
+    const state = sim.civ.adaptation;
+    const T0 = 200;
+
+    for (let i = 0; i < 46; i++) {
+      expect(adaptationHour(sim, adults[0], T0 + i)).toBe(true);
+      if (i === 43) {
+        // T0+43：蓄水池还有 2 工时未投（已投 13），仍是 building。
+        expect(state.works.map((work) => work.status)).toEqual(['complete', 'building']);
+        expect(state.works[1].laborHours).toBe(13);
+      }
+      if (i === 44) {
+        // T0+44：蓄水池只差最后 1 工时，仍不能算完工。
+        expect(state.works.map((work) => work.status)).toEqual(['complete', 'building']);
+        expect(state.works[1].laborHours).toBe(14);
+      }
+    }
+    const [canal, reservoir] = state.works;
+    expect(state.works.map((work) => [work.id, work.kind])).toEqual([['W1', 'canal'], ['W2', 'reservoir']]);
+    expect(canal).toMatchObject({
+      status: 'complete',
+      startedTick: T0,
+      completedTick: T0 + 24,
+      laborHours: 18,
+      requiredLabor: 18
+    });
+    expect(canal.paid).toEqual(WORK_SPECS.canal.need);
+    expect(reservoir).toMatchObject({
+      status: 'complete',
+      startedTick: T0,
+      completedTick: T0 + 45,
+      laborHours: 15,
+      requiredLabor: 15
+    });
+    expect(reservoir.paid).toEqual(WORK_SPECS.reservoir.need);
+    expect(canal.completedTick!).toBeLessThan(reservoir.completedTick!);
+    expect(stockFor(state, household.id)).toEqual(emptyStock());
+    expect(state.ledger).toHaveLength(13);
+    expect(state.ledger.every((line) => line.kind === 'deposit')).toBe(true);
+    expect(state.ledger.filter((line) => line.note === `${adults[0].name} 为水渠投料`)).toHaveLength(7);
+    expect(state.ledger.filter((line) => line.note === `${adults[0].name} 为蓄水池投料`)).toHaveLength(6);
+    // 先完成水渠期间，蓄水池尚未开工；水渠完成后才轮到蓄水池。
+    expect(state.ledger.find((line) => line.note.includes('蓄水池'))!.tick).toBe(T0 + 25);
+    expect(hasCompletedWork(state, settlement.id, 'canal')).toBe(true);
+    expect(hasCompletedWork(state, settlement.id, 'reservoir')).toBe(true);
+
+    const done = JSON.stringify(state);
+    expect(adaptationHour(sim, adults[0], T0 + 46)).toBe(false);
+    expect(JSON.stringify(state)).toBe(done);
+
+    const restored = WorldSimulation.fromSnapshot(JSON.parse(sim.serialize()), skills);
+    expect(restored.civ.adaptation.works).toEqual(state.works);
+    expect(hasCompletedWork(restored.civ.adaptation, settlement.id, 'canal')).toBe(true);
+    expect(hasCompletedWork(restored.civ.adaptation, settlement.id, 'reservoir')).toBe(true);
+  });
+
+  it('stays building with zero labor when a short material is neither stocked nor gatherable', () => {
+    const g = workScenario({ temperatureC: 12, precipitationMm: 800, stock: { wood: 2, stone: 1, clay: 1 } });
+    const { sim, settlement, household, adults } = g;
+    const cx = Math.floor(settlement.x);
+    const cz = Math.floor(settlement.z);
+    const fieldCell = cellIndex(sim, cx + 3, cz);
+    const field = g.fields[0];
+    field.cell = fieldCell;
+    sim.world.heights[fieldCell] = sim.world.waterLevel + 1;
+    sim.world.biomes[fieldCell] = 1;
+    sim.world.waterDist[fieldCell] = 6;
+    rewriteCell(sim, cx, cz, { land: true, biome: 2, waterDist: 3 }); // 只有木料可采；石料、黏土无来源
+    const state = sim.civ.adaptation;
+    const T = 100;
+
+    for (let k = 1; k <= 4; k++) expect(adaptationHour(sim, adults[0], T + k)).toBe(true);
+    const work = state.works[0];
+    expect(work.kind).toBe('well');
+    expect(work.paid).toEqual({ fiber: 0, wood: 2, stone: 1, clay: 1 });
+    expect(work.laborHours).toBe(0);
+    expect(stockFor(state, household.id)).toEqual(emptyStock());
+
+    // 石料仍差 2、黏土仍差 0?（黏土已齐）——先缺石料且不可采：该时隙什么也不做。
+    const before = JSON.stringify(state);
+    expect(adaptationHour(sim, adults[0], T + 5)).toBe(false);
+    expect(JSON.stringify(state)).toBe(before);
+    expect(work.paid).toEqual({ fiber: 0, wood: 2, stone: 1, clay: 1 });
+    expect(work.status).toBe('building');
+    expect(work.completedTick).toBeNull();
+    expect(work.laborHours).toBe(0);
+
+    // 即使工时已被投到差 1，只要料没齐也不能完工。
+    work.laborHours = WORK_SPECS.well.requiredLabor - 1;
+    expect(adaptationHour(sim, adults[0], T + 6)).toBe(false);
+    expect(work.status).toBe('building');
+    expect(work.completedTick).toBeNull();
+    expect(work.laborHours).toBe(WORK_SPECS.well.requiredLabor - 1);
+    expect(hasCompletedWork(state, settlement.id, 'well')).toBe(false);
+  });
+
+  it('lets the raincoat branch go first: a fully coated household then starts and gathers for a well in the same slot stream', () => {
+    const g = coldHousehold(1);
+    const { sim, settlement, household, adults } = g;
+    const cx = Math.floor(settlement.x);
+    const cz = Math.floor(settlement.z);
+    const state = sim.civ.adaptation;
+    sim.civ.households = [household];
+    sim.civ.fields = [];
+    household.fieldIds = [];
+    const fieldCell = cellIndex(sim, cx + 3, cz);
+    const field = makeField(g, { id: 'F9002', cell: fieldCell });
+    sim.civ.fields.push(field);
+    household.fieldIds = [field.id];
+    sim.world.heights[fieldCell] = sim.world.waterLevel + 1;
+    sim.world.biomes[fieldCell] = 1;
+    sim.world.waterDist[fieldCell] = 6;
+    rewriteCell(sim, cx, cz, { land: true, biome: 2, waterDist: 3 }); // 草纤维 + 木料都长在中心格
+    const person = adults[0];
+    person.skills.L02 = { grade: 1, xp: 0 };
+
+    // 先制衣：4 份草纤维 + 1 次缝制，前 5 个时隙不发起、不推进工程。
+    for (let i = 0; i < 4; i++) {
+      expect(adaptationHour(sim, person, 100 + i)).toBe(true);
+      expect(stockFor(state, household.id).fiber).toBe(i + 1);
+      expect(state.works).toEqual([]);
+    }
+    expect(adaptationHour(sim, person, 104)).toBe(true);
+    expect(stockFor(state, household.id).fiber).toBe(0);
+    expect(Object.keys(state.outfits)).toEqual([person.id]);
+    expect(state.works).toEqual([]);
+    expect(state.ledger.map((line) => line.kind)).toEqual(['gather', 'gather', 'gather', 'gather', 'craft']);
+
+    // 第 6 时隙：已无缺衣者，同一 adaptationHour 继续走到工程需求；开工水井并采木料。
+    sim.tick = 105;
+    expect(adaptationHour(sim, person, 105)).toBe(true);
+    expect(state.works.map((work) => [work.kind, work.status, work.startedTick])).toEqual([['well', 'building', 105]]);
+    expect(state.works[0].paid).toEqual(emptyStock());
+    expect(state.works[0].laborHours).toBe(0);
+    expect(stockFor(state, household.id)).toEqual({ fiber: 0, wood: 1, stone: 0, clay: 0 });
+    expect(state.ledger[5]).toMatchObject({ kind: 'gather', material: 'wood', amount: 1, tick: 105 });
+
+    // 第 7 时隙：库存有木料，改为投料，不重复采集。
+    sim.tick = 106;
+    expect(adaptationHour(sim, person, 106)).toBe(true);
+    expect(state.works[0].paid).toEqual({ fiber: 0, wood: 1, stone: 0, clay: 0 });
+    expect(state.works[0].laborHours).toBe(0);
+    expect(stockFor(state, household.id)).toEqual(emptyStock());
+    expect(state.ledger[6]).toMatchObject({ kind: 'deposit', material: 'wood', amount: 1, tick: 106 });
+    expect(state.works).toHaveLength(1);
+    expect(state.outfits[person.id]).toBeDefined();
+  });
+});
+
+describe('stepPerson: a completed well restores drinking away from surface water', () => {
+  const SIZE = 32;
+
+  function thirstSim(options: { waterDist: number; thirst?: number; health?: number }): { sim: WorldSimulation; person: Person; cell: number } {
+    const sim = makeSim(20261224, 2, SIZE);
+    const person = sim.people[0];
+    const cell = sim.world.waterDist.findIndex(() => true);
+    sim.world.temperatureC = new Array(sim.world.heights.length).fill(12);
+    sim.world.precipitationMm = new Array(sim.world.heights.length).fill(800);
+    sim.world.waterDist[cell] = options.waterDist;
+    sim.people = [person];
+    sim.tick = 1;
+    Object.assign(person, {
+      alive: true,
+      deathTick: null,
+      deathCause: null,
+      settledTick: 1,
+      settlementId: 'ST0001',
+      householdId: null,
+      bondId: null,
+      homeCell: cell,
+      targetCell: null,
+      x: (cell % SIZE) + 0.5,
+      z: Math.floor(cell / SIZE) + 0.5,
+      birthTick: 1 - 30 * TICKS_PER_YEAR,
+      satiety: 100,
+      thirst: options.thirst ?? 50,
+      health: options.health ?? 100,
+      carryingFood: 0,
+      relations: []
+    });
+    return { sim, person, cell };
+  }
+
+  it('leaves the old no-well behaviour unchanged beyond waterDist 5 and adds +60 thirst only for a completed well of the person\'s settlement', () => {
+    const dry = thirstSim({ waterDist: 10 });
+    dry.sim.advance(1);
+    expect(dry.person.thirst).toBeCloseTo(49.65, 5);
+    expect(dry.person.alive).toBe(true);
+
+    const restored = thirstSim({ waterDist: 10 });
+    pushCompletedWell(restored.sim, 'ST0001');
+    restored.sim.advance(1);
+    expect(restored.person.thirst).toBe(100);
+    expect(restored.person.thirst).toBeGreaterThan(82);
+
+    const building = thirstSim({ waterDist: 10 });
+    pushCompletedWell(building.sim, 'ST0001', 'building');
+    building.sim.advance(1);
+    expect(building.person.thirst).toBeCloseTo(49.65, 5);
+
+    const otherSettlement = thirstSim({ waterDist: 10 });
+    pushCompletedWell(otherSettlement.sim, 'ST0002');
+    otherSettlement.sim.advance(1);
+    expect(otherSettlement.person.thirst).toBeCloseTo(49.65, 5);
+
+    const unsettled = thirstSim({ waterDist: 10 });
+    pushCompletedWell(unsettled.sim, 'ST0001');
+    unsettled.person.settledTick = null;
+    unsettled.person.settlementId = null;
+    unsettled.sim.advance(1);
+    expect(unsettled.person.thirst).toBeCloseTo(49.65, 5);
+
+    const nearWater = thirstSim({ waterDist: 5 });
+    nearWater.sim.advance(1);
+    expect(nearWater.person.thirst).toBe(100);
+
+    const nearWaterWithWell = thirstSim({ waterDist: 5 });
+    pushCompletedWell(nearWaterWithWell.sim, 'ST0001');
+    nearWaterWithWell.sim.advance(1);
+    expect(nearWaterWithWell.person.thirst).toBe(100);
+  });
+
+  it('does not remove thirst death: a person outside the well settlement still dies of thirst with a completed well elsewhere', () => {
+    const doomed = thirstSim({ waterDist: 10, thirst: 0.2, health: 0.3 });
+    pushCompletedWell(doomed.sim, 'ST0002');
+    doomed.sim.advance(1);
+    expect(doomed.person.alive).toBe(false);
+    expect(doomed.person.deathCause).toBe('干渴');
+    expect(doomed.person.thirst).toBe(0);
+
+    const saved = thirstSim({ waterDist: 10, thirst: 0.2, health: 0.3 });
+    pushCompletedWell(saved.sim, 'ST0001');
+    saved.sim.advance(1);
+    expect(saved.person.alive).toBe(true);
+    // 口渴先衰减到 0，再靠水井补 60；水井不消除渴死，只给定居者一条活路。
+    expect(saved.person.thirst).toBeCloseTo(60, 5);
+  });
+});
+
+describe('CivicDossier AdaptationSection: materials, works and the latest material ledger', () => {
+  const overview: AdaptationOverview = {
+    materials: [
+      { householdId: 'H00001', headName: '阿青', stock: { fiber: 1, wood: 2, stone: 1, clay: 3 } }
+    ],
+    outfits: [{ personId: 'P000001', name: '阿青', condition: 0.8 }],
+    works: [
+      {
+        id: 'W0001',
+        settlementId: 'ST0001',
+        kind: 'canal',
+        status: 'building',
+        need: { ...WORK_SPECS.canal.need },
+        paid: { fiber: 0, wood: 1, stone: 1, clay: 0 },
+        laborHours: 3,
+        requiredLabor: 18,
+        startedTick: 100,
+        completedTick: null
+      },
+      {
+        id: 'W0002',
+        settlementId: 'ST0001',
+        kind: 'well',
+        status: 'complete',
+        need: { ...WORK_SPECS.well.need },
+        paid: { ...WORK_SPECS.well.need },
+        laborHours: 12,
+        requiredLabor: 12,
+        startedTick: 100,
+        completedTick: 140
+      },
+      {
+        id: 'W0003',
+        settlementId: 'ST0002',
+        kind: 'reservoir',
+        status: 'building',
+        need: { ...WORK_SPECS.reservoir.need },
+        paid: { fiber: 0, wood: 0, stone: 0, clay: 4 },
+        laborHours: 0,
+        requiredLabor: 15,
+        startedTick: 130,
+        completedTick: null
+      }
+    ],
+    recentLedger: [
+      { id: 'ML3', tick: 140, settlementId: 'ST0001', householdId: 'H00001', kind: 'deposit', material: 'clay', amount: 1, note: '阿青 为水井投料' },
+      { id: 'ML2', tick: 120, settlementId: 'ST0001', householdId: 'H00001', kind: 'gather', material: 'wood', amount: 1, note: '采集木料' },
+      { id: 'ML1', tick: 110, settlementId: 'ST0002', householdId: 'H00002', kind: 'deposit', material: 'stone', amount: 1, note: '阿石 为蓄水池投料' }
+    ]
+  };
+
+  it('renders household stocks, paid/labor ratios, completed state and ledger without percentages or finish estimates for building work', () => {
+    const markup = renderToStaticMarkup(createElement(AdaptationSection, { adaptation: overview, focusSettlementId: 'ST0001' }));
+    expect(markup).toContain('材料与适应');
+    expect(markup).toContain('1 人蓑衣');
+    expect(markup).toContain('阿青');
+    expect(markup).toContain('H00001');
+    expect(markup).toContain('草纤维');
+    expect(markup).toContain('木料');
+    expect(markup).toContain('石料');
+    expect(markup).toContain('黏土');
+    expect(markup).toContain('水渠');
+    expect(markup).toContain('水井');
+    expect(markup).toContain('施工中');
+    expect(markup).toContain('已投料 1/1');
+    expect(markup).toContain('已投料 1/2');
+    expect(markup).toContain('已投料 0/4');
+    expect(markup).toContain('已投工 3/18');
+    expect(markup).toContain('已完工，生效');
+    expect(markup).toContain('已投工 12/12');
+    expect(markup).toContain('阿青 为水井投料');
+    expect(markup).toContain('采集木料');
+    // 聚焦 ST0001 时，ST0002 的蓄水池工程和账目不出现。
+    expect(markup).not.toContain('ST0002');
+    expect(markup).not.toContain('阿石');
+    expect(markup).not.toContain('W0003');
+
+    const buildingCard = markup.match(/<li class="adapt-work-card is-building">[\s\S]*?<\/li>/)?.[0] ?? '';
+    expect(buildingCard).toContain('施工中');
+    expect(buildingCard).toContain('已投料');
+    expect(buildingCard).toContain('已投工 3/18');
+    // 施工中不显示百分比、进度或预计完工时间。
+    expect(buildingCard).not.toContain('%');
+    expect(buildingCard).not.toContain('预计');
+    expect(buildingCard).not.toContain('进度');
+    expect(buildingCard).not.toContain('剩余');
+    expect(buildingCard).not.toContain('已完工');
+    expect(markup).not.toContain('%');
+    expect(markup).not.toContain('预计');
+  });
+
+  it('shows all settlements when unfocused and an empty focused view when the settlement has no works', () => {
+    const all = renderToStaticMarkup(createElement(AdaptationSection, { adaptation: overview }));
+    expect(all).toContain('蓄水池');
+    expect(all).toContain('阿石');
+    expect(all).toContain('3 项工程');
+    expect(all).toContain('W0003');
+
+    const empty = renderToStaticMarkup(createElement(AdaptationSection, { adaptation: overview, focusSettlementId: 'ST9999' }));
+    expect(empty).toContain('材料与适应');
+    expect(empty).not.toContain('adapt-work-card');
+    expect(empty).toContain('还没有开工的工程');
   });
 });
 

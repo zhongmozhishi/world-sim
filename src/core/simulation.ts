@@ -21,7 +21,7 @@ import { RandomSource } from './rng.js';
 import { resolveCheck } from './checks.js';
 import { ageYearsAt, calendarAt, formatTick, TICKS_PER_YEAR } from './calendar.js';
 import { climateAt, coldLossPerHour, type ClimateFactors } from './climate.js';
-import { adaptationHour, outfitProtection, wearOutfitsForColdHour } from './adaptation.js';
+import { adaptationHour, hasCompletedWork, outfitProtection, wearOutfitsForColdHour } from './adaptation.js';
 import { type WorldMap, generateWorld, normalizeSeed } from './worldgen.js';
 import { createPopulation } from './population.js';
 import {
@@ -223,7 +223,7 @@ export class WorldSimulation {
     p.thirst = Math.max(0, p.thirst - 0.35 * (age < 14 ? 0.72 : 1) * climate.thirstMultiplier);
 
     const waterDist = this.world.waterDist[cell] ?? 9999;
-    if (p.thirst < 82 && waterDist <= 5) {
+    if (p.thirst < 82 && (waterDist <= 5 || this.hasWell(p))) {
       p.thirst = Math.min(100, p.thirst + 60);
     }
     this.tryFeed(p, age, T);
@@ -250,6 +250,12 @@ export class WorldSimulation {
 
   private outfitProtection(p: Person): number {
     return outfitProtection(this.civ.adaptation, p.id);
+  }
+
+  /** 只有本聚落已完工的水井才让定居者不必走到地表水边；散居者与施工中的井不享受。 */
+  private hasWell(p: Person): boolean {
+    return p.settledTick !== null && !!p.settlementId &&
+      hasCompletedWork(this.civ.adaptation, p.settlementId, 'well');
   }
 
   /** A child too young to forage is fed from the mother's carried food; otherwise the person eats own food. */

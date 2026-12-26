@@ -1,13 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { WORK_SPECS, emptyStock, hasCompletedWork } from '../src/core/adaptation.js';
 import { TICKS_PER_YEAR } from '../src/core/calendar.js';
-import type { Person, Settlement, SkillDef } from '../src/core/contracts.js';
+import type { AdaptationWork, Person, Settlement, SkillDef, WorkKind } from '../src/core/contracts.js';
 import {
   BASE_HARVEST,
   DROUGHT_CHANCE,
   SOWING_FOOD_COST,
   TITHE_RATE,
+  buildCivicSettlementDetail,
   civilizationHour,
   createCivState,
   syncHouseholds,
@@ -83,6 +85,33 @@ interface ClaimOptions {
   homes?: Array<[number, number] | null>;
   climate?: boolean;
   lands: LandSpec[];
+  completedWorks?: WorkKind[];
+}
+
+/** 直接写入一项已完工（paid/labor 齐）或施工中的公共工程，供气候、选田与可见性测试使用。 */
+function pushWork(
+  sim: WorldSimulation,
+  kind: WorkKind,
+  status: AdaptationWork['status'] = 'complete',
+  settlementId = 'ST0001'
+): AdaptationWork {
+  const state = sim.civ.adaptation;
+  state.workSeq += 1;
+  const spec = WORK_SPECS[kind];
+  const work: AdaptationWork = {
+    id: `W${state.workSeq}`,
+    settlementId,
+    kind,
+    status,
+    need: { ...spec.need },
+    paid: status === 'complete' ? { ...spec.need } : emptyStock(),
+    laborHours: status === 'complete' ? spec.requiredLabor : 0,
+    requiredLabor: spec.requiredLabor,
+    startedTick: 1,
+    completedTick: status === 'complete' ? 2 : null
+  };
+  state.works.push(work);
+  return work;
 }
 
 /**
@@ -116,6 +145,7 @@ function claimScenario(options: ClaimOptions): { sim: WorldSimulation; adults: P
     }
   }
 
+  for (const kind of options.completedWorks ?? []) pushWork(sim, kind);
   syncHouseholds(sim);
   return { sim, adults: chosen };
 }
@@ -949,5 +979,275 @@ describe('settlement siting includes crop suitability (+4S) with no hard floor',
     expect(settled).toHaveLength(195);
     expect(sim.settlements).toHaveLength(8);
     expect(sim.getStateHash()).toBe('14fa345a79b0b09a5d7de402ee7bedbb88cc5b06334a861786bbf64cebb1328e');
+  });
+});
+
+describe('public works: a completed canal changes field choice and the S>=0.20 threshold', () => {
+  it('re-ranks land with irrigated S: far canal-fed land beats nearer poor land only after the canal is complete', () => {
+    // A (11,10)：T=9,P=400 → 热 .625 × 湿 .5 = S .3125，分数 1.825；水渠后 S=.5625，分数 3.325。
+    // B (15,10)：T=12,P=320 → 热 1 × 湿 .4 = S .4，分数 6*.4-.05*25=1.15；水渠后 S=.9，分数 4.15。
+    const lands: LandSpec[] = [
+      { x: 11, z: 10, temperatureC: 9, precipitationMm: 400 },
+      { x: 15, z: 10, temperatureC: 12, precipitationMm: 320 }
+    ];
+    const future = claimScenario({ lands, completedWorks: ['canal'] });
+    expect(future.sim.civ.fields).toHaveLength(1);
+    expect(future.sim.civ.fields[0].cell).toBe(10 * SIZE + 15);
+    expect(hasCompletedWork(future.sim.civ.adaptation, 'ST0001', 'canal')).toBe(true);
+
+    const near = claimScenario({ lands });
+    expect(near.sim.civ.fields).toHaveLength(1);
+    expect(near.sim.civ.fields[0].cell).toBe(10 * SIZE + 11);
+
+    // 施工中的水渠不改变选田。
+    const building = claimScenario({ lands });
+    pushWork(building.sim, 'canal', 'building');
+    // 已有田时 syncHouseholds 不会重选；清掉这块田后重跑一次选田。
+    building.sim.civ.fields = [];
+    building.sim.civ.households[0].fieldIds = [];
+    syncHouseholds(building.sim);
+    expect(building.sim.civ.fields).toHaveLength(1);
+    expect(building.sim.civ.fields[0].cell).toBe(10 * SIZE + 11);
+
+    // 另一聚落的水渠不灌溉本聚落的田。
+    const elsewhere = claimScenario({ lands });
+    pushWork(elsewhere.sim, 'canal', 'complete', 'ST0002');
+    elsewhere.sim.civ.fields = [];
+    elsewhere.sim.civ.households[0].fieldIds = [];
+    syncHouseholds(elsewhere.sim);
+    expect(elsewhere.sim.civ.fields[0].cell).toBe(10 * SIZE + 11);
+  });
+
+  it('enforces the S>=0.20 threshold on irrigated S: a field just below .20 is claimable once the canal is complete', () => {
+    const lands: LandSpec[] = [{ x: 12, z: 10, temperatureC: 8.5, precipitationMm: 80 }];
+    const base = climateFactors(8.5, 80);
+    expect(base.cropSuitability).toBeCloseTo(0.196875, 12);
+
+    const dry = claimScenario({ lands });
+    expect(dry.sim.civ.fields).toHaveLength(0);
+    expect(dry.sim.civ.households[0].fieldIds).toEqual([]);
+
+    const wet = claimScenario({ lands, completedWorks: ['canal'] });
+    // 水渠：有效湿度 max(.35, .90)=.90 → S=.5625*.90=.50625。
+    expect(wet.sim.civ.fields).toHaveLength(1);
+    expect(wet.sim.civ.fields[0].cell).toBe(10 * SIZE + 12);
+    expect(wet.sim.civ.households[0].fieldIds).toEqual([wet.sim.civ.fields[0].id]);
+
+    // 蓄水池只降旱歉风险，不抬高 S：这块地仍不可选。
+    const reservoirOnly = claimScenario({ lands, completedWorks: ['reservoir'] });
+    expect(reservoirOnly.sim.civ.fields).toHaveLength(0);
+  });
+
+  it('leaves the old world without climate at neutral S=1 even with a completed canal', () => {
+    const nearCell = 10 * SIZE + 11;
+    const { sim } = claimScenario({
+      climate: false,
+      lands: [{ x: 11, z: 10 }, { x: 15, z: 10 }],
+      completedWorks: ['canal']
+    });
+    expect(sim.world.temperatureC).toBeUndefined();
+    expect(sim.civ.fields).toHaveLength(1);
+    expect(sim.civ.fields[0].cell).toBe(nearCell);
+  });
+});
+
+describe('public works: a completed canal raises the sown estimate and the harvested crop', () => {
+  it('uses irrigated S in yieldEstimate at sowing: P=500, T=12, grade 0 goes from 4 to 6', () => {
+    const dry = fieldScenario({ temperatureC: 12, precipitationMm: 500, grade: 0 });
+    expect(climateAt(dry.sim.world, dry.field.cell).cropSuitability).toBe(0.625);
+    civilizationHour(dry.sim, dry.worker, 100);
+    expect(dry.field.status).toBe('growing');
+    expect(dry.field.yieldEstimate).toBe(4);
+    expect(dry.worker.carryingFood).toBe(2 - SOWING_FOOD_COST);
+
+    const wet = fieldScenario({ temperatureC: 12, precipitationMm: 500, grade: 0 });
+    pushWork(wet.sim, 'canal');
+    civilizationHour(wet.sim, wet.worker, 100);
+    expect(wet.field.status).toBe('growing');
+    // 有效湿度 max(.625,.90)=.90 → round(7*.9)=6。
+    expect(wet.field.yieldEstimate).toBe(6);
+    expect(wet.field.sowings).toBe(1);
+    expect(wet.worker.carryingFood).toBe(2 - SOWING_FOOD_COST);
+    expect(wet.household.granary).toBe(0);
+
+    // 蓄水池不影响播种估产。
+    const reservoirOnly = fieldScenario({ temperatureC: 12, precipitationMm: 500, grade: 0 });
+    pushWork(reservoirOnly.sim, 'reservoir');
+    civilizationHour(reservoirOnly.sim, reservoirOnly.worker, 100);
+    expect(reservoirOnly.field.yieldEstimate).toBe(4);
+  });
+
+  it('uses irrigated S in the harvest gross: P=500, T=12, grade 0 goes from 4 (tithe 1) to 6 (tithe 1)', () => {
+    const dry = fieldScenario({ temperatureC: 12, precipitationMm: 500, status: 'ripe', granary: 5, authority: true });
+    const drySpy = spyUnit(dry.sim);
+    drySpy.force(0.14);
+    civilizationHour(dry.sim, dry.worker, 820);
+    expect(drySpy.calls).toEqual([HARVEST_CALL(820)]);
+    expect(dry.field.grainProduced).toBe(4);
+    expect(dry.field.yieldEstimate).toBe(4);
+    expect(dry.field.failedHarvests).toBe(0);
+    expect(dry.household.granary).toBe(5 + 4 - 1);
+    expect(dry.sim.civ.publicGranary['public:ST0001']).toBe(1);
+
+    const wet = fieldScenario({ temperatureC: 12, precipitationMm: 500, status: 'ripe', granary: 5, authority: true });
+    pushWork(wet.sim, 'canal');
+    const wetSpy = spyUnit(wet.sim);
+    wetSpy.force(0.14);
+    civilizationHour(wet.sim, wet.worker, 820);
+    // 仍然只掷一次同一颗“drought”骰子。
+    expect(wetSpy.calls).toEqual([HARVEST_CALL(820)]);
+    expect(wet.field.grainProduced).toBe(6);
+    expect(wet.field.yieldEstimate).toBe(6);
+    expect(wet.field.failedHarvests).toBe(0);
+    expect(wet.field.harvests).toBe(1);
+    expect(wet.household.granary).toBe(5 + 6 - 1);
+    expect(wet.sim.civ.publicGranary['public:ST0001']).toBe(1);
+    expect(wet.household.granary + wet.sim.civ.publicGranary['public:ST0001']).toBe(5 + 6);
+
+    // 施工中的水渠不提高收成。
+    const building = fieldScenario({ temperatureC: 12, precipitationMm: 500, status: 'ripe', granary: 5, authority: true });
+    pushWork(building.sim, 'canal', 'building');
+    const buildingSpy = spyUnit(building.sim);
+    buildingSpy.force(0.14);
+    civilizationHour(building.sim, building.worker, 820);
+    expect(buildingSpy.calls).toEqual([HARVEST_CALL(820)]);
+    expect(building.field.grainProduced).toBe(4);
+    expect(building.household.granary).toBe(5 + 4 - 1);
+  });
+});
+
+describe('public works: a completed reservoir halves the harvest drought risk', () => {
+  it('with P=300, T=12 lowers droughtRisk from .18 to .09 using the same single rng draw', () => {
+    const dry = fieldScenario({ temperatureC: 12, precipitationMm: 300, status: 'ripe', granary: 5, authority: true });
+    expect(climateAt(dry.sim.world, dry.field.cell).droughtRisk).toBe(0.18);
+    const drySpy = spyUnit(dry.sim);
+    drySpy.force(0.15); // >= .09 但 < .18：有蓄水池会成功，没有则旱歉。
+    civilizationHour(dry.sim, dry.worker, 820);
+    expect(drySpy.calls).toEqual([HARVEST_CALL(820)]);
+    expect(dry.field.failedHarvests).toBe(1);
+    expect(dry.field.harvests).toBe(0);
+    expect(dry.field.grainProduced).toBe(0);
+    expect(dry.field.harvestedBy).toBeNull();
+    expect(dry.household.granary).toBe(5);
+    expect(dry.sim.civ.publicGranary['public:ST0001'] ?? 0).toBe(0);
+
+    const wet = fieldScenario({ temperatureC: 12, precipitationMm: 300, status: 'ripe', granary: 5, authority: true });
+    pushWork(wet.sim, 'reservoir');
+    const wetSpy = spyUnit(wet.sim);
+    wetSpy.force(0.15);
+    civilizationHour(wet.sim, wet.worker, 820);
+    expect(wetSpy.calls).toEqual([HARVEST_CALL(820)]);
+    expect(wet.field.failedHarvests).toBe(0);
+    expect(wet.field.harvests).toBe(1);
+    expect(wet.field.grainProduced).toBe(3);
+    expect(wet.field.yieldEstimate).toBe(3);
+    expect(wet.household.granary).toBe(5 + 3);
+    expect(wet.sim.civ.publicGranary['public:ST0001'] ?? 0).toBe(0);
+
+    // 边界：有蓄水池时 u=0.09 恰好不小于 .09 → 不旱歉；u 略小于 .09 → 仍旱歉。
+    const atBoundary = fieldScenario({ temperatureC: 12, precipitationMm: 300, status: 'ripe', granary: 5, authority: true });
+    pushWork(atBoundary.sim, 'reservoir');
+    const boundarySpy = spyUnit(atBoundary.sim);
+    boundarySpy.force(0.09);
+    civilizationHour(atBoundary.sim, atBoundary.worker, 820);
+    expect(boundarySpy.calls).toEqual([HARVEST_CALL(820)]);
+    expect(atBoundary.field.failedHarvests).toBe(0);
+    expect(atBoundary.field.grainProduced).toBe(3);
+
+    const belowBoundary = fieldScenario({ temperatureC: 12, precipitationMm: 300, status: 'ripe', granary: 5, authority: true });
+    pushWork(belowBoundary.sim, 'reservoir');
+    const belowSpy = spyUnit(belowBoundary.sim);
+    belowSpy.force(0.09 - 1e-6);
+    civilizationHour(belowBoundary.sim, belowBoundary.worker, 820);
+    expect(belowSpy.calls).toEqual([HARVEST_CALL(820)]);
+    expect(belowBoundary.field.failedHarvests).toBe(1);
+    expect(belowBoundary.field.grainProduced).toBe(0);
+    expect(belowBoundary.household.granary).toBe(5);
+  });
+
+  it('does not halve drought risk for a canal alone, a reservoir in another settlement, or an old world without climate', () => {
+    const canalOnly = fieldScenario({ temperatureC: 12, precipitationMm: 300, status: 'ripe', granary: 5, authority: true });
+    pushWork(canalOnly.sim, 'canal');
+    const canalSpy = spyUnit(canalOnly.sim);
+    canalSpy.force(0.15);
+    civilizationHour(canalOnly.sim, canalOnly.worker, 820);
+    expect(canalSpy.calls).toEqual([HARVEST_CALL(820)]);
+    expect(canalOnly.field.failedHarvests).toBe(1);
+    expect(canalOnly.field.harvestedBy).toBeNull();
+
+    const elsewhere = fieldScenario({ temperatureC: 12, precipitationMm: 300, status: 'ripe', granary: 5, authority: true });
+    pushWork(elsewhere.sim, 'reservoir', 'complete', 'ST0002');
+    const elsewhereSpy = spyUnit(elsewhere.sim);
+    elsewhereSpy.force(0.15);
+    civilizationHour(elsewhere.sim, elsewhere.worker, 820);
+    expect(elsewhereSpy.calls).toEqual([HARVEST_CALL(820)]);
+    expect(elsewhere.field.failedHarvests).toBe(1);
+
+    const building = fieldScenario({ temperatureC: 12, precipitationMm: 300, status: 'ripe', granary: 5, authority: true });
+    pushWork(building.sim, 'reservoir', 'building');
+    const buildingSpy = spyUnit(building.sim);
+    buildingSpy.force(0.15);
+    civilizationHour(building.sim, building.worker, 820);
+    expect(buildingSpy.calls).toEqual([HARVEST_CALL(820)]);
+    expect(building.field.failedHarvests).toBe(1);
+
+    const oldWorld = fieldScenario({ status: 'ripe', granary: 5, authority: true });
+    pushWork(oldWorld.sim, 'canal');
+    pushWork(oldWorld.sim, 'reservoir');
+    const oldSpy = spyUnit(oldWorld.sim);
+    oldSpy.force(0.08);
+    civilizationHour(oldWorld.sim, oldWorld.worker, 820);
+    expect(oldSpy.calls).toEqual([HARVEST_CALL(820)]);
+    expect(oldWorld.field.failedHarvests).toBe(0);
+    expect(oldWorld.field.grainProduced).toBe(7);
+    expect(oldWorld.household.granary).toBe(5 + 7 - 1);
+  });
+});
+
+describe('public works: settlement field cards read the same effective climate as field work', () => {
+  it('shows base numbers for no work or building works, then canal/reservoir effects only for completed works', () => {
+    const base = fieldScenario({ temperatureC: 12, precipitationMm: 500, status: 'growing' });
+    let detail = buildCivicSettlementDetail(base.sim, 'ST0001')!;
+    expect(detail.fields).toHaveLength(1);
+    expect(detail.fields[0].cropSuitability).toBe(0.625);
+    expect(detail.fields[0].droughtRisk).toBe(0.14);
+
+    // 施工中的工程不生效。
+    const buildingCanal = pushWork(base.sim, 'canal', 'building');
+    const buildingReservoir = pushWork(base.sim, 'reservoir', 'building');
+    detail = buildCivicSettlementDetail(base.sim, 'ST0001')!;
+    expect(detail.fields[0].cropSuitability).toBe(0.625);
+    expect(detail.fields[0].droughtRisk).toBe(0.14);
+
+    // 两项都完工后，田块卡与播种/收获读同一份有效气候：S=.90，风险=.07。
+    for (const work of [buildingCanal, buildingReservoir]) {
+      work.status = 'complete';
+      work.paid = { ...work.need };
+      work.laborHours = work.requiredLabor;
+      work.completedTick = 500;
+    }
+    detail = buildCivicSettlementDetail(base.sim, 'ST0001')!;
+    expect(detail.fields[0].cropSuitability).toBe(0.9);
+    expect(detail.fields[0].droughtRisk).toBe(0.07);
+
+    const canalOnly = fieldScenario({ temperatureC: 12, precipitationMm: 500, status: 'growing' });
+    pushWork(canalOnly.sim, 'canal');
+    detail = buildCivicSettlementDetail(canalOnly.sim, 'ST0001')!;
+    expect(detail.fields[0].cropSuitability).toBe(0.9);
+    expect(detail.fields[0].droughtRisk).toBe(0.14);
+
+    const reservoirOnly = fieldScenario({ temperatureC: 12, precipitationMm: 500, status: 'growing' });
+    pushWork(reservoirOnly.sim, 'reservoir');
+    detail = buildCivicSettlementDetail(reservoirOnly.sim, 'ST0001')!;
+    expect(detail.fields[0].cropSuitability).toBe(0.625);
+    expect(detail.fields[0].droughtRisk).toBe(0.07);
+
+    // 旧世界无气候：保持中性 S=1、风险 .08，完工工程不改变。
+    const oldWorld = fieldScenario({ status: 'growing' });
+    pushWork(oldWorld.sim, 'canal');
+    pushWork(oldWorld.sim, 'reservoir');
+    detail = buildCivicSettlementDetail(oldWorld.sim, 'ST0001')!;
+    expect(detail.fields[0].cropSuitability).toBe(1);
+    expect(detail.fields[0].droughtRisk).toBe(0.08);
   });
 });

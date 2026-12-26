@@ -1,5 +1,5 @@
 import type {
-  AdaptationOverview, AdaptationOutfit, AdaptationState,
+  AdaptationOverview, AdaptationOutfit, AdaptationState, AdaptationWork,
   MaterialId, MaterialLedgerLine, MaterialStock, Person, WorkKind
 } from './contracts.js';
 import { ageYearsAt } from './calendar.js';
@@ -140,9 +140,51 @@ export function buildAdaptationOverview(sim: WorldSimulation): AdaptationOvervie
   };
 }
 
+function addWork(state: AdaptationState, settlementId: string, kind: WorkKind, T: number): AdaptationWork {
+  const spec = WORK_SPECS[kind];
+  const work: AdaptationWork = {
+    id: 'W' + String(++state.workSeq),
+    settlementId,
+    kind,
+    status: 'building',
+    need: { ...spec.need },
+    paid: emptyStock(),
+    laborHours: 0,
+    requiredLabor: spec.requiredLabor,
+    startedTick: T,
+    completedTick: null
+  };
+  state.works.push(work);
+  return work;
+}
+
 /**
- * 每个行动时隙（每 4 小时，由 act 在空时隙调用一次）里，受寒缺衣的户采一份草纤维，
- * 攒够 4 份后由有 L02/L06 手艺的成人编一件蓑衣给最需要的人。本函数自己不判断时隙。
+ * 聚落级公共工程按需发起：有田的聚落遇到偏干就修水渠，旱歉风险偏高就修蓄水池，
+ * 有田离地表水超过 5 格就打水井。每种工程一旦存在（施工中或已完工）就不再重复发起；
+ * 没有气候数组的旧世界不发起水渠、蓄水池，但水井仍按 waterDist 发起。
+ */
+export function ensureNeededWorks(sim: WorldSimulation, settlementId: string, T: number): void {
+  const state = sim.civ.adaptation;
+  const fields = sim.civ.fields.filter((f) => f.settlementId === settlementId);
+  const wetNeed = fields.some((f) => {
+    const c = climateAt(sim.world, f.cell);
+    return c.hasClimate && c.cropMoisture < 0.90;
+  });
+  const dryNeed = fields.some((f) => {
+    const c = climateAt(sim.world, f.cell);
+    return c.hasClimate && c.droughtRisk > 0.08;
+  });
+  const wellNeed = fields.some((f) => (sim.world.waterDist[f.cell] ?? 9999) > 5);
+  if (wetNeed && !hasAnyWork(state, settlementId, 'canal')) addWork(state, settlementId, 'canal', T);
+  if (dryNeed && !hasAnyWork(state, settlementId, 'reservoir')) addWork(state, settlementId, 'reservoir', T);
+  if (wellNeed && !hasAnyWork(state, settlementId, 'well')) addWork(state, settlementId, 'well', T);
+}
+
+/**
+ * 每个行动时隙（每 4 小时，由 act 在空时隙调用一次）里只做一件事：
+ * 先由受寒缺衣的户采草纤维、编蓑衣；其余情况下，聚落里最早的施工中工程缺哪份料，
+ * 就从库存投 1 份，或去采 1 份可采的料；料全部投齐后，每时隙只投 1 工时，
+ * 工时达到 requiredLabor 的那一隙完工并写 completedTick。本函数自己不判断时隙。
  */
 export function adaptationHour(sim: WorldSimulation, person: Person, T: number): boolean {
   if (!person.alive || person.settledTick === null || person.householdId === null) return false;
@@ -159,40 +201,76 @@ export function adaptationHour(sim: WorldSimulation, person: Person, T: number):
     .map((id) => sim.getPersonById(id))
     .filter((m): m is Person => !!m && m.alive && outfitProtection(state, m.id) === 0 && coldAt(m) > 0)
     .sort((a, b) => coldAt(b) - coldAt(a) || a.id.localeCompare(b.id))[0];
-  if (!needMember) return false;
-  // 无纤维来源就什么也不做：不建库存条目、不采集、也不凭空送衣。
-  if (!materialAvailable(sim, household.settlementId, 'fiber')) return false;
-  const stock = stockFor(state, household.id);
-  if (stock.fiber < RAINCOAT_FIBER) {
-    stock.fiber += 1;
+  if (needMember) {
+    // 无纤维来源就什么也不做：不建库存条目、不采集、也不凭空送衣。
+    if (!materialAvailable(sim, household.settlementId, 'fiber')) return false;
+    const stock = stockFor(state, household.id);
+    if (stock.fiber < RAINCOAT_FIBER) {
+      stock.fiber += 1;
+      appendMaterialLedger(state, {
+        tick: T,
+        settlementId: household.settlementId,
+        householdId: household.id,
+        kind: 'gather',
+        material: 'fiber',
+        amount: 1,
+        note: `${person.name} 采了一份草纤维`
+      });
+      return true;
+    }
+    if ((person.skills.L02?.grade ?? 0) >= 1 || (person.skills.L06?.grade ?? 0) >= 1) {
+      stock.fiber -= RAINCOAT_FIBER;
+      state.outfits[needMember.id] = {
+        personId: needMember.id,
+        item: 'raincoat',
+        condition: 1,
+        madeTick: T,
+        madeBy: person.id
+      };
+      appendMaterialLedger(state, {
+        tick: T,
+        settlementId: household.settlementId,
+        householdId: household.id,
+        kind: 'craft',
+        material: 'fiber',
+        amount: RAINCOAT_FIBER,
+        note: `${person.name} 用 4 份草纤维编成蓑衣给 ${needMember.name}`
+      });
+      return true;
+    }
+    // 无制衣手艺的户不制衣，但仍可在同一时隙为聚落公共工程出力。
+  }
+
+  ensureNeededWorks(sim, household.settlementId, T);
+  const work = state.works.find((w) => w.settlementId === household.settlementId && w.status === 'building');
+  if (!work) return false;
+  const matStock = stockFor(state, household.id);
+  const short = MATERIAL_IDS.filter((m) => work.paid[m] < work.need[m]);
+  const stocked = short.find((m) => matStock[m] > 0);
+  if (stocked) {
+    matStock[stocked] -= 1;
+    work.paid[stocked] += 1;
     appendMaterialLedger(state, {
       tick: T,
       settlementId: household.settlementId,
       householdId: household.id,
-      kind: 'gather',
-      material: 'fiber',
+      kind: 'deposit',
+      material: stocked,
       amount: 1,
-      note: `${person.name} 采了一份草纤维`
+      note: `${person.name} 为${WORK_SPECS[work.kind].label}投料`
     });
     return true;
   }
-  if ((person.skills.L02?.grade ?? 0) < 1 && (person.skills.L06?.grade ?? 0) < 1) return false;
-  stock.fiber -= RAINCOAT_FIBER;
-  state.outfits[needMember.id] = {
-    personId: needMember.id,
-    item: 'raincoat',
-    condition: 1,
-    madeTick: T,
-    madeBy: person.id
-  };
-  appendMaterialLedger(state, {
-    tick: T,
-    settlementId: household.settlementId,
-    householdId: household.id,
-    kind: 'craft',
-    material: 'fiber',
-    amount: RAINCOAT_FIBER,
-    note: `${person.name} 用 4 份草纤维编成蓑衣给 ${needMember.name}`
-  });
-  return true;
+  const gatherable = short.find((m) => materialAvailable(sim, household.settlementId, m));
+  if (gatherable) return gatherOneMaterial(sim, household.id, gatherable);
+  if (short.length > 0) return false;
+  if (work.laborHours < work.requiredLabor) {
+    work.laborHours += 1;
+    if (work.laborHours === work.requiredLabor) {
+      work.status = 'complete';
+      work.completedTick = T;
+    }
+    return true;
+  }
+  return false;
 }

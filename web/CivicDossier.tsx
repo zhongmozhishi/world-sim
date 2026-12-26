@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import type {
+  AdaptationOverview,
+  AdaptationWork,
   CivicEvidence,
   CivicFieldView,
   CivicLedgerView,
@@ -8,7 +10,10 @@ import type {
   CivicStageId,
   CivicStageReport,
   CivicSummary,
-  KinshipOverview
+  KinshipOverview,
+  MaterialId,
+  MaterialLedgerLine,
+  WorkKind
 } from '../src/core/contracts.js';
 import { api } from './api.js';
 
@@ -242,6 +247,182 @@ function KinshipSection({
   );
 }
 
+const ADAPTATION_MATERIALS: Array<{ id: MaterialId; label: string }> = [
+  { id: 'fiber', label: '草纤维' },
+  { id: 'wood', label: '木料' },
+  { id: 'stone', label: '石料' },
+  { id: 'clay', label: '黏土' }
+];
+const ADAPTATION_WORK_LABELS: Record<WorkKind, string> = {
+  well: '水井',
+  canal: '水渠',
+  reservoir: '蓄水池'
+};
+const ADAPTATION_LEDGER_LABELS: Record<MaterialLedgerLine['kind'], string> = {
+  gather: '采集',
+  deposit: '投料',
+  consume: '耗用',
+  craft: '制作'
+};
+export const ADAPTATION_WORK_LIMIT = 8;
+export const ADAPTATION_HOUSEHOLD_LIMIT = 8;
+export const ADAPTATION_LEDGER_LIMIT = 8;
+
+function workOrder(a: AdaptationWork, b: AdaptationWork): number {
+  if (a.status !== b.status) return a.status === 'building' ? -1 : 1;
+  return a.startedTick - b.startedTick || a.id.localeCompare(b.id);
+}
+
+/**
+ * 材料与适应：家户四材库存、聚落公共工程（已投料/已投工，施工中不显示百分比或预计完工），
+ * 以及最近材料账。纯展示组件，导出让测试直接核对文案与数值。
+ */
+export function AdaptationSection({
+  adaptation,
+  focusSettlementId = null
+}: {
+  adaptation: AdaptationOverview;
+  focusSettlementId?: string | null;
+}) {
+  const scopedWorks = adaptation.works.filter(
+    (work) => !focusSettlementId || work.settlementId === focusSettlementId
+  );
+  const works = [...scopedWorks].sort(workOrder);
+  const shownWorks = works.slice(0, ADAPTATION_WORK_LIMIT);
+  const buildingCount = works.filter((work) => work.status === 'building').length;
+  const completeCount = works.filter((work) => work.status === 'complete').length;
+  const materials = [...adaptation.materials]
+    .sort(
+      (a, b) =>
+        ADAPTATION_MATERIALS.reduce((sum, m) => sum + b.stock[m.id], 0) -
+          ADAPTATION_MATERIALS.reduce((sum, m) => sum + a.stock[m.id], 0) ||
+        a.householdId.localeCompare(b.householdId)
+    );
+  const shownMaterials = materials.slice(0, ADAPTATION_HOUSEHOLD_LIMIT);
+  const ledger = adaptation.recentLedger
+    .filter((line) => !focusSettlementId || line.settlementId === focusSettlementId)
+    .slice(0, ADAPTATION_LEDGER_LIMIT);
+
+  return (
+    <section className="civic-section adaptation-section" aria-label="材料与适应">
+      <div className="civic-section-head">
+        <h3>材料与适应</h3>
+        <span className="civic-section-meta">
+          {adaptation.outfits.length} 人蓑衣 · {works.length} 项工程 · {adaptation.materials.length} 户材料
+        </span>
+      </div>
+      <p className="adaptation-note">
+        公共工程属于聚落：出现缺口才开工，先逐份采料、投料，料齐后逐时隙投工。施工中不生效，完工后才生效；水井让定居者不必走到地表水边喝水，水渠抬高灌溉后的地力，蓄水池把旱歉风险减半。蓑衣仍是家户自备的御寒物。
+        {focusSettlementId ? ' 聚焦聚落时，公共工程与最近材料账只看该聚落；家户材料仍是全谷库存。' : ''}
+      </p>
+      <div className="adaptation-summary">
+        <div>
+          <b>{adaptation.outfits.length}</b>
+          <span>人已穿蓑衣</span>
+        </div>
+        <div>
+          <b>{buildingCount}</b>
+          <span>项工程在施工</span>
+        </div>
+        <div>
+          <b>{completeCount}</b>
+          <span>项工程已完工</span>
+        </div>
+      </div>
+
+      <h4 className="adapt-subhead">家户材料（全谷）</h4>
+      {shownMaterials.length === 0 ? (
+        <p className="empty-note">还没有家户材料库存。</p>
+      ) : (
+        <ul className="adapt-material-list">
+          {shownMaterials.map((entry) => (
+            <li className="adapt-material-card" key={entry.householdId}>
+              <div className="adapt-material-head">
+                <strong>{entry.headName}</strong>
+                <span>{entry.householdId}</span>
+              </div>
+              <div className="adapt-material-stock">
+                {ADAPTATION_MATERIALS.map((material) => (
+                  <span key={material.id}>
+                    {material.label} <b>{entry.stock[material.id]}</b>
+                  </span>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {materials.length > shownMaterials.length && (
+        <p className="adapt-more-note">另有 {materials.length - shownMaterials.length} 户材料未列出。</p>
+      )}
+
+      <h4 className="adapt-subhead">{focusSettlementId ? '公共工程（本聚落）' : '公共工程（全谷）'}</h4>
+      {shownWorks.length === 0 ? (
+        <p className="empty-note">
+          {focusSettlementId ? '这个聚落还没有开工的工程。' : '还没有开工的工程。'}
+          等聚落出现缺水、偏干或旱歉风险时，才会在自由时隙里发起。
+        </p>
+      ) : (
+        <ul className="adapt-work-list">
+          {shownWorks.map((work) => (
+            <li className={`adapt-work-card is-${work.status}`} key={work.id}>
+              <div className="adapt-work-top">
+                <strong className="adapt-work-kind">
+                  {ADAPTATION_WORK_LABELS[work.kind]} <span>{work.id}</span>
+                </strong>
+                <span className="adapt-work-status">
+                  {work.status === 'complete' ? '已完工，生效' : '施工中'}
+                </span>
+              </div>
+              <div className="adapt-work-meta">
+                {work.settlementId} · 开工 T+{work.startedTick}
+                {work.status === 'complete' && work.completedTick !== null
+                  ? ` · 完工 T+${work.completedTick}`
+                  : ''}
+              </div>
+              <div className="adapt-work-paid">
+                {ADAPTATION_MATERIALS.map((material) => (
+                  <span
+                    key={material.id}
+                    className={work.paid[material.id] >= work.need[material.id] ? 'is-full' : undefined}
+                  >
+                    {material.label} 已投料 {work.paid[material.id]}/{work.need[material.id]}
+                  </span>
+                ))}
+              </div>
+              <div className="adapt-work-labor">
+                已投工 {work.laborHours}/{work.requiredLabor} 工时
+                {work.status === 'complete' ? ' · 已生效' : ''}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {works.length > shownWorks.length && (
+        <p className="adapt-more-note">另有 {works.length - shownWorks.length} 项工程未列出。</p>
+      )}
+
+      <h4 className="adapt-subhead">最近材料账</h4>
+      {ledger.length === 0 ? (
+        <p className="empty-note">还没有材料账。</p>
+      ) : (
+        <ul className="adapt-ledger-list">
+          {ledger.map((line) => (
+            <li className={`adapt-ledger-line is-${line.kind}`} key={line.id}>
+              <span className="adapt-ledger-kind">{ADAPTATION_LEDGER_LABELS[line.kind]}</span>
+              <span className="adapt-ledger-note">{line.note}</span>
+              <span className="adapt-ledger-meta">
+                {ADAPTATION_MATERIALS.find((material) => material.id === line.material)?.label ?? line.material} ×
+                {line.amount} · {line.householdId} · T+{line.tick}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export const FIELD_CARD_LIMIT = 6;
 
 /**
@@ -416,6 +597,8 @@ export function CivicDossier({
           </section>
 
           <KinshipSection kinship={kinship} focusSettlementId={focusSettlementId} />
+
+          <AdaptationSection adaptation={civic.adaptation} focusSettlementId={focusSettlementId} />
 
           {focusedDetail ? (
             <>

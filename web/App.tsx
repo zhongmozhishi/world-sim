@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   GlobalEvent,
+  HabitationView,
   Overview,
   PersonDetail,
   PersonLite,
@@ -10,6 +11,7 @@ import { formatTick } from '../src/core/calendar.js';
 import { seasonAt, type WeatherState } from '../src/core/weather.js';
 import { api, type Health } from './api.js';
 import { CivicDossier } from './CivicDossier.js';
+import { HabitationDossier } from './HabitationDossier.js';
 import { WorldProgress } from './WorldProgress.js';
 import { WorldView } from './WorldView.js';
 import { describeClimateLine } from './terrainHover.js';
@@ -30,7 +32,7 @@ const SETTLEMENT_COLORS = [
 type BusyKind = 'step' | 'save' | 'reset' | null;
 type ToastTone = 'ok' | 'error';
 type DossierTab = 'traits' | 'skills' | 'timeline';
-type RailView = 'person' | 'civic' | 'progress';
+type RailView = 'person' | 'civic' | 'progress' | 'habitation';
 
 interface ToastState {
   text: string;
@@ -507,11 +509,15 @@ export default function App() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [weather, setWeather] = useState<WeatherState | null>(null);
   const [weatherEpoch, setWeatherEpoch] = useState(0);
+  const [habitation, setHabitation] = useState<HabitationView | null>(null);
+  const [habitationEpoch, setHabitationEpoch] = useState(0);
+  const [selectedHouseId, setSelectedHouseId] = useState<string | null>(null);
 
   const selectedIdRef = useRef<string | null>(null);
   const busyRef = useRef(false);
   const detailSeq = useRef(0);
   const weatherSeq = useRef(0);
+  const habitationSeq = useRef(0);
   const loadedRef = useRef(false);
   loadedRef.current = state !== null;
 
@@ -550,6 +556,7 @@ export default function App() {
       if (id === selectedIdRef.current) return;
       selectedIdRef.current = id;
       setSelectedId(id);
+      setSelectedHouseId(null);
       setRailView('person');
       setDetail(null);
       void fetchDetailFor(id, true);
@@ -620,6 +627,30 @@ export default function App() {
       cancelled = true;
     };
   }, [weatherTick, weatherSeed, weatherEpoch]);
+
+  // The habitation layer is a read-only projection of the current tick. Fetch it
+  // with the same newest-request-wins guard as weather and hide a stale frame
+  // until its tick catches up with the overview.
+  const habitationTick = state?.tick;
+  const habitationSeed = state?.seed;
+  useEffect(() => {
+    if (habitationTick === undefined || habitationSeed === undefined) return;
+    const seq = ++habitationSeq.current;
+    let cancelled = false;
+    void api.habitation().then(
+      (next) => {
+        if (cancelled || seq !== habitationSeq.current) return;
+        setHabitation(next);
+      },
+      (error: unknown) => {
+        if (cancelled || seq !== habitationSeq.current) return;
+        console.warn('人居投影刷新失败，继续显示上一份观测。', error);
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [habitationTick, habitationSeed, habitationEpoch]);
 
   const doStep = useCallback(
     async (ticks: number): Promise<boolean> => {
@@ -715,6 +746,9 @@ export default function App() {
       // world's field and force a fresh weather request even when tick is equal.
       setWeather(null);
       setWeatherEpoch((value) => value + 1);
+      setHabitation(null);
+      setHabitationEpoch((value) => value + 1);
+      setSelectedHouseId(null);
       setSeedInput(String(result.state.seed));
       setLastSaved(null);
       setDetail(null);
@@ -798,10 +832,22 @@ export default function App() {
   const settledPercent = stats.population > 0 ? (stats.settled / stats.population) * 100 : 0;
   const activeDetail = detail && detail.id === selectedId ? detail : null;
   const civic = state.civic;
+  const currentHabitation = habitation && habitation.tick === state.tick ? habitation : null;
 
   const openSettlementCivic = (id: string) => {
     setCivicFocusId(id);
     setRailView('civic');
+  };
+  const selectHouse = (id: string | null) => {
+    setSelectedHouseId(id);
+    if (id) {
+      // One primary subject at a time: opening a house releases the person dossier.
+      selectedIdRef.current = null;
+      detailSeq.current += 1;
+      setSelectedId(null);
+      setDetail(null);
+      setRailView('habitation');
+    }
   };
 
   return (
@@ -1041,6 +1087,9 @@ export default function App() {
             onSelect={selectPerson}
             weather={weather}
             weatherSummary={state.weather ?? null}
+            habitation={currentHabitation}
+            selectedHouseId={selectedHouseId}
+            onSelectHouse={selectHouse}
           />
           {running && (
             <div className="sim-running-pill" aria-live="polite">
@@ -1095,6 +1144,17 @@ export default function App() {
               >
                 世界进度
               </button>
+              <button
+                type="button"
+                role="tab"
+                id="rail-tab-habitation"
+                className={`rail-tab ${railView === 'habitation' ? 'is-active' : ''}`}
+                aria-selected={railView === 'habitation'}
+                aria-controls="rail-panel"
+                onClick={() => setRailView('habitation')}
+              >
+                人居
+              </button>
             </div>
             <div
               className="rail-tab-content"
@@ -1105,7 +1165,9 @@ export default function App() {
                   ? 'rail-tab-person'
                   : railView === 'civic'
                     ? 'rail-tab-civic'
-                    : 'rail-tab-progress'
+                    : railView === 'progress'
+                      ? 'rail-tab-progress'
+                      : 'rail-tab-habitation'
               }
             >
               {railView === 'person' ? (
@@ -1119,12 +1181,19 @@ export default function App() {
                   onSelectSettlement={setCivicFocusId}
                   onClearFocus={() => setCivicFocusId(null)}
                 />
-              ) : (
+              ) : railView === 'progress' ? (
                 <WorldProgress
                   progress={state.progress}
                   summary={civic.summary}
                   stats={{ population: state.stats.population, settled: state.stats.settled }}
                   onOpenSettlement={openSettlementCivic}
+                />
+              ) : (
+                <HabitationDossier
+                  view={currentHabitation}
+                  selectedHouseId={selectedHouseId}
+                  onSelectHouse={selectHouse}
+                  onSelectPerson={selectPerson}
                 />
               )}
             </div>

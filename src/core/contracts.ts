@@ -457,6 +457,82 @@ export interface CivicFieldView {
   droughtRisk: number;
 }
 
+/**
+ * 「人居」是观察投影，不是模拟里的新状态：
+ * 房屋位置由家户与成员住地确定性推出，家具和状态从已有家户、田块、适应物品读取。
+ */
+export type HabitationFurnitureKind = 'bedroll' | 'hearth' | 'grainJar' | 'materialRack' | 'raincoat';
+
+export interface HabitationFurnitureView {
+  kind: HabitationFurnitureKind;
+  label: string;
+  count: number;
+  detail: string;
+}
+
+export interface HabitationResidentView {
+  id: string;
+  name: string;
+  sex: Sex;
+  sexLabel: string;
+  age: number;
+  isHead: boolean;
+  /** 相对户主的关系（伴侣、子女、母亲、父亲、共育家长或同户）。 */
+  relation: string;
+}
+
+export interface HabitationHouseView {
+  /** 与 householdId 相同的稳定房屋 id（D + 家户数字）。 */
+  id: string;
+  householdId: string;
+  settlementId: string;
+  settlementName: string;
+  headId: string;
+  headName: string;
+  /** 世界坐标（与 Overview.people 的 x/z 同一坐标轴）。 */
+  x: number;
+  z: number;
+  /** 3×3 占地中心格的索引。 */
+  anchorCell: number;
+  /** 占地内所有格索引（最多 9 格；遇水、田块或他户房屋会减少）。 */
+  cells: number[];
+  groundY: number;
+  granary: number;
+  fieldCount: number;
+  residents: HabitationResidentView[];
+  furniture: HabitationFurnitureView[];
+}
+
+export interface HabitationFieldView extends CivicFieldView {
+  x: number;
+  z: number;
+  /** 田块所在格的可见分层高度（与地形方块顶面一致）。 */
+  y: number;
+  /** 从最近一次的相似气候规则读出，仅供悬停解释，不另加天气倍率。 */
+  cropThermal: number;
+  cropMoisture: number;
+}
+
+export interface HabitationStats {
+  households: number;
+  housedHouseholds: number;
+  unhousedHouseholds: number;
+  residents: number;
+  fields: number;
+  untilled: number;
+  growing: number;
+  ripe: number;
+  stubble: number;
+}
+
+export interface HabitationView {
+  tick: number;
+  revision: number;
+  houses: HabitationHouseView[];
+  fields: HabitationFieldView[];
+  stats: HabitationStats;
+}
+
 export interface Overview {
   version: string;
   seed: number;

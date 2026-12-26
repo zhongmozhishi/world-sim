@@ -225,6 +225,32 @@ describe('HTTP API', () => {
     expect(app.simulation.revision).toBe(progressBefore);
     expect(app.simulation.tick).toBe(72);
     expect((await fetch(url + '/api/progress', { method: 'POST', body: '{}' })).status).toBe(404);
+    const habitationResponse = await fetch(url + '/api/habitation');
+    expect(habitationResponse.status).toBe(200);
+    const habitation = (await habitationResponse.json()) as any;
+    expect(habitation.tick).toBe(72);
+    expect(habitation.houses.length).toBeGreaterThan(0);
+    expect(habitation.fields.length).toBeGreaterThan(0);
+    expect(habitation.stats.households).toBeGreaterThanOrEqual(habitation.houses.length);
+    expect(habitation.stats.housedHouseholds).toBe(habitation.houses.length);
+    expect(habitation.stats.unhousedHouseholds).toBe(
+      habitation.stats.households - habitation.stats.housedHouseholds
+    );
+    expect(habitation.stats.residents).toBe(
+      habitation.houses.reduce((sum: number, house: any) => sum + house.residents.length, 0)
+    );
+    expect(habitation.stats.fields).toBe(habitation.fields.length);
+    expect(
+      habitation.stats.untilled + habitation.stats.growing + habitation.stats.ripe + habitation.stats.stubble
+    ).toBe(habitation.fields.length);
+    expect(
+      habitation.houses.every((house: any) =>
+        house.cells.length > 0 && house.cells.length <= 9 && house.residents.length > 0
+      )
+    ).toBe(true);
+    expect(app.simulation.revision).toBe(progressBefore);
+    expect(app.simulation.tick).toBe(72);
+    expect((await fetch(url + '/api/habitation', { method: 'POST', body: '{}' })).status).toBe(404);
     const bad = await fetch(url + '/api/civic/not-a-settlement');
     expect(bad.status).toBe(400);
     const nobody = await fetch(url + '/api/civic/ST9999');

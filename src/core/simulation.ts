@@ -17,6 +17,7 @@ import {
 import { buildRelationViews } from './relations.js';
 import { buildKinshipOverview, buildPersonKinView } from './kin.js';
 import { buildWorldProgress } from './progress.js';
+import { buildHabitationView } from './habitation.js';
 import { RandomSource } from './rng.js';
 import { resolveCheck } from './checks.js';
 import { ageYearsAt, calendarAt, formatTick, TICKS_PER_YEAR } from './calendar.js';
@@ -930,6 +931,10 @@ export class WorldSimulation {
 
   getWorldProgress() {
     return this.getOverview().progress;
+  }
+
+  getHabitationView() {
+    return buildHabitationView(this);
   }
 
   getOverview(): Overview {

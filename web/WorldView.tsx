@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { Overview, PersonLite, WorldData } from '../src/core/contracts.js';
+import type { HabitationView, Overview, PersonLite, WorldData } from '../src/core/contracts.js';
 import {
   sampleWeather,
   seasonAt,
@@ -27,6 +27,15 @@ import {
   type DensityGrid,
   type MapMode
 } from './mapLayers.js';
+import {
+  describeFieldTooltip,
+  describeHouseTooltip,
+  fieldScenePosition,
+  fieldStatusColor,
+  HABITATION_WALL_COLOR,
+  houseRoofColor,
+  houseScenePosition
+} from './habitationLayer.js';
 import { describeTerrainAt, terrainAltitudeLabel, terrainSnowLineLabel } from './terrainHover.js';
 import { describeViewpointCell, firstSurfaceCellUnderRay, WATER_SURFACE_OFFSET } from './viewpoint.js';
 
@@ -39,6 +48,10 @@ interface WorldViewProps {
   weather?: WeatherState | null;
   /** Lightweight current-tick summary from Overview.weather (GET /api/state). */
   weatherSummary?: WeatherOverview | null;
+  /** Read-only projection of houses, residents and cultivated fields at the view's tick. */
+  habitation?: HabitationView | null;
+  selectedHouseId?: string | null;
+  onSelectHouse?: (id: string | null) => void;
 }
 
 interface Runtime {
@@ -367,14 +380,27 @@ function buildWeatherFxConfig(
 }
 
 /** A blocky river valley rendered with Three.js, topped with one tiny voxel person per living human. */
-export function WorldView({ world, overview, selectedId, onSelect, weather = null, weatherSummary = null }: WorldViewProps) {
+export function WorldView({
+  world,
+  overview,
+  selectedId,
+  onSelect,
+  weather = null,
+  weatherSummary = null,
+  habitation = null,
+  selectedHouseId = null,
+  onSelectHouse
+}: WorldViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
   const runtimeRef = useRef<Runtime | null>(null);
   const peopleRef = useRef<PersonLite[]>([]);
   const onSelectRef = useRef(onSelect);
+  const onSelectHouseRef = useRef(onSelectHouse);
   const selectedRef = useRef(selectedId);
+  const habitationRef = useRef<HabitationView | null>(habitation);
+  const habitationGroupRef = useRef<THREE.Group | null>(null);
   const worldRef = useRef<WorldData | null>(null);
   const terrainGroupRef = useRef<THREE.Group | null>(null);
   const contourCacheRef = useRef<{ world: WorldData; segments: ContourSegment[] } | null>(null);
@@ -387,7 +413,9 @@ export function WorldView({ world, overview, selectedId, onSelect, weather = nul
 
   peopleRef.current = overview?.people ?? [];
   onSelectRef.current = onSelect;
+  onSelectHouseRef.current = onSelectHouse;
   selectedRef.current = selectedId;
+  habitationRef.current = habitation;
   worldRef.current = world;
   mapModeRef.current = mapMode;
 
@@ -620,6 +648,26 @@ export function WorldView({ world, overview, selectedId, onSelect, weather = nul
       return hits.length > 0 && hits[0].instanceId !== undefined ? hits[0].instanceId : -1;
     };
 
+    const pickHouse = (clientX: number, clientY: number) => {
+      if (mapModeRef.current !== 'terrain') return undefined;
+      const habitation = habitationRef.current;
+      const group = habitationGroupRef.current;
+      if (!habitation || !group || habitation.houses.length === 0) return undefined;
+      const walls = group.getObjectByName('habitation-walls') as THREE.InstancedMesh | undefined;
+      const roofs = group.getObjectByName('habitation-roofs') as THREE.InstancedMesh | undefined;
+      if (!walls || !roofs) return undefined;
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = [...raycaster.intersectObject(walls, false), ...raycaster.intersectObject(roofs, false)].sort(
+        (a, b) => a.distance - b.distance
+      );
+      const instanceId = hits[0]?.instanceId;
+      if (instanceId === undefined) return undefined;
+      return habitation.houses[instanceId];
+    };
+
     // Center HUD and mouse hover share one first-visible-surface walk: land
     // columns and the water plane that WorldView renders below waterLevel.
     const tileUnderRay = (): number => {
@@ -657,7 +705,12 @@ export function WorldView({ world, overview, selectedId, onSelect, weather = nul
       if (mapModeRef.current === 'population') return;
       const index = pickPerson(event.clientX, event.clientY);
       const person = index >= 0 ? peopleRef.current[index] : undefined;
-      if (person) onSelectRef.current(person.id);
+      if (person) {
+        onSelectRef.current(person.id);
+        return;
+      }
+      const house = pickHouse(event.clientX, event.clientY);
+      if (house) onSelectHouseRef.current?.(house.id);
     };
     const onPointerMove = (event: PointerEvent) => {
       if (hoverFrame) return;
@@ -677,11 +730,18 @@ export function WorldView({ world, overview, selectedId, onSelect, weather = nul
           : '';
         let pointerCursor = person ? 'pointer' : 'grab';
         if (!person) {
-          const tile = pickTile(event.clientX, event.clientY);
-          const world = worldRef.current;
-          if (tile >= 0 && world) {
-            text = describeTerrainAt(world, tile);
-            pointerCursor = 'help';
+          const house = pickHouse(event.clientX, event.clientY);
+          if (house) {
+            text = describeHouseTooltip(house);
+            pointerCursor = 'pointer';
+          } else {
+            const tile = pickTile(event.clientX, event.clientY);
+            const world = worldRef.current;
+            if (tile >= 0 && world) {
+              const field = habitationRef.current?.fields.find((item) => item.cell === tile);
+              text = field ? `${describeTerrainAt(world, tile)} · ${describeFieldTooltip(field)}` : describeTerrainAt(world, tile);
+              pointerCursor = 'help';
+            }
           }
         }
         if (!text) {
@@ -1066,7 +1126,113 @@ export function WorldView({ world, overview, selectedId, onSelect, weather = nul
     if (terrain) terrain.visible = !hidden;
     if (runtime.peopleMesh) runtime.peopleMesh.visible = !hidden;
     if (runtime.marker) runtime.marker.visible = !hidden && runtime.marker.userData.selected === true;
+    if (habitationGroupRef.current) habitationGroupRef.current.visible = !hidden && mapMode === 'terrain';
   }, [mapMode, world, overview]);
+
+  // Habitation projection: one low house per registered household (its 3×3
+  // footprint is centred on the household home cell) and one coloured tile per
+  // cultivated field. It is visible in terrain mode only, never in previews,
+  // and is rebuilt directly from GET /api/habitation — no simulation state here.
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    if (!runtime || !world || !habitation) return;
+    const group = new THREE.Group();
+    group.name = 'habitation';
+    group.visible = mapModeRef.current === 'terrain';
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+
+    if (habitation.fields.length > 0) {
+      const fieldMesh = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(0.92, 0.08, 0.92),
+        new THREE.MeshLambertMaterial({ color: '#ffffff' }),
+        habitation.fields.length
+      );
+      fieldMesh.name = 'habitation-fields';
+      habitation.fields.forEach((field, index) => {
+        const p = fieldScenePosition(field, world);
+        dummy.position.set(p.x, p.y + 0.05, p.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        fieldMesh.setMatrixAt(index, dummy.matrix);
+        fieldMesh.setColorAt(index, color.set(fieldStatusColor(field.status)));
+      });
+      fieldMesh.instanceMatrix.needsUpdate = true;
+      if (fieldMesh.instanceColor) fieldMesh.instanceColor.needsUpdate = true;
+      fieldMesh.computeBoundingSphere();
+      fieldMesh.frustumCulled = false;
+      fieldMesh.renderOrder = 3;
+      group.add(fieldMesh);
+    }
+
+    if (habitation.houses.length > 0) {
+      const houseCount = habitation.houses.length;
+      const wallMesh = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(2.5, 1.45, 2.5),
+        new THREE.MeshLambertMaterial({ color: HABITATION_WALL_COLOR }),
+        houseCount
+      );
+      wallMesh.name = 'habitation-walls';
+      const roofMesh = new THREE.InstancedMesh(
+        new THREE.ConeGeometry(1.92, 1.15, 4),
+        new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true }),
+        houseCount
+      );
+      roofMesh.name = 'habitation-roofs';
+      habitation.houses.forEach((house, index) => {
+        const p = houseScenePosition(house, world);
+        dummy.position.set(p.x, p.y + 1.45 / 2, p.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        wallMesh.setMatrixAt(index, dummy.matrix);
+        // A square cone base: rotate the four-sided pyramid 45° to match the wall square.
+        dummy.position.set(p.x, p.y + 1.45 + 1.15 / 2 - 0.02, p.z);
+        dummy.rotation.set(0, Math.PI / 4, 0);
+        dummy.updateMatrix();
+        roofMesh.setMatrixAt(index, dummy.matrix);
+        roofMesh.setColorAt(index, color.set(houseRoofColor(house)));
+      });
+      wallMesh.instanceMatrix.needsUpdate = true;
+      roofMesh.instanceMatrix.needsUpdate = true;
+      if (roofMesh.instanceColor) roofMesh.instanceColor.needsUpdate = true;
+      wallMesh.computeBoundingSphere();
+      roofMesh.computeBoundingSphere();
+      wallMesh.frustumCulled = false;
+      roofMesh.frustumCulled = false;
+      group.add(wallMesh, roofMesh);
+
+      const selected = selectedHouseId ? habitation.houses.find((house) => house.id === selectedHouseId) : undefined;
+      if (selected) {
+        const p = houseScenePosition(selected, world);
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(2.05, 2.32, 28),
+          new THREE.MeshBasicMaterial({
+            color: '#ffd27a',
+            transparent: true,
+            opacity: 0.96,
+            side: THREE.DoubleSide,
+            depthTest: false,
+            toneMapped: false
+          })
+        );
+        ring.name = 'habitation-selected-house';
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(p.x, p.y + 0.12, p.z);
+        ring.renderOrder = 21;
+        group.add(ring);
+      }
+    }
+
+    runtime.scene.add(group);
+    habitationGroupRef.current = group;
+    return () => {
+      if (habitationGroupRef.current === group) habitationGroupRef.current = null;
+      runtime.scene.remove(group);
+      disposeObject(group);
+    };
+  }, [world, habitation, selectedHouseId]);
 
   // Contour preview: marching-squares segments lifted to their real interpolated
   // altitude (elevationMeters / 100 + waterLevel - 1 + 0.06). 100 m lines are
@@ -1217,7 +1383,11 @@ export function WorldView({ world, overview, selectedId, onSelect, weather = nul
             ? `${weatherFxConfigRef.current.kind}:${weatherFxConfigRef.current.count}`
             : 'off'
         }
-        aria-label="可旋转、平移、缩放、点击人物、悬停地块查看海拔与气候的方块河谷三维地图；可切换地形、等高线、气象云图、人口分布四种地图预览模式"
+        data-habitation-houses={habitation?.houses.length ?? 0}
+        data-habitation-fields={habitation?.fields.length ?? 0}
+        data-habitation-tick={habitation?.tick ?? ''}
+        data-selected-house={selectedHouseId ?? ''}
+        aria-label="可旋转、平移、缩放、点击人物或房舍、悬停地块查看海拔与气候的方块河谷三维地图；可切换地形、等高线、气象云图、人口分布四种地图预览模式"
       />
       <div className="world-crosshair" aria-hidden="true" />
       <div ref={tooltipRef} className="world-tooltip" role="status" aria-live="off" />
@@ -1344,6 +1514,24 @@ export function WorldView({ world, overview, selectedId, onSelect, weather = nul
             <span className="legend-swatch legend-swatch-snow" />
             雪峰 · 年均温 ≤ 0℃
           </div>
+          {habitation && habitation.houses.length > 0 ? (
+            <div className="legend-row">
+              <span className="legend-swatch legend-swatch-house" />
+              房舍 · 3×3 格 · 点击看人家
+            </div>
+          ) : null}
+          {habitation && habitation.fields.length > 0 ? (
+            <div className="legend-row">
+              <span className="legend-swatch legend-swatch-field" />
+              田块 · 颜色随农时
+            </div>
+          ) : null}
+          {selectedHouseId ? (
+            <div className="legend-row">
+              <span className="legend-swatch legend-swatch-house-selected" />
+              正在看的房舍
+            </div>
+          ) : null}
         </div>
       )}
       <div className="world-hint">
@@ -1359,7 +1547,13 @@ export function WorldView({ world, overview, selectedId, onSelect, weather = nul
         <span className="hint-dot">·</span>
         <span>R 回正</span>
         <span className="hint-dot">·</span>
-        <span>{mapMode === 'population' ? '人口分布模式：点击不选中人物' : '点击小人打开档案'}</span>
+        <span>
+          {mapMode === 'population'
+            ? '人口分布模式：点击不选中人物'
+            : mapMode === 'terrain'
+              ? '点击小人或房舍打开档案'
+              : '拉近拉到地表后回到地形模式'}
+        </span>
       </div>
     </div>
   );

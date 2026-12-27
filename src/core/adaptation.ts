@@ -1,8 +1,10 @@
 import type {
   AdaptationOverview, AdaptationOutfit, AdaptationState, AdaptationWork,
-  MaterialId, MaterialLedgerLine, MaterialStock, Person, WorkKind
+  MaterialId, MaterialLedgerLine, MaterialStock, OutfitKind, Person, WorkKind
 } from './contracts.js';
 import { ageYearsAt } from './calendar.js';
+import { craftToolsHour, getTool, useTool } from './items.js';
+import { addHouseholdPelts, appendLivelihoodLedger, householdPelts } from './livelihood.js';
 import type { WorldSimulation } from './simulation.js';
 
 export const MATERIAL_IDS: MaterialId[] = ['fiber', 'wood', 'stone', 'clay'];
@@ -12,18 +14,36 @@ export const WORK_SPECS: Record<WorkKind, { label: string; need: MaterialStock; 
   canal: { label: '水渠', need: { fiber: 0, wood: 1, stone: 2, clay: 4 }, requiredLabor: 18 },
   reservoir: { label: '蓄水池', need: { fiber: 0, wood: 0, stone: 2, clay: 4 }, requiredLabor: 15 }
 };
+export interface OutfitSpec {
+  label: string;
+  protection: number;
+  wearPerColdHour: number;
+}
+/** 外衣规格表：蓑衣（草纤维 4）与皮裘（兽皮 3）的防护与受寒磨损都从这里查。 */
+export const OUTFIT_SPECS: Record<OutfitKind, OutfitSpec> = {
+  raincoat: { label: '蓑衣', protection: 0.30, wearPerColdHour: 1 / 8640 },
+  furcoat: { label: '皮裘', protection: 0.60, wearPerColdHour: 1 / 12960 }
+};
 export const RAINCOAT_FIBER = 4;
-export const RAINCOAT_PROTECTION = 0.30;
-export const RAINCOAT_WEAR_PER_COLD_HOUR = 1 / 8640;
+export const RAINCOAT_PROTECTION = OUTFIT_SPECS.raincoat.protection;
+export const RAINCOAT_WEAR_PER_COLD_HOUR = OUTFIT_SPECS.raincoat.wearPerColdHour;
+export const FURCOAT_PELTS = 3;
+export const FURCOAT_PROTECTION = OUTFIT_SPECS.furcoat.protection;
+export const FURCOAT_WEAR_PER_COLD_HOUR = OUTFIT_SPECS.furcoat.wearPerColdHour;
+/** 没有制衣手艺的人在纤维已够 4 份、又确有受寒缺衣家人时，边看边学所得的经验。 */
+export const LEARN_RAINCOAT_XP = 25;
 
 export function outfitProtection(state: AdaptationState, personId: string): number {
   const o = state.outfits[personId];
-  return o && o.item === 'raincoat' && o.condition > 0 ? RAINCOAT_PROTECTION : 0;
+  if (!o || o.condition <= 0) return 0;
+  return OUTFIT_SPECS[o.item]?.protection ?? 0;
 }
 export function wearOutfitsForColdHour(state: AdaptationState, personId: string): void {
   const o = state.outfits[personId];
   if (!o) return;
-  o.condition = Math.max(0, o.condition - RAINCOAT_WEAR_PER_COLD_HOUR);
+  const spec = OUTFIT_SPECS[o.item];
+  if (!spec) return;
+  o.condition = Math.max(0, o.condition - spec.wearPerColdHour);
   if (o.condition <= 0) delete state.outfits[personId];
 }
 
@@ -78,6 +98,32 @@ export function materialAvailable(sim: WorldSimulation, settlementId: string, ma
   return false;
 }
 
+/**
+ * 河边卵石：给匠人做工具时采石的另一条来路（半径 8 格内有一格临水的陆地，waterDist 1–2）。
+ * 默认的 materialAvailable('stone') 只在岩地 biome 4 有石；真实 5000 人档里 98 个活跃聚落中
+ * 只有 8 个的半径 8 内有岩地，石斧要靠它才做得出来，矛和锄就永远轮不到。
+ * 只有带 allowRiverStone 的采集（tools craft）走这条；公共工程与旧三参/四参调用口径不变。
+ */
+export function riverStoneAvailable(sim: WorldSimulation, settlementId: string): boolean {
+  const s = sim.settlements.find((x) => x.id === settlementId && x.active);
+  if (!s) return false;
+  const size = sim.world.size;
+  const cx = Math.floor(s.x);
+  const cz = Math.floor(s.z);
+  for (let dz = -8; dz <= 8; dz++) {
+    for (let dx = -8; dx <= 8; dx++) {
+      const x = cx + dx;
+      const z = cz + dz;
+      if (x < 0 || z < 0 || x >= size || z >= size) continue;
+      const i = z * size + x;
+      if (sim.world.heights[i] < sim.world.waterLevel) continue;
+      const wd = sim.world.waterDist[i] ?? 9999;
+      if (wd >= 1 && wd <= 2) return true;
+    }
+  }
+  return false;
+}
+
 interface MaterialLedgerInput {
   tick: number;
   settlementId: string;
@@ -103,22 +149,40 @@ export function appendMaterialLedger(state: AdaptationState, entry: MaterialLedg
   return line;
 }
 
-/** 采集一份材料：只在该家户所在聚落半径 8 格内确有对应地类时入账。本阶段不自动调用。 */
-export function gatherOneMaterial(sim: WorldSimulation, householdId: string, material: MaterialId): boolean {
+/**
+ * 采集一份材料：只在该家户所在聚落半径 8 格内确有对应地类时入账。
+ * 可选的第 4 参 actor 若是持石斧的本人且采的是木料：本次 +2 木料，并消耗石斧 1 点耐久。
+ * 不传 actor 时与原三参调用完全一致（+1、账目 amount 1、note `采集X`）。
+ * 第 5 参 allowRiverStone（匠人做工具时传 true）额外允许在河边卵石地类采石；默认 false，旧调用不变。
+ */
+export function gatherOneMaterial(
+  sim: WorldSimulation,
+  householdId: string,
+  material: MaterialId,
+  actor?: Person,
+  allowRiverStone = false
+): boolean {
   const state = sim.civ.adaptation;
   const household = sim.civ.households.find((h) => h.id === householdId);
   if (!household) return false;
-  if (!materialAvailable(sim, household.settlementId, material)) return false;
-  stockFor(state, householdId)[material] += 1;
+  if (!materialAvailable(sim, household.settlementId, material)) {
+    const riverStone = allowRiverStone && material === 'stone' && riverStoneAvailable(sim, household.settlementId);
+    if (!riverStone) return false;
+  }
+  const axeHolder =
+    material === 'wood' && actor && getTool(sim.civ.livelihood, actor.id, 'stoneAxe') ? actor : null;
+  const amount = axeHolder ? 2 : 1;
+  stockFor(state, householdId)[material] += amount;
   appendMaterialLedger(state, {
     tick: sim.tick,
     settlementId: household.settlementId,
     householdId,
     kind: 'gather',
     material,
-    amount: 1,
-    note: `采集${MATERIAL_LABELS[material]}`
+    amount,
+    note: axeHolder ? `${axeHolder.name} 用石斧砍了两份木料` : `采集${MATERIAL_LABELS[material]}`
   });
+  if (axeHolder) useTool(sim, axeHolder.id, 'stoneAxe', sim.tick);
   sim.revision++;
   return true;
 }
@@ -131,9 +195,16 @@ export function buildAdaptationOverview(sim: WorldSimulation): AdaptationOvervie
       const h = sim.civ.households.find((x) => x.id === householdId);
       return { householdId, headName: name(h?.headId ?? ''), stock: state.materials[householdId] };
     }),
-    outfits: Object.keys(state.outfits).sort().map((pid) => ({
-      personId: pid, name: name(pid), condition: state.outfits[pid].condition
-    })),
+    outfits: Object.keys(state.outfits).sort().map((pid) => {
+      const outfit = state.outfits[pid];
+      return {
+        personId: pid,
+        name: name(pid),
+        item: outfit.item,
+        label: OUTFIT_SPECS[outfit.item]?.label ?? outfit.item,
+        condition: outfit.condition
+      };
+    }),
     works: state.works,
     recentLedger: state.ledger.slice(-24).reverse()
   };
@@ -202,6 +273,40 @@ export function adaptationHour(sim: WorldSimulation, person: Person, T: number):
     .filter((m): m is Person => !!m && m.alive && outfitProtection(state, m.id) === 0 && coldAt(m) > 0)
     .sort((a, b) => coldAt(b) - coldAt(a) || a.id.localeCompare(b.id))[0];
   if (needMember) {
+    const canSewRaincoat = (p: Person): boolean =>
+      (p.skills.L02?.grade ?? 0) >= 1 || (p.skills.L06?.grade ?? 0) >= 1;
+    const canMakeFurcoat = (p: Person): boolean =>
+      canSewRaincoat(p) || (p.skills.L04?.grade ?? 0) >= 1 || (p.skills.L05?.grade ?? 0) >= 1;
+    // 有会做皮裘的人（L02/L04/L05/L06 任一 ≥1）且户兽皮够 3 张：先做皮裘给最冷的无衣成员。
+    if (householdPelts(sim.civ.livelihood, household.id) >= FURCOAT_PELTS && canMakeFurcoat(person)) {
+      addHouseholdPelts(sim.civ.livelihood, household.id, -FURCOAT_PELTS);
+      state.outfits[needMember.id] = {
+        personId: needMember.id,
+        item: 'furcoat',
+        condition: 1,
+        madeTick: T,
+        madeBy: person.id
+      };
+      const furNote = `${person.name} 用 ${FURCOAT_PELTS} 张兽皮做成皮裘给 ${needMember.name}`;
+      appendMaterialLedger(state, {
+        tick: T,
+        settlementId: household.settlementId,
+        householdId: household.id,
+        kind: 'craft',
+        material: null,
+        amount: FURCOAT_PELTS,
+        note: furNote
+      });
+      appendLivelihoodLedger(sim.civ.livelihood, {
+        tick: T,
+        settlementId: household.settlementId,
+        householdId: household.id,
+        kind: 'craft',
+        note: furNote
+      });
+      sim.revision++;
+      return true;
+    }
     // 无纤维来源就什么也不做：不建库存条目、不采集、也不凭空送衣。
     if (!materialAvailable(sim, household.settlementId, 'fiber')) return false;
     const stock = stockFor(state, household.id);
@@ -218,7 +323,7 @@ export function adaptationHour(sim: WorldSimulation, person: Person, T: number):
       });
       return true;
     }
-    if ((person.skills.L02?.grade ?? 0) >= 1 || (person.skills.L06?.grade ?? 0) >= 1) {
+    if (canSewRaincoat(person)) {
       stock.fiber -= RAINCOAT_FIBER;
       state.outfits[needMember.id] = {
         personId: needMember.id,
@@ -238,7 +343,28 @@ export function adaptationHour(sim: WorldSimulation, person: Person, T: number):
       });
       return true;
     }
-    // 无制衣手艺的户不制衣，但仍可在同一时隙为聚落公共工程出力。
+    // 学手艺：草纤维已够 4 份、又确有受寒缺衣的家人，但此人还没有制衣手艺（L02/L06 都 <1）：
+    // 本次只是边看边学，不扣料、不做衣；L06 满 100 经验升到 1 级后，下一隙就能缝蓑衣。
+    const learner = (person.skills.L06 ??= { grade: 0, xp: 0 });
+    learner.xp += LEARN_RAINCOAT_XP;
+    while (learner.xp >= 100 && learner.grade < 100) {
+      learner.xp -= 100;
+      learner.grade += 1;
+    }
+    appendLivelihoodLedger(sim.civ.livelihood, {
+      tick: T,
+      settlementId: household.settlementId,
+      householdId: household.id,
+      kind: 'learn',
+      note: `${person.name} 边看边学编蓑衣`
+    });
+    sim.revision++;
+    return false;
+  }
+  // 受寒制衣之后、公共工程之前：主业为匠人的本户成员给缺工具的家人做一件工具；
+  // 材料不够或匠人不缺工具就什么也不做，继续走公共工程。
+  if (craftToolsHour(sim, person, T, (s, hid, material, actor) => gatherOneMaterial(s, hid, material, actor, true))) {
+    return true;
   }
 
   if (!sim.settlements.some((s) => s.id === household.settlementId && s.active)) return false;
@@ -263,7 +389,7 @@ export function adaptationHour(sim: WorldSimulation, person: Person, T: number):
     return true;
   }
   const gatherable = short.find((m) => materialAvailable(sim, household.settlementId, m));
-  if (gatherable) return gatherOneMaterial(sim, household.id, gatherable);
+  if (gatherable) return gatherOneMaterial(sim, household.id, gatherable, person);
   if (short.length > 0) return false;
   if (work.laborHours < work.requiredLabor) {
     work.laborHours += 1;

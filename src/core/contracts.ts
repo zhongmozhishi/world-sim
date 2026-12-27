@@ -339,6 +339,8 @@ export interface CivicSettlementReport {
 export type MaterialId = 'fiber' | 'wood' | 'stone' | 'clay';
 export interface MaterialStock { fiber: number; wood: number; stone: number; clay: number; }
 export type WorkKind = 'well' | 'canal' | 'reservoir';
+/** 外衣种类：蓑衣（草纤维 4）与皮裘（兽皮 3）。 */
+export type OutfitKind = 'raincoat' | 'furcoat';
 export interface AdaptationWork {
   id: string;
   settlementId: string;
@@ -353,7 +355,7 @@ export interface AdaptationWork {
 }
 export interface AdaptationOutfit {
   personId: string;
-  item: 'raincoat';
+  item: OutfitKind;
   condition: number;
   madeTick: number;
   madeBy: string;
@@ -384,7 +386,7 @@ export interface AdaptationMaterialsView {
 }
 export interface AdaptationOverview {
   materials: AdaptationMaterialsView[];
-  outfits: Array<{ personId: string; name: string; condition: number }>;
+  outfits: Array<{ personId: string; name: string; item: OutfitKind; label: string; condition: number }>;
   works: AdaptationWork[];
   recentLedger: MaterialLedgerLine[];
 }
@@ -759,10 +761,12 @@ export interface PersonNowView {
   isHead: boolean;
   bondId: string | null;
   carryingFood: number;
-  outfit: { item: 'raincoat'; label: string; condition: number; protection: number } | null;
+  /** 当前主业（只读投影）；旧版快照或还没有分工的人为 null/缺省。 */
+  occupation?: { job: 'farmer' | 'forager' | 'hunter' | 'artisan' | 'laborer'; label: string; sinceTick: number } | null;
+  outfit: { item: OutfitKind; label: string; condition: number; protection: number } | null;
   personal: {
     carryingFood: number;
-    outfit: { item: 'raincoat'; label: string; condition: number; protection: number } | null;
+    outfit: { item: OutfitKind; label: string; condition: number; protection: number } | null;
   };
   vitals: { satiety: number; thirst: number; health: number } | null;
   hourly: { hungerLoss: number; thirstLoss: number; coldLoss: number };
@@ -790,6 +794,8 @@ export interface PersonDetail {
   carryingFood: number;
   householdId: string | null;
   bondId: string | null;
+  /** 当前主业（只读投影）；旧版捕获或还没有分工的人为 null/缺省。 */
+  occupation?: { job: 'farmer' | 'forager' | 'hunter' | 'artisan' | 'laborer'; label: string; sinceTick: number } | null;
   attributes: AttributeView[];
   emotions: EmotionView[];
   skills: SkillView[];
@@ -799,7 +805,7 @@ export interface PersonDetail {
   deathCause: string | null;
   /** Optional so old API captures remain structurally compatible. */
   kin?: PersonKinView;
-  outfit: { item: 'raincoat'; condition: number; protection: number } | null;
+  outfit: { item: OutfitKind; condition: number; protection: number } | null;
   climate: PersonClimateView | null;
   /** Read-only biography assembled from records already held by the simulation. Optional for old captures. */
   life?: PersonLifeView;
@@ -939,7 +945,7 @@ export interface LifeLineageView {
 }
 
 export interface LifeOutfitView {
-  item: 'raincoat';
+  item: OutfitKind;
   label: string;
   condition: number;
   protection: number;

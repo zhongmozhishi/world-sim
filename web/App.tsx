@@ -301,10 +301,10 @@ function PersonDossier({
           </section>
         )}
 
-        <div className={`dossier-outfit${detail.outfit ? ' is-worn' : ''}`} aria-label="蓑衣">
+        <div className={`dossier-outfit${detail.outfit ? ' is-worn' : ''}`} aria-label="外衣">
           {detail.outfit
-            ? `蓑衣 · 剩余 ${Math.round(detail.outfit.condition * 100)}%（受寒防护 ${Math.round(detail.outfit.protection * 100)}%）`
-            : '无蓑衣'}
+            ? `${detail.outfit.item === 'furcoat' ? '皮裘' : '蓑衣'} · 剩余 ${Math.round(detail.outfit.condition * 100)}%（受寒防护 ${Math.round(detail.outfit.protection * 100)}%）`
+            : '无外衣'}
         </div>
 
         {detail.kin && (

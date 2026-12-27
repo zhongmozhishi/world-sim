@@ -152,7 +152,7 @@ export function LifeDossier({
             <strong>{life.belongings.personal.carryingFood} 份</strong>
           </div>
           <div className="life-kpi">
-            <span>蓑衣</span>
+            <span>{life.belongings.personal.outfit?.label ?? '外衣'}</span>
             <strong>
               {life.belongings.personal.outfit
                 ? `余量 ${life.belongings.personal.outfit.condition}% · 防护 ${Math.round(

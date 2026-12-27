@@ -42,6 +42,8 @@ import { resolveCheck } from './checks.js';
 import { ageYearsAt, calendarAt, formatTick, formatYearSpan, TICKS_PER_YEAR } from './calendar.js';
 import { coldLossPerHour, type ClimateFactors } from './climate.js';
 import { adaptationHour, hasCompletedWork, outfitProtection, wearOutfitsForColdHour } from './adaptation.js';
+import { huntHour } from './items.js';
+import { ensureOccupations, occupationOf, shouldForage } from './occupation.js';
 import { type WorldMap, generateWorld, normalizeSeed } from './worldgen.js';
 import { createPopulation } from './population.js';
 import {
@@ -713,8 +715,9 @@ export class WorldSimulation {
   }
 
   private act(p: Person, age: number, T: number): void {
-    if (age >= 6) this.tryForage(p, T);
+    if (shouldForage(this, p, age)) this.tryForage(p, T);
     if (p.settledTick === null) this.trySettle(p, age, T);
+    if (p.settledTick !== null && huntHour(this, p, T)) return;
     const fieldWorkDone = civilizationHour(this, p, T);
     if (!fieldWorkDone) adaptationHour(this, p, T);
   }
@@ -895,6 +898,7 @@ export class WorldSimulation {
     this.lifecycleDawn(now);
     this.refreshSettlements(now);
     civilizationDay(this, now);
+    ensureOccupations(this, now);
   }
 
   /** 每逢黎明：婚配按周判定、受孕按月判定，到期妊娠当黎明生产。 */
@@ -1295,6 +1299,7 @@ export class WorldSimulation {
       carryingFood: p.carryingFood,
       householdId: p.householdId,
       bondId: p.bondId,
+      occupation: occupationOf(this, p.id),
       attributes,
       emotions,
       skills,

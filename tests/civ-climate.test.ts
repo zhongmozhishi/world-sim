@@ -984,6 +984,8 @@ describe('settlement siting includes crop suitability (+4S) with no hard floor',
     // 此时还没到首次婚配判定（tick 168），定居人数与聚落数不变。
     // 第五阶段一开始就按真实基因组结算禀赋倍率（耐寒/耐疫等），旧档也补齐基因组后
     // 定居人数变为 198、聚落仍为 8，哈希变为 b2b9…。这里只验证“无气候数组仍回退旧式选址”。
+    // 第六十轮起 CivicState 多了 livelihood（分工台账）；同一 run 到 T=72 只写 157 条 job 账，
+    // 工具/衣物/材料/技能都还没动；把快照里的 civic.livelihood 整个删掉再哈希，仍是 b2b9…。
     const sim = makeSim(20261224, 600, 64);
     delete sim.world.temperatureC;
     delete sim.world.precipitationMm;
@@ -993,7 +995,7 @@ describe('settlement siting includes crop suitability (+4S) with no hard floor',
     const settled = sim.people.filter((p) => p.settledTick !== null);
     expect(settled).toHaveLength(198);
     expect(sim.settlements).toHaveLength(8);
-    expect(sim.getStateHash()).toBe('b2b9502dc0dda713fda4b7df0ca6819da5bcd6375340d357c304bada8a1643af');
+    expect(sim.getStateHash()).toBe('079c131e88ed96f148440466265232cfbd9606b9aa222e61a16975a05b34d9d9');
   });
 });
 

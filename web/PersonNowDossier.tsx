@@ -415,8 +415,8 @@ export function PersonNowDossier({
           <span>干粮 <b>{num(now.personal.carryingFood, 0)}</b> 份</span>
           <span>
             {now.personal.outfit
-              ? `蓑衣 ${num(now.personal.outfit.condition, 0)}% · 保护 ${num(now.personal.outfit.protection, 2)}`
-              : '蓑衣：没有'}
+              ? `${now.personal.outfit.label ?? '外衣'} ${num(now.personal.outfit.condition, 0)}% · 保护 ${num(now.personal.outfit.protection, 2)}`
+              : '外衣：没有'}
           </span>
         </div>
         <p className="now-footnote">这只是随身携带物；下面的屋仓、四材和田块记在家户名下，不是个人背包。</p>
@@ -426,6 +426,7 @@ export function PersonNowDossier({
         <div className="now-heading"><span>归属</span><small>名册与家户</small></div>
         <div className="now-facts">
           <div><span>状态</span><strong>{now.stateLabel}</strong></div>
+          <div><span>主业</span><strong>{now.occupation ? `${now.occupation.label}` : '还没有主业'}</strong></div>
           <div><span>债劳</span><strong>{now.bondId ? `在役 · ${now.bondId}` : '没有在役债劳'}</strong></div>
           <div><span>家户</span><strong>{h ? h.id : '没有家户'}</strong></div>
           <div><span>家户户主</span><strong>{h ? `${h.headName}${h.isHead ? '（本人）' : ''}` : '—'}</strong></div>

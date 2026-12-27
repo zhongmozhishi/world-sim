@@ -16,7 +16,7 @@ import type {
 } from './contracts.js';
 import type { CivicDebt, CivicField, CivicHousehold } from './civ.js';
 import { ageYearsAt, formatTick } from './calendar.js';
-import { MATERIAL_IDS, MATERIAL_LABELS, outfitProtection } from './adaptation.js';
+import { MATERIAL_IDS, MATERIAL_LABELS, OUTFIT_SPECS, outfitProtection } from './adaptation.js';
 import { buildRelationViews } from './relations.js';
 import type { WorldSimulation } from './simulation.js';
 
@@ -186,7 +186,7 @@ function buildBelongings(
   const outfitView: LifeOutfitView | null = outfit
     ? {
         item: outfit.item,
-        label: '蓑衣',
+        label: OUTFIT_SPECS[outfit.item]?.label ?? outfit.item,
         condition: Math.round(outfit.condition * 10) / 10,
         protection: outfitProtection(sim.civ.adaptation, person.id),
         madeTick: outfit.madeTick,
@@ -480,11 +480,14 @@ export function buildPersonLifeView(sim: WorldSimulation, person: Person): Perso
 
   const outfit = sim.civ.adaptation.outfits[person.id];
   if (outfit) {
+    const outfitLabel = OUTFIT_SPECS[outfit.item]?.label ?? outfit.item;
+    const outfitVerb = outfit.item === 'furcoat' ? '用兽皮做成了一' : '编成了一';
+    const maker = outfit.madeBy === person.id ? '你' : personName(byId, outfit.madeBy);
     add({
       tick: outfit.madeTick,
       kind: 'outfit_made',
-      title: '蓑衣上身',
-      text: `${outfit.madeBy === person.id ? '你' : personName(byId, outfit.madeBy)} 编成了一件蓑衣；它现在由你随身带着，余量 ${Math.round(outfit.condition * 10) / 10}%。`,
+      title: `${outfitLabel}上身`,
+      text: `${maker} ${outfitVerb}件${outfitLabel}；它现在由你随身带着，余量 ${Math.round(outfit.condition * 10) / 10}%。`,
       source: 'outfit',
       certainty: 'derived'
     });

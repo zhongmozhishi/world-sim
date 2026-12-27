@@ -18,6 +18,8 @@ import type {
 import { buildAdaptationOverview, createAdaptationState, hasCompletedWork, normalizeAdaptationState } from './adaptation.js';
 import { ageYearsAt, formatTick } from './calendar.js';
 import { fieldClimate } from './climate.js';
+import { createLivelihoodState, normalizeLivelihoodState, type LivelihoodState } from './livelihood.js';
+import { useTool } from './items.js';
 import type { WorldSimulation } from './simulation.js';
 
 /**
@@ -164,6 +166,8 @@ export interface CivicState {
   stats: Record<string, CivicSettlementStats>;
   seq: { household: number; field: number; debt: number; bond: number; ledger: number };
   adaptation: AdaptationState;
+  /** 第 60 轮「生计」：主业、工具、兽皮。旧档缺省时为空状态。 */
+  livelihood: LivelihoodState;
 }
 
 const STAGE_LABELS: Record<CivicStageId, string> = {
@@ -215,7 +219,8 @@ export function createCivState(): CivicState {
     publicGranary: {},
     stats: {},
     seq: { household: 0, field: 0, debt: 0, bond: 0, ledger: 0 },
-    adaptation: createAdaptationState()
+    adaptation: createAdaptationState(),
+    livelihood: createLivelihoodState()
   };
 }
 
@@ -236,7 +241,8 @@ export function normalizeCivicState(raw: unknown): CivicState {
     publicGranary: r.publicGranary && typeof r.publicGranary === 'object' ? r.publicGranary : {},
     stats: r.stats && typeof r.stats === 'object' ? r.stats : {},
     seq: { ...base.seq, ...(r.seq ?? {}) },
-    adaptation: normalizeAdaptationState(r.adaptation)
+    adaptation: normalizeAdaptationState(r.adaptation),
+    livelihood: normalizeLivelihoodState(r.livelihood)
   };
 }
 
@@ -665,6 +671,8 @@ function sowField(
     1,
     Math.round((BASE_HARVEST + Math.floor((worker.skills.F04?.grade ?? 0) / 12)) * factors.cropSuitability)
   );
+  // 石锄：播种时耗一点耐久，本次预估收成 +1。
+  if (useTool(sim, worker.id, 'stoneHoe', T)) field.yieldEstimate += 1;
   return true;
 }
 

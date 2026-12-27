@@ -302,23 +302,29 @@ export function AdaptationSection({
   const ledger = adaptation.recentLedger
     .filter((line) => !focusSettlementId || line.settlementId === focusSettlementId)
     .slice(0, ADAPTATION_LEDGER_LIMIT);
+  const raincoatCount = adaptation.outfits.filter((o) => o.item === 'raincoat').length;
+  const furcoatCount = adaptation.outfits.filter((o) => o.item === 'furcoat').length;
+  const outfitSummary = [
+    ...(raincoatCount > 0 ? [`${raincoatCount} 人蓑衣`] : []),
+    ...(furcoatCount > 0 ? [`${furcoatCount} 人皮裘`] : [])
+  ].join(' · ') || '0 件外衣';
 
   return (
     <section className="civic-section adaptation-section" aria-label="材料与适应">
       <div className="civic-section-head">
         <h3>材料与适应</h3>
         <span className="civic-section-meta">
-          {adaptation.outfits.length} 人蓑衣 · {works.length} 项工程 · {adaptation.materials.length} 户材料
+          {outfitSummary} · {works.length} 项工程 · {adaptation.materials.length} 户材料
         </span>
       </div>
       <p className="adaptation-note">
-        公共工程属于聚落：出现缺口才开工，先逐份采料、投料，料齐后逐时隙投工。施工中不生效，完工后才生效；水井让定居者不必走到地表水边喝水，水渠抬高灌溉后的地力，蓄水池把旱歉风险减半。蓑衣仍是家户自备的御寒物。
+        公共工程属于聚落：出现缺口才开工，先逐份采料、投料，料齐后逐时隙投工。施工中不生效，完工后才生效；水井让定居者不必走到地表水边喝水，水渠抬高灌溉后的地力，蓄水池把旱歉风险减半。蓑衣、皮裘仍是家户自备的御寒物。
         {focusSettlementId ? ' 聚焦聚落时，公共工程与最近材料账只看该聚落；家户材料仍是全谷库存。' : ''}
       </p>
       <div className="adaptation-summary">
         <div>
           <b>{adaptation.outfits.length}</b>
-          <span>人已穿蓑衣</span>
+          <span>人已穿外衣（蓑衣/皮裘）</span>
         </div>
         <div>
           <b>{buildingCount}</b>

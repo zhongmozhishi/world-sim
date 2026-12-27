@@ -186,7 +186,9 @@ describe('adaptation state and snapshot migration', () => {
     expect(civic.adaptation.materials).toEqual([
       { householdId: household!.id, headName: head!.name, stock: { fiber: 2, wood: 0, stone: 1, clay: 0 } }
     ]);
-    expect(civic.adaptation.outfits).toEqual([{ personId: head!.id, name: head!.name, condition: 0.6 }]);
+    expect(civic.adaptation.outfits).toEqual([
+      { personId: head!.id, name: head!.name, item: 'raincoat', label: '蓑衣', condition: 0.6 }
+    ]);
     expect(civic.adaptation.works).toEqual([work]);
     expect(civic.adaptation.recentLedger).toEqual([]);
     expect(sim.civ.ledger.some((line) => line.id.startsWith('ML'))).toBe(false);
@@ -1574,7 +1576,7 @@ describe('CivicDossier AdaptationSection: materials, works and the latest materi
     materials: [
       { householdId: 'H00001', headName: '阿青', stock: { fiber: 1, wood: 2, stone: 1, clay: 3 } }
     ],
-    outfits: [{ personId: 'P000001', name: '阿青', condition: 0.8 }],
+    outfits: [{ personId: 'P000001', name: '阿青', item: 'raincoat', label: '蓑衣', condition: 0.8 }],
     works: [
       {
         id: 'W0001',

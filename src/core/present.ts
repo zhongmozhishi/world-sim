@@ -7,10 +7,11 @@ import type {
   PersonTagView
 } from './contracts.js';
 import { ATTR_DEFS, BIOME_LABELS } from './contracts.js';
-import { MATERIAL_IDS, MATERIAL_LABELS, outfitProtection } from './adaptation.js';
+import { MATERIAL_IDS, MATERIAL_LABELS, OUTFIT_SPECS, outfitProtection } from './adaptation.js';
 import { formatTick } from './calendar.js';
 import { coldLossPerHour } from './climate.js';
 import { geneticModifiers } from './genetics.js';
+import { occupationOf } from './occupation.js';
 import type { WorldSimulation } from './simulation.js';
 
 const FIELD_STATUS_LABELS = {
@@ -149,12 +150,14 @@ export function buildPersonTags(sim: WorldSimulation, person: Person): PersonTag
       detail: `此刻健康 ${round1(person.health)}，低于 50。`
     });
   }
-  if (sim.civ.adaptation.outfits[person.id]) {
+  const wornOutfit = sim.civ.adaptation.outfits[person.id];
+  if (wornOutfit) {
+    const outfitLabel = OUTFIT_SPECS[wornOutfit.item]?.label ?? wornOutfit.item;
     add({
-      id: 'condition:raincoat',
-      label: '身披蓑衣',
+      id: `condition:${wornOutfit.item}`,
+      label: `身披${outfitLabel}`,
       category: 'condition',
-      detail: `随身带着一件蓑衣，此刻防护 ${protection}。`
+      detail: `随身带着一件${outfitLabel}，此刻防护 ${protection}。`
     });
   }
 
@@ -284,6 +287,7 @@ export function buildPersonNowView(sim: WorldSimulation, person: Person): Person
   }
 
   const alive = person.alive;
+  const job = occupationOf(sim, person.id);
   return {
     tick: sim.tick,
     timeLabel: formatTick(sim.tick),
@@ -314,13 +318,14 @@ export function buildPersonNowView(sim: WorldSimulation, person: Person): Person
     isHead: household?.isHead ?? false,
     bondId: person.bondId,
     carryingFood: person.carryingFood,
+    occupation: job,
     outfit: outfitEntry
-      ? { item: outfitEntry.item, label: '蓑衣', condition: outfitEntry.condition, protection }
+      ? { item: outfitEntry.item, label: OUTFIT_SPECS[outfitEntry.item]?.label ?? outfitEntry.item, condition: outfitEntry.condition, protection }
       : null,
     personal: {
       carryingFood: person.carryingFood,
       outfit: outfitEntry
-        ? { item: outfitEntry.item, label: '蓑衣', condition: outfitEntry.condition, protection }
+        ? { item: outfitEntry.item, label: OUTFIT_SPECS[outfitEntry.item]?.label ?? outfitEntry.item, condition: outfitEntry.condition, protection }
         : null
     },
     vitals: alive ? { satiety: round1(person.satiety), thirst: round1(person.thirst), health: round1(person.health) } : null,

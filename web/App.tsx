@@ -782,8 +782,9 @@ export default function App() {
   }, [weatherTick, weatherSeed, weatherEpoch]);
 
   // The habitation layer is a read-only projection of the current tick. Fetch it
-  // with the same newest-request-wins guard as weather and hide a stale frame
-  // until its tick catches up with the overview.
+  // with the same newest-request-wins guard as weather. Keep the last completed
+  // projection on screen while the next one is in flight: collapsing it to null
+  // on every tick made a running world blank and repaint all houses each hour.
   const habitationTick = state?.tick;
   const habitationSeed = state?.seed;
   useEffect(() => {
@@ -985,7 +986,9 @@ export default function App() {
   const settledPercent = stats.population > 0 ? (stats.settled / stats.population) * 100 : 0;
   const activeDetail = detail && detail.id === selectedId ? detail : null;
   const civic = state.civic;
-  const currentHabitation = habitation && habitation.tick === state.tick ? habitation : null;
+  // The last completed projection stays up until its replacement arrives, so the
+  // layer can trail the clock by a fraction of a tick but never disappears.
+  const currentHabitation = habitation;
 
   const openSettlementCivic = (id: string) => {
     setCivicFocusId(id);

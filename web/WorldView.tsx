@@ -64,6 +64,23 @@ interface Runtime {
   marker: THREE.Group | null;
   water: THREE.Mesh | null;
   waterBaseY: number;
+  habitation: HabitationLayer | null;
+}
+
+/**
+ * The habitation projection's GPU objects. One of these lives for as long as
+ * its world does: projection updates rewrite instance buffers in place instead
+ * of replacing meshes, so settled houses never blink while the world runs.
+ */
+interface HabitationLayer {
+  world: WorldData;
+  group: THREE.Group;
+  fields: THREE.InstancedMesh | null;
+  walls: THREE.InstancedMesh | null;
+  roofs: THREE.InstancedMesh | null;
+  ring: THREE.Mesh | null;
+  fieldCapacity: number;
+  houseCapacity: number;
 }
 
 /** Snapshot of where the local precipitation particles should sit this frame. */
@@ -615,7 +632,8 @@ export function WorldView({
       peopleMesh: null,
       marker,
       water: null,
-      waterBaseY: 2.15
+      waterBaseY: 2.15,
+      habitation: null
     };
     runtimeRef.current = runtime;
 
@@ -1132,23 +1150,68 @@ export function WorldView({
   // Habitation projection: one low house per registered household (its 3×3
   // footprint is centred on the household home cell) and one coloured tile per
   // cultivated field. It is visible in terrain mode only, never in previews,
-  // and is rebuilt directly from GET /api/habitation — no simulation state here.
+  // and comes directly from GET /api/habitation — no simulation state here.
+  //
+  // The layer is allocated once per world, with spare instance capacity, and
+  // each projection update only rewrites the instance buffers of the meshes
+  // already in the scene. Rebuilding the group per tick (dispose + re-add) or
+  // dropping it while the next projection loads makes every settled house
+  // disappear and reappear. Here a house is a persistent GPU object: position,
+  // colour and count change; identity does not.
   useEffect(() => {
     const runtime = runtimeRef.current;
-    if (!runtime || !world || !habitation) return;
-    const group = new THREE.Group();
-    group.name = 'habitation';
-    group.visible = mapModeRef.current === 'terrain';
+    if (!runtime || !world) return;
+    const previous = runtime.habitation;
+    if (previous && previous.world !== world) {
+      previous.group.removeFromParent();
+      disposeObject(previous.group);
+      runtime.habitation = null;
+      if (habitationGroupRef.current === previous.group) habitationGroupRef.current = null;
+    }
+    if (!runtime.habitation) {
+      const group = new THREE.Group();
+      group.name = 'habitation';
+      group.visible = mapModeRef.current === 'terrain';
+      runtime.scene.add(group);
+      runtime.habitation = {
+        world,
+        group,
+        fields: null,
+        walls: null,
+        roofs: null,
+        ring: null,
+        fieldCapacity: 0,
+        houseCapacity: 0
+      };
+      habitationGroupRef.current = group;
+    }
+    // The previous projection stays on screen while the next one is in flight.
+    if (!habitation) return;
+    const layer = runtime.habitation;
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
 
     if (habitation.fields.length > 0) {
-      const fieldMesh = new THREE.InstancedMesh(
-        new THREE.BoxGeometry(0.92, 0.08, 0.92),
-        new THREE.MeshLambertMaterial({ color: '#ffffff' }),
-        habitation.fields.length
-      );
-      fieldMesh.name = 'habitation-fields';
+      let fieldMesh = layer.fields;
+      if (!fieldMesh || layer.fieldCapacity < habitation.fields.length) {
+        if (fieldMesh) {
+          layer.group.remove(fieldMesh);
+          disposeObject(fieldMesh);
+        }
+        const capacity = Math.max(64, Math.ceil(habitation.fields.length * 1.5), layer.fieldCapacity * 2);
+        fieldMesh = new THREE.InstancedMesh(
+          new THREE.BoxGeometry(0.92, 0.08, 0.92),
+          new THREE.MeshLambertMaterial({ color: '#ffffff' }),
+          capacity
+        );
+        fieldMesh.name = 'habitation-fields';
+        fieldMesh.frustumCulled = false;
+        fieldMesh.renderOrder = 3;
+        layer.group.add(fieldMesh);
+        layer.fields = fieldMesh;
+        layer.fieldCapacity = capacity;
+      }
+      fieldMesh.count = habitation.fields.length;
       habitation.fields.forEach((field, index) => {
         const p = fieldScenePosition(field, world);
         dummy.position.set(p.x, p.y + 0.05, p.z);
@@ -1161,25 +1224,45 @@ export function WorldView({
       fieldMesh.instanceMatrix.needsUpdate = true;
       if (fieldMesh.instanceColor) fieldMesh.instanceColor.needsUpdate = true;
       fieldMesh.computeBoundingSphere();
-      fieldMesh.frustumCulled = false;
-      fieldMesh.renderOrder = 3;
-      group.add(fieldMesh);
+    } else if (layer.fields) {
+      layer.fields.count = 0;
     }
 
     if (habitation.houses.length > 0) {
       const houseCount = habitation.houses.length;
-      const wallMesh = new THREE.InstancedMesh(
-        new THREE.BoxGeometry(2.5, 1.45, 2.5),
-        new THREE.MeshLambertMaterial({ color: HABITATION_WALL_COLOR }),
-        houseCount
-      );
-      wallMesh.name = 'habitation-walls';
-      const roofMesh = new THREE.InstancedMesh(
-        new THREE.ConeGeometry(1.92, 1.15, 4),
-        new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true }),
-        houseCount
-      );
-      roofMesh.name = 'habitation-roofs';
+      if (!layer.walls || !layer.roofs || layer.houseCapacity < houseCount) {
+        if (layer.walls) {
+          layer.group.remove(layer.walls);
+          disposeObject(layer.walls);
+        }
+        if (layer.roofs) {
+          layer.group.remove(layer.roofs);
+          disposeObject(layer.roofs);
+        }
+        const capacity = Math.max(64, Math.ceil(houseCount * 1.5), layer.houseCapacity * 2);
+        const wallMesh = new THREE.InstancedMesh(
+          new THREE.BoxGeometry(2.5, 1.45, 2.5),
+          new THREE.MeshLambertMaterial({ color: HABITATION_WALL_COLOR }),
+          capacity
+        );
+        wallMesh.name = 'habitation-walls';
+        wallMesh.frustumCulled = false;
+        const roofMesh = new THREE.InstancedMesh(
+          new THREE.ConeGeometry(1.92, 1.15, 4),
+          new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true }),
+          capacity
+        );
+        roofMesh.name = 'habitation-roofs';
+        roofMesh.frustumCulled = false;
+        layer.group.add(wallMesh, roofMesh);
+        layer.walls = wallMesh;
+        layer.roofs = roofMesh;
+        layer.houseCapacity = capacity;
+      }
+      const wallMesh = layer.walls;
+      const roofMesh = layer.roofs;
+      wallMesh.count = houseCount;
+      roofMesh.count = houseCount;
       habitation.houses.forEach((house, index) => {
         const p = houseScenePosition(house, world);
         dummy.position.set(p.x, p.y + 1.45 / 2, p.z);
@@ -1199,13 +1282,14 @@ export function WorldView({
       if (roofMesh.instanceColor) roofMesh.instanceColor.needsUpdate = true;
       wallMesh.computeBoundingSphere();
       roofMesh.computeBoundingSphere();
-      wallMesh.frustumCulled = false;
-      roofMesh.frustumCulled = false;
-      group.add(wallMesh, roofMesh);
+    } else {
+      if (layer.walls) layer.walls.count = 0;
+      if (layer.roofs) layer.roofs.count = 0;
+    }
 
-      const selected = selectedHouseId ? habitation.houses.find((house) => house.id === selectedHouseId) : undefined;
-      if (selected) {
-        const p = houseScenePosition(selected, world);
+    const selected = selectedHouseId ? habitation.houses.find((house) => house.id === selectedHouseId) : undefined;
+    if (selected) {
+      if (!layer.ring) {
         const ring = new THREE.Mesh(
           new THREE.RingGeometry(2.05, 2.32, 28),
           new THREE.MeshBasicMaterial({
@@ -1219,19 +1303,16 @@ export function WorldView({
         );
         ring.name = 'habitation-selected-house';
         ring.rotation.x = -Math.PI / 2;
-        ring.position.set(p.x, p.y + 0.12, p.z);
         ring.renderOrder = 21;
-        group.add(ring);
+        layer.group.add(ring);
+        layer.ring = ring;
       }
+      const p = houseScenePosition(selected, world);
+      layer.ring.position.set(p.x, p.y + 0.12, p.z);
+      layer.ring.visible = true;
+    } else if (layer.ring) {
+      layer.ring.visible = false;
     }
-
-    runtime.scene.add(group);
-    habitationGroupRef.current = group;
-    return () => {
-      if (habitationGroupRef.current === group) habitationGroupRef.current = null;
-      runtime.scene.remove(group);
-      disposeObject(group);
-    };
   }, [world, habitation, selectedHouseId]);
 
   // Contour preview: marching-squares segments lifted to their real interpolated

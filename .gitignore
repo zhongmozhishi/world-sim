@@ -7,3 +7,4 @@ data/saves/
 *.sqlite-wal
 coverage/
 *.log
+runtime/

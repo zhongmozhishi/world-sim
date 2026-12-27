@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { climateAt, climateFactors } from '../src/core/climate.js';
+import { geneticModifiers } from '../src/core/genetics.js';
 import {
   BIOME_LABELS,
   CLIMATE_LABELS,
@@ -85,7 +86,7 @@ describe('person detail current-cell climate projection', () => {
     expect(climate!.coldIntensity).toBeCloseTo(1, 10);
     expect(climate!.climateZone).toBe(sim.world.climateZones![cellNow]);
     expect(climate!.protection).toBe(0);
-    expect(climate!.coldLossPerHour).toBeCloseTo(0.12, 10);
+    expect(climate!.coldLossPerHour).toBeCloseTo(0.12 * geneticModifiers(p.genome).coldLossMultiplier, 10);
     // 档案直接消费共享文案，不另算一套数字。
     expect(describeClimateLine(climate!, climate!.protection)).toContain('年均温 −8.0℃');
   });

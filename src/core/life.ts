@@ -50,7 +50,8 @@ const DEBT_STATUS_LABELS: Record<CivicDebt['status'], string> = {
 const AFFLICTION_TITLES: Record<AfflictionKind, string> = {
   cold: '受寒所伤',
   hunger: '饥饿所伤',
-  thirst: '干渴所伤'
+  thirst: '干渴所伤',
+  neglect: '无人照护所伤'
 };
 
 function round2(value: number): number {

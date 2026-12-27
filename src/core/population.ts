@@ -4,6 +4,7 @@ import { TICKS_PER_YEAR } from './calendar.js';
 import { type WorldMap } from './worldgen.js';
 import { drawGivenName } from './naming.js';
 import { areCloseKin } from './kin.js';
+import { founderGenome, rollCongenitalInfertility } from './genetics.js';
 
 const SURVIVAL_SKILLS = ['F01', 'F02', 'F03', 'F04', 'F06', 'G10', 'D03', 'C01', 'G08', 'G01', 'G02', 'G07'];
 const TERTIARY_SKILLS = ['F02', 'F03', 'F04', 'F06', 'C01', 'G10', 'D03', 'G08', 'G07', 'A03', 'A04'];
@@ -110,7 +111,7 @@ export function createPopulation(options: PopulationOptions): Person[] {
     const thirst = 63 + rng.unit('birth', 0, id, 'vitals', 0, 0, 'thirst') * 24;
     const health = 88 + rng.unit('birth', 0, id, 'vitals', 0, 0, 'health') * 11;
     const carryingFood = Math.floor(rng.unit('birth', 0, id, 'vitals', 0, 0, 'food') * 3);
-    people.push({
+    const person: Person = {
       id,
       name: givenName,
       givenName,
@@ -137,8 +138,13 @@ export function createPopulation(options: PopulationOptions): Person[] {
       bondId: null,
       targetCell: null,
       lastSettleAttemptTick: -9999,
-      history: [{ tick: 0, kind: 'observed', text: '第一次出现在河谷的观测记录里。' }]
-    });
+      history: [{ tick: 0, kind: 'observed', text: '第一次出现在河谷的观测记录里。' }],
+      genome: founderGenome(rng, id),
+      infertility: null,
+      wedding: null,
+      pregnancy: null
+    };
+    people.push(person);
   }
 
   // Kinship only: immediate parents and partners. No group labels are invented here.
@@ -211,6 +217,13 @@ export function createPopulation(options: PopulationOptions): Person[] {
     const mother = p.relations.find((r) => r.kind === 'mother');
     const parent = byId.get(father?.otherId ?? mother?.otherId ?? '');
     if (parent?.givenName) p.name = `${p.givenName}（${parent.givenName}之${p.sex === 'f' ? '女' : '子'}）`;
+  }
+
+  // 先天不孕：由生育力属性与遗传背景决定，初始人口按同一个新随机域名补记。
+  for (const p of people) {
+    if (rollCongenitalInfertility(rng, 0, p)) {
+      p.infertility = { sinceTick: p.birthTick, cause: '先天' };
+    }
   }
 
   return people;

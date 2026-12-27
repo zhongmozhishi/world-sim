@@ -25,6 +25,7 @@ import {
 } from '../src/core/adaptation.js';
 import { TICKS_PER_YEAR, ageYearsAt } from '../src/core/calendar.js';
 import { climateAt } from '../src/core/climate.js';
+import { geneticModifiers } from '../src/core/genetics.js';
 import {
   civilizationHour,
   createCivState,
@@ -1503,7 +1504,10 @@ describe('stepPerson: a completed well restores drinking away from surface water
   it('leaves the old no-well behaviour unchanged beyond waterDist 5 and adds +60 thirst only for a completed well of the person\'s settlement', () => {
     const dry = thirstSim({ waterDist: 10 });
     dry.sim.advance(1);
-    expect(dry.person.thirst).toBeCloseTo(49.65, 5);
+    expect(dry.person.thirst).toBeCloseTo(
+      50 - 0.35 * geneticModifiers(dry.person.genome).thirstLossMultiplier,
+      5
+    );
     expect(dry.person.alive).toBe(true);
 
     const restored = thirstSim({ waterDist: 10 });
@@ -1515,19 +1519,28 @@ describe('stepPerson: a completed well restores drinking away from surface water
     const building = thirstSim({ waterDist: 10 });
     pushCompletedWell(building.sim, 'ST0001', 'building');
     building.sim.advance(1);
-    expect(building.person.thirst).toBeCloseTo(49.65, 5);
+    expect(building.person.thirst).toBeCloseTo(
+      50 - 0.35 * geneticModifiers(building.person.genome).thirstLossMultiplier,
+      5
+    );
 
     const otherSettlement = thirstSim({ waterDist: 10 });
     pushCompletedWell(otherSettlement.sim, 'ST0002');
     otherSettlement.sim.advance(1);
-    expect(otherSettlement.person.thirst).toBeCloseTo(49.65, 5);
+    expect(otherSettlement.person.thirst).toBeCloseTo(
+      50 - 0.35 * geneticModifiers(otherSettlement.person.genome).thirstLossMultiplier,
+      5
+    );
 
     const unsettled = thirstSim({ waterDist: 10 });
     pushCompletedWell(unsettled.sim, 'ST0001');
     unsettled.person.settledTick = null;
     unsettled.person.settlementId = null;
     unsettled.sim.advance(1);
-    expect(unsettled.person.thirst).toBeCloseTo(49.65, 5);
+    expect(unsettled.person.thirst).toBeCloseTo(
+      50 - 0.35 * geneticModifiers(unsettled.person.genome).thirstLossMultiplier,
+      5
+    );
 
     const nearWater = thirstSim({ waterDist: 5 });
     nearWater.sim.advance(1);

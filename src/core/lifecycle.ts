@@ -9,6 +9,7 @@
 import type { CivicHousehold } from './civ.js';
 import { ageYearsAt, formatTick } from './calendar.js';
 import type { LifecycleState, Person } from './contracts.js';
+import { childGenome, geneticModifiers, isInfertile, rollCongenitalInfertility, rollFetalCount } from './genetics.js';
 import { areCloseKin } from './kin.js';
 import { drawGivenName } from './naming.js';
 import type { RandomSource } from './rng.js';
@@ -185,6 +186,20 @@ export function formPartnerships(ctx: LifecycleContext): PartnershipRecord[] {
     addPartnerRelation(p, q.id, intensity, tick);
     addPartnerRelation(q, p.id, intensity, tick);
 
+    // 婚礼：一对新人一场仪式。见证者由无状态随机取 2..6 人；能拿出户仓粮就
+    // 置办一份喜粮（只从主动方户仓扣 1 份，不凭空增加粮食）。没有粮也照样成礼。
+    const witnesses = 2 + Math.floor(rng.unit('mate', tick, p.id, 'wedding', 0, 0, 'witnesses') * 5);
+    let feastGrain = 0;
+    const feastingHousehold = ctx.households.find(
+      (h) => h.id === p.householdId && h.granary >= 1
+    );
+    if (feastingHousehold) {
+      feastingHousehold.granary -= 1;
+      feastGrain = 1;
+    }
+    p.wedding = { tick, witnesses, feastGrain, spouseId: q.id };
+    q.wedding = { tick, witnesses, feastGrain, spouseId: p.id };
+
     const text = `${p.name}（${p.id}）与${q.name}（${q.id}）结为伴侣，开始共同生活。`;
     p.history.push({ tick, kind: 'partnership', text });
     q.history.push({ tick, kind: 'partnership', text });
@@ -218,16 +233,26 @@ export function attemptConceptions(ctx: LifecycleContext): ConceptionRecord[] {
 
     const partner = livingPartner(p, byId);
     if (!partner) continue;
+    if (isInfertile(p) || isInfertile(partner)) continue;
 
     const attempt = rng.unit('birth', tick, p.id, 'conceive', 0, 0, 'try');
-    if (!(attempt < CONCEPTION_CHANCE)) continue;
+    const fertility = geneticModifiers(p.genome).conceptionMultiplier;
+    if (!(attempt < CONCEPTION_CHANCE * fertility)) continue;
 
     const dueTick = tick + GESTATION_TICKS;
-    p.pregnancy = { conceivedTick: tick, dueTick, otherParentId: partner.id };
+    const fetalCount = rollFetalCount(rng, tick, p);
+    p.pregnancy = {
+      conceivedTick: tick,
+      dueTick,
+      otherParentId: partner.id,
+      ...(fetalCount > 1 ? { fetalCount } : {})
+    };
     p.history.push({
       tick,
       kind: 'pregnancy',
-      text: `${p.name}（${p.id}）怀有身孕，预产期为${formatTick(dueTick)}（tick ${dueTick}），另一位亲本是${partner.name}（${partner.id}）。`
+      text:
+        `${p.name}（${p.id}）怀有身孕，预产期为${formatTick(dueTick)}（tick ${dueTick}），另一位亲本是${partner.name}（${partner.id}）。` +
+        (fetalCount > 1 ? `这一次怀的是${fetalCount === 2 ? '双胎' : '三胎'}。` : '')
     });
     records.push({ motherId: p.id, otherParentId: partner.id, dueTick });
   }
@@ -307,120 +332,141 @@ export function deliverDueBirths(ctx: LifecycleContext): BirthRecord[] {
     const father = fatherRecord && fatherRecord.id !== mother.id ? fatherRecord : null;
     const fatherId = father ? father.id : null;
 
-    const childId = `P${String(state.nextPersonNumber).padStart(6, '0')}`;
-    state.nextPersonNumber += 1;
-    state.births += 1;
-
+    const fetalCount =
+      pregnancy.fetalCount && Number.isFinite(pregnancy.fetalCount) && pregnancy.fetalCount > 1
+        ? Math.min(3, Math.floor(pregnancy.fetalCount))
+        : 1;
     // 先清除妊娠，确保重复/重入调用不会为同一胎重复生产。
     mother.pregnancy = null;
+    const deliveryChildren: Person[] = [];
+    const multipleGroupId = fetalCount > 1 ? `${mother.id}:${tick}:${state.nextPersonNumber}` : undefined;
 
-    // 先定性别，再取短名；显示名沿用 population.ts 的 generations 规则（带“之”）。
-    const sex: Person['sex'] = rng.die('birth', tick, childId, 'sex', 0, 0, 'sex', 2) === 0 ? 'f' : 'm';
-    const givenName = drawGivenName(rng, childId);
-    const bynameParent = father ?? mother;
-    const parentGivenName = bynameParent.givenName;
-    const name = parentGivenName
-      ? `${givenName}（${parentGivenName}之${sex === 'f' ? '女' : '子'}）`
-      : givenName;
+    for (let index = 0; index < fetalCount; index += 1) {
+      const childId = `P${String(state.nextPersonNumber).padStart(6, '0')}`;
+      state.nextPersonNumber += 1;
+      state.births += 1;
 
-    const attr = inheritAttributes(mother, father, rng, tick, childId);
-    const emotion = inheritEmotions(mother, father, rng, tick, childId);
+      // 先定性别，再取短名；显示名沿用 population.ts 的 generations 规则（带“之”）。
+      const sex: Person['sex'] = rng.die('birth', tick, childId, 'sex', 0, 0, 'sex', 2) === 0 ? 'f' : 'm';
+      const givenName = drawGivenName(rng, childId);
+      const bynameParent = father ?? mother;
+      const parentGivenName = bynameParent.givenName;
+      const name = parentGivenName
+        ? `${givenName}（${parentGivenName}之${sex === 'f' ? '女' : '子'}）`
+        : givenName;
 
-    // 位置：母亲位置附近 ±0.2，夹进世界可站立的坐标范围。
-    const x = clamp(
-      mother.x + (rng.unit('birth', tick, childId, 'place', 0, 0, 'x') - 0.5) * CHILD_PLACE_JITTER * 2,
-      CHILD_MIN_COORD,
-      maxCoord
-    );
-    const z = clamp(
-      mother.z + (rng.unit('birth', tick, childId, 'place', 1, 0, 'z') - 0.5) * CHILD_PLACE_JITTER * 2,
-      CHILD_MIN_COORD,
-      maxCoord
-    );
+      const attr = inheritAttributes(mother, father, rng, tick, childId);
+      const emotion = inheritEmotions(mother, father, rng, tick, childId);
+      const genome = childGenome(rng, tick, childId, mother, father);
+      const multipleBirth =
+        multipleGroupId && fetalCount > 1
+          ? { groupId: multipleGroupId, count: fetalCount, index: index + 1 }
+          : undefined;
 
-    // 出生时三项基础值分别落在 82..90、84..92、92..98（取 unit 后区间为左闭右开）。
-    const satiety = 82 + rng.unit('birth', tick, childId, 'vitals', 0, 0, 'satiety') * 8;
-    const thirst = 84 + rng.unit('birth', tick, childId, 'vitals', 0, 0, 'thirst') * 8;
-    const health = 92 + rng.unit('birth', tick, childId, 'vitals', 0, 0, 'health') * 6;
+      // 位置：母亲位置附近 ±0.2，夹进世界可站立的坐标范围。
+      const x = clamp(
+        mother.x + (rng.unit('birth', tick, childId, 'place', 0, 0, 'x') - 0.5) * CHILD_PLACE_JITTER * 2,
+        CHILD_MIN_COORD,
+        maxCoord
+      );
+      const z = clamp(
+        mother.z + (rng.unit('birth', tick, childId, 'place', 1, 0, 'z') - 0.5) * CHILD_PLACE_JITTER * 2,
+        CHILD_MIN_COORD,
+        maxCoord
+      );
 
-    // 定居属性：母亲已定居且知道家在哪个格子，孩子随母亲落籍；否则三者皆 null。
-    let settledTick: number | null = null;
-    let homeCell: number | null = null;
-    let settlementId: string | null = null;
-    if (mother.settledTick !== null && mother.homeCell !== null) {
-      settledTick = tick;
-      homeCell = mother.homeCell;
-      settlementId = mother.settlementId;
-    }
+      // 出生时三项基础值分别落在 82..90、84..92、92..98（取 unit 后区间为左闭右开）。
+      const satiety = 82 + rng.unit('birth', tick, childId, 'vitals', 0, 0, 'satiety') * 8;
+      const thirst = 84 + rng.unit('birth', tick, childId, 'vitals', 0, 0, 'thirst') * 8;
+      const health = 92 + rng.unit('birth', tick, childId, 'vitals', 0, 0, 'health') * 6;
 
-    // 家户：母亲有 householdId 且户册里确实有这一户，才随母入同一户并登记成员。
-    let householdId: string | null = null;
-    if (mother.householdId != null) {
-      const household = households.find((h) => h.id === mother.householdId);
-      if (household) {
-        householdId = household.id;
-        if (!household.memberIds.includes(childId)) household.memberIds.push(childId);
+      // 定居属性：母亲已定居且知道家在哪个格子，孩子随母亲落籍；否则三者皆 null。
+      let settledTick2: number | null = null;
+      let homeCell2: number | null = null;
+      let settlementId2: string | null = null;
+      if (mother.settledTick !== null && mother.homeCell !== null) {
+        settledTick2 = tick;
+        homeCell2 = mother.homeCell;
+        settlementId2 = mother.settlementId;
       }
+
+      // 家户：母亲有 householdId 且户册里确实有这一户，才随母入同一户并登记成员。
+      let householdId2: string | null = null;
+      if (mother.householdId != null) {
+        const household = households.find((h) => h.id === mother.householdId);
+        if (household) {
+          householdId2 = household.id;
+          if (!household.memberIds.includes(childId)) household.memberIds.push(childId);
+        }
+      }
+
+      const motherIntensity =
+        KIN_INTENSITY_MIN + Math.round(rng.unit('birth', tick, childId, 'bond', 0, 0, 'mother') * KIN_INTENSITY_SPAN);
+
+      const childHistoryText =
+        `于${formatTick(tick)}（tick ${tick}）出生。母亲：${mother.name}（${mother.id}）；` +
+        `父亲：${father ? `${father.name}（${father.id}）` : '不详'}。` +
+        (multipleBirth ? `本次为${multipleBirth.count === 2 ? '双胎' : '三胎'}，是第 ${multipleBirth.index} 个出生的孩子。` : '');
+
+      const child: Person = {
+        id: childId,
+        name,
+        givenName,
+        sex,
+        birthTick: tick,
+        x,
+        z,
+        attr,
+        emotion,
+        emotionLastTick: tick,
+        skills: {},
+        relations: [],
+        alive: true,
+        deathTick: null,
+        deathCause: null,
+        satiety,
+        thirst,
+        health,
+        carryingFood: 0,
+        settledTick: settledTick2,
+        homeCell: homeCell2,
+        settlementId: settlementId2,
+        householdId: householdId2,
+        bondId: null,
+        targetCell: null,
+        lastSettleAttemptTick: -9999,
+        history: [{ tick, kind: 'birth', text: childHistoryText }],
+        pregnancy: null,
+        genome,
+        ...(multipleBirth ? { multipleBirth } : {})
+      };
+
+      if (rollCongenitalInfertility(rng, tick, child)) {
+        child.infertility = { sinceTick: tick, cause: '先天' };
+      }
+
+      // 亲子关系：双向、同一强度 70..95；父亲即使已故也写入关系（孩子出生事实属于父亲）。
+      child.relations.push({ otherId: mother.id, kind: 'mother', intensity: motherIntensity });
+      mother.relations.push({ otherId: childId, kind: 'child', intensity: motherIntensity });
+      if (father) {
+        const fatherIntensity =
+          KIN_INTENSITY_MIN + Math.round(rng.unit('birth', tick, childId, 'bond', 1, 0, 'father') * KIN_INTENSITY_SPAN);
+        child.relations.push({ otherId: father.id, kind: 'father', intensity: fatherIntensity });
+        father.relations.push({ otherId: childId, kind: 'child', intensity: fatherIntensity });
+      }
+
+      // 双向史册：孩子记出生与父母；活着的父母各记孩子出生。已故父亲不再获得新的个人史条目。
+      const parentHistoryText = `孩子${child.name}（${child.id}）于${formatTick(tick)}（tick ${tick}）出生，母亲是${mother.name}（${mother.id}）。`;
+      mother.history.push({ tick, kind: 'birth', text: parentHistoryText });
+      if (father && father.alive) {
+        father.history.push({ tick, kind: 'birth', text: parentHistoryText });
+      }
+
+      people.push(child);
+      byId.set(child.id, child);
+      deliveryChildren.push(child);
+      records.push({ child, motherId: mother.id, fatherId });
     }
-
-    const motherIntensity =
-      KIN_INTENSITY_MIN + Math.round(rng.unit('birth', tick, childId, 'bond', 0, 0, 'mother') * KIN_INTENSITY_SPAN);
-
-    const childHistoryText =
-      `于${formatTick(tick)}（tick ${tick}）出生。母亲：${mother.name}（${mother.id}）；` +
-      `父亲：${father ? `${father.name}（${father.id}）` : '不详'}。`;
-
-    const child: Person = {
-      id: childId,
-      name,
-      givenName,
-      sex,
-      birthTick: tick,
-      x,
-      z,
-      attr,
-      emotion,
-      emotionLastTick: tick,
-      skills: {},
-      relations: [],
-      alive: true,
-      deathTick: null,
-      deathCause: null,
-      satiety,
-      thirst,
-      health,
-      carryingFood: 0,
-      settledTick,
-      homeCell,
-      settlementId,
-      householdId,
-      bondId: null,
-      targetCell: null,
-      lastSettleAttemptTick: -9999,
-      history: [{ tick, kind: 'birth', text: childHistoryText }],
-      pregnancy: null
-    };
-
-    // 亲子关系：双向、同一强度 70..95；父亲即使已故也写入关系（孩子出生事实属于父亲）。
-    child.relations.push({ otherId: mother.id, kind: 'mother', intensity: motherIntensity });
-    mother.relations.push({ otherId: childId, kind: 'child', intensity: motherIntensity });
-    if (father) {
-      const fatherIntensity =
-        KIN_INTENSITY_MIN + Math.round(rng.unit('birth', tick, childId, 'bond', 1, 0, 'father') * KIN_INTENSITY_SPAN);
-      child.relations.push({ otherId: father.id, kind: 'father', intensity: fatherIntensity });
-      father.relations.push({ otherId: childId, kind: 'child', intensity: fatherIntensity });
-    }
-
-    // 双向史册：孩子记出生与父母；活着的父母各记孩子出生。已故父亲不再获得新的个人史条目。
-    const parentHistoryText = `孩子${child.name}（${child.id}）于${formatTick(tick)}（tick ${tick}）出生，母亲是${mother.name}（${mother.id}）。`;
-    mother.history.push({ tick, kind: 'birth', text: parentHistoryText });
-    if (father && father.alive) {
-      father.history.push({ tick, kind: 'birth', text: parentHistoryText });
-    }
-
-    people.push(child);
-    byId.set(child.id, child);
-    records.push({ child, motherId: mother.id, fatherId });
   }
 
   return records;

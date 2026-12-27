@@ -982,6 +982,8 @@ describe('settlement siting includes crop suitability (+4S) with no hard floor',
     // 所以整份状态哈希变为 61aa…。把 153 个 claimedTick 删掉后重新哈希仍是 53f8…。
     // 第四阶段把每人的 pregnancy 归为 null 并在快照里记 lifecycle 计数，哈希变为 d5fb…；
     // 此时还没到首次婚配判定（tick 168），定居人数与聚落数不变。
+    // 第五阶段一开始就按真实基因组结算禀赋倍率（耐寒/耐疫等），旧档也补齐基因组后
+    // 定居人数变为 198、聚落仍为 8，哈希变为 b2b9…。这里只验证“无气候数组仍回退旧式选址”。
     const sim = makeSim(20261224, 600, 64);
     delete sim.world.temperatureC;
     delete sim.world.precipitationMm;
@@ -989,9 +991,9 @@ describe('settlement siting includes crop suitability (+4S) with no hard floor',
     sim.advance(72);
 
     const settled = sim.people.filter((p) => p.settledTick !== null);
-    expect(settled).toHaveLength(195);
+    expect(settled).toHaveLength(198);
     expect(sim.settlements).toHaveLength(8);
-    expect(sim.getStateHash()).toBe('d5fb1e73003afa038ca134ae5eda710bf48f7ee09c6c4e08f9bd98d96780a478');
+    expect(sim.getStateHash()).toBe('b2b9502dc0dda713fda4b7df0ca6819da5bcd6375340d357c304bada8a1643af');
   });
 });
 

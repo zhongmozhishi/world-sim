@@ -54,7 +54,9 @@ describe('WorldSimulation vertical slice', () => {
     sim.advance(72);
     const o = sim.getOverview();
     expect(o.tick).toBe(72);
-    expect(o.stats.population).toBe(5000);
+    // 第五阶段起，婴儿会因真实风险夭折；初始出生人数仍是 5,000，72 小时后不再保证一个都不少。
+    expect(o.stats.population).toBeLessThanOrEqual(5000);
+    expect(o.stats.population).toBeGreaterThan(4900);
     expect(o.stats.settled).toBeGreaterThan(150);
     expect(o.stats.settlements).toBeGreaterThan(0);
     expect(o.settlements.every((s) => s.active && s.population >= 8)).toBe(true);
@@ -122,5 +124,15 @@ describe('WorldSimulation vertical slice', () => {
     expect(after.revision).toBe(1);
     expect(before.revision).toBe(0);
     expect(after.revision).not.toBe(before.revision);
+  });
+
+  it('initial congenitally infertile people return detail instead of throwing on negative sinceTick', () => {
+    const sim = makeSim(20261224, 600, 64);
+    const person = sim.people.find((p) => p.infertility && p.infertility.sinceTick < 0);
+    expect(person).toBeTruthy();
+    const detail = sim.getPersonDetail(person!.id)!;
+    expect(detail.lifecycle?.infertility).toMatchObject({ cause: '先天', sinceTick: person!.infertility!.sinceTick });
+    expect(detail.lifecycle?.infertility?.sinceLabel).toContain('开局前约');
+    expect(detail.genetics?.infertility?.sinceLabel).toBe(detail.lifecycle?.infertility?.sinceLabel);
   });
 });

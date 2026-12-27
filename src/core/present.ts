@@ -10,6 +10,7 @@ import { ATTR_DEFS, BIOME_LABELS } from './contracts.js';
 import { MATERIAL_IDS, MATERIAL_LABELS, outfitProtection } from './adaptation.js';
 import { formatTick } from './calendar.js';
 import { coldLossPerHour } from './climate.js';
+import { geneticModifiers } from './genetics.js';
 import type { WorldSimulation } from './simulation.js';
 
 const FIELD_STATUS_LABELS = {
@@ -22,7 +23,8 @@ const FIELD_STATUS_LABELS = {
 const AFFLICTION_LABELS: Record<AfflictionKind, string> = {
   cold: '受寒',
   hunger: '饥饿损耗',
-  thirst: '缺水'
+  thirst: '缺水',
+  neglect: '无人照护'
 };
 
 const AFFLICTION_SEVERITY_LABELS = {
@@ -100,16 +102,18 @@ export function buildPersonTags(sim: WorldSimulation, person: Person): PersonTag
   const cell = pz * sim.world.size + px;
   const cf = sim.climateAtCell(cell);
   const protection = outfitProtection(sim.civ.adaptation, person.id);
+  const geneColdMultiplier = geneticModifiers(person.genome).coldLossMultiplier;
+  const coldLoss = cf.hasClimate ? coldLossPerHour(cf.coldIntensity, protection) * geneColdMultiplier : 0;
   const coldActive =
     (person.afflictions ?? []).some((a) => a.kind === 'cold' && a.endedTick === null) ||
-    (cf.hasClimate && coldLossPerHour(cf.coldIntensity, protection) > 0);
+    coldLoss > 0;
   if (coldActive) {
     add({
       id: 'condition:cold',
       label: '正在受寒',
       category: 'condition',
       detail: cf.hasClimate
-        ? `此刻受寒损血约 ${Math.round(coldLossPerHour(cf.coldIntensity, protection) * 1000) / 1000}／小时，当前防护 ${protection}。`
+        ? `此刻受寒损血约 ${Math.round(coldLoss * 1000) / 1000}／小时，当前防护 ${protection}。`
         : '已有一条尚未结束的受寒伤痛记录。'
     });
   }
@@ -127,6 +131,14 @@ export function buildPersonTags(sim: WorldSimulation, person: Person): PersonTag
       label: '口渴缺水',
       category: 'condition',
       detail: `水分 ${round1(person.thirst)}，已到每小时损血 0.5 的阈值（≤8）。`
+    });
+  }
+  if ((person.afflictions ?? []).some((a) => a.kind === 'neglect' && a.endedTick === null)) {
+    add({
+      id: 'condition:neglect',
+      label: '无人照护',
+      category: 'condition',
+      detail: '未满六岁，没有活着的大人可喂水喂饭，每小时损血 0.35。'
     });
   }
   if (person.health < 50) {
@@ -229,7 +241,9 @@ export function buildPersonNowView(sim: WorldSimulation, person: Person): Person
   const cell = cz * size + cx;
   const protection = outfitProtection(sim.civ.adaptation, person.id);
   const cf = sim.climateAtCell(cell);
-  const coldLoss = cf.hasClimate ? coldLossPerHour(cf.coldIntensity, protection) : 0;
+  const coldLoss = cf.hasClimate
+    ? coldLossPerHour(cf.coldIntensity, protection) * geneticModifiers(person.genome).coldLossMultiplier
+    : 0;
   const outfitEntry = sim.civ.adaptation.outfits[person.id];
   const householdRecord = person.householdId
     ? sim.civ.households.find((h) => h.id === person.householdId && h.memberIds.includes(person.id))

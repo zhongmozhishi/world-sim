@@ -23,6 +23,20 @@ import { buildWorldProgress } from './progress.js';
 import { buildHabitationView } from './habitation.js';
 import { buildPersonLifeView } from './life.js';
 import { buildPersonAfflictionViews, buildPersonNowView, buildPersonTags } from './present.js';
+import {
+  buildPersonGeneticsView,
+  ensureGenetics,
+  formatInfertilitySince,
+  geneticModifiers,
+  maternalDeathRisk,
+  postpartumInfertilityChance
+} from './genetics.js';
+import {
+  CARE_AGE_YEARS,
+  NEGLECT_LOSS_PER_HOUR,
+  infantMortalityRisk,
+  resolveCaregiver
+} from './nurture.js';
 import { RandomSource } from './rng.js';
 import { resolveCheck } from './checks.js';
 import { ageYearsAt, calendarAt, formatTick, formatYearSpan, TICKS_PER_YEAR } from './calendar.js';
@@ -211,6 +225,7 @@ export class WorldSimulation {
     this.civ = createCivState();
     this.lifecycle = { nextPersonNumber: maxPersonNumber(this.people) + 1, marriages: 0, births: 0 };
     this.byId = new Map(this.people.map((p) => [p.id, p]));
+    ensureGenetics(this.people);
     for (const p of this.people) {
       if (p.pregnancy === undefined) p.pregnancy = null;
       this.addHomeCount(p);
@@ -237,6 +252,7 @@ export class WorldSimulation {
     sim.skillDefs = skillDefs;
     sim.civ = normalizeCivicState(snap.civic);
     sim.lifecycle = normalizeLifecycle(snap.lifecycle, sim.people);
+    ensureGenetics(sim.people);
     for (const p of sim.people) {
       if (p.householdId === undefined) p.householdId = null;
       if (p.bondId === undefined) p.bondId = null;
@@ -325,10 +341,14 @@ export class WorldSimulation {
   private stepPerson(p: Person, index: number, T: number): void {
     const age = ageYearsAt(p.birthTick, T);
     const child = age < 14 ? 0.62 : 1;
+    const geneMods = geneticModifiers(p.genome);
     const cell = this.cellIndex(p.x, p.z);
     const climate = this.climateAtCell(cell);
-    p.satiety = Math.max(0, p.satiety - 0.22 * child * climate.foodMultiplier);
-    p.thirst = Math.max(0, p.thirst - 0.35 * (age < 14 ? 0.72 : 1) * climate.thirstMultiplier);
+    p.satiety = Math.max(0, p.satiety - 0.22 * child * climate.foodMultiplier * geneMods.foodLossMultiplier);
+    p.thirst = Math.max(
+      0,
+      p.thirst - 0.35 * (age < 14 ? 0.72 : 1) * climate.thirstMultiplier * geneMods.thirstLossMultiplier
+    );
 
     const waterDist = this.world.waterDist[cell] ?? 9999;
     if (p.thirst < 82 && (waterDist <= 5 || this.hasWell(p))) {
@@ -344,16 +364,23 @@ export class WorldSimulation {
       p.health -= 0.5;
       this.recordAffliction(p, 'thirst', T, 0.5);
     }
+    // 五岁未满且没有活着母亲、父亲、成年兄姐或同户户主时，没人喂水喂饭。
+    const caregiver = age < CARE_AGE_YEARS ? resolveCaregiver(p, this.byId, T, this.civ.households) : null;
+    const neglected = age < CARE_AGE_YEARS && caregiver === null;
+    if (neglected) {
+      p.health -= NEGLECT_LOSS_PER_HOUR;
+      this.recordAffliction(p, 'neglect', T, NEGLECT_LOSS_PER_HOUR);
+    }
     const protection = this.outfitProtection(p);
-    const coldLoss = coldLossPerHour(climate.coldIntensity, protection);
+    const coldLoss = coldLossPerHour(climate.coldIntensity, protection) * geneMods.coldLossMultiplier;
     const healthBeforeCold = p.health;
     p.health -= coldLoss;
     if (coldLoss > 0) this.recordAffliction(p, 'cold', T, coldLoss);
     if (protection > 0 && climate.coldIntensity > 0) wearOutfitsForColdHour(this.civ.adaptation, p.id);
-    if (p.satiety > 55 && p.thirst > 45) p.health = Math.min(100, p.health + 0.02);
+    if (p.satiety > 55 && p.thirst > 45) p.health = Math.min(100, p.health + 0.02 * geneMods.recoveryMultiplier);
     if (p.health <= 0 || p.satiety <= 0 || p.thirst <= 0) {
       const cause = p.satiety <= 0 ? '饥饿' : p.thirst <= 0 ? '干渴'
-        : coldLoss > 0 && healthBeforeCold > 0 ? '受寒' : '衰竭';
+        : coldLoss > 0 && healthBeforeCold > 0 ? '受寒' : neglected ? '无人照护' : '衰竭';
       this.kill(p, T, cause);
       return;
     }
@@ -425,7 +452,13 @@ export class WorldSimulation {
     p.deathTick = T;
     p.deathCause = cause;
     p.health = 0;
-    p.history.push({ tick: T, kind: 'death', text: `生命在${cause}中耗尽，倒在了河谷里。` });
+    const deathText =
+      cause === '难产'
+        ? '母亲在分娩时难产离世，留下了刚出生的孩子。'
+        : cause === '幼殇'
+          ? '孩子没能度过幼年，在襁褓中夭折。'
+          : `生命在${cause}中耗尽，倒在了河谷里。`;
+    p.history.push({ tick: T, kind: 'death', text: deathText });
     this.emit(T, 'death', '有人未能撑过这一天', `${p.name}（${p.id}）死于${cause}。`, [p.id], undefined);
   }
 
@@ -891,10 +924,16 @@ export class WorldSimulation {
     }
     attemptConceptions(ctx);
     const births = deliverDueBirths(ctx);
+    const delivered = new Map<string, { mother: Person; count: number }>();
     for (const birth of births) {
       this.addHomeCount(birth.child);
       const mother = this.byId.get(birth.motherId);
       const father = birth.fatherId ? this.byId.get(birth.fatherId) : undefined;
+      if (mother) {
+        const entry = delivered.get(mother.id) ?? { mother, count: 0 };
+        entry.count += 1;
+        delivered.set(mother.id, entry);
+      }
       this.emit(
         now,
         'birth',
@@ -903,6 +942,29 @@ export class WorldSimulation {
         [birth.child.id, birth.motherId, ...(birth.fatherId ? [birth.fatherId] : [])],
         mother?.settlementId ?? undefined
       );
+    }
+
+    // 母婴死亡：难产风险在分娩后掷一次；幸存者可能留下产后不孕。
+    for (const { mother, count } of delivered.values()) {
+      if (!mother.alive) continue;
+      const risk = maternalDeathRisk(mother, count, now);
+      if (this.rng.unit('birth', now, mother.id, 'deliver', 0, 0, 'maternal') < risk) {
+        this.kill(mother, now, '难产');
+        continue;
+      }
+      const postpartumRisk = postpartumInfertilityChance(mother, count);
+      if (this.rng.unit('birth', now, mother.id, 'deliver', 1, 0, 'postpartum') < postpartumRisk) {
+        mother.infertility = { sinceTick: now, cause: '产后' };
+      }
+    }
+
+    // 婴儿夭折：未满一周岁者每黎明掷一次，按多胎、照护缺失与低健康加成。
+    for (const child of this.people) {
+      if (!child.alive || ageYearsAt(child.birthTick, now) >= 1) continue;
+      const risk = infantMortalityRisk(child, this.byId, now, this.civ.households);
+      if (risk > 0 && this.rng.unit('childcare', now, child.id, 'survive', 0, 0, 'roll') < risk) {
+        this.kill(child, now, '幼殇');
+      }
     }
   }
 
@@ -1079,14 +1141,22 @@ export class WorldSimulation {
     let coldDeaths = 0;
     let pregnancies = 0;
     let partneredAlive = 0;
+    let maternalDeaths = 0;
+    let infantDeaths = 0;
+    let infertile = 0;
+    const multipleBirthGroups = new Set<string>();
     const people = [] as Overview['people'];
     for (const p of this.people) {
+      if (p.multipleBirth) multipleBirthGroups.add(p.multipleBirth.groupId);
       if (!p.alive) {
         if (p.deathCause === '受寒') coldDeaths++;
+        if (p.deathCause === '难产') maternalDeaths++;
+        if (p.deathCause === '幼殇') infantDeaths++;
         continue;
       }
       aliveCount++;
       if (p.pregnancy) pregnancies++;
+      if (p.infertility) infertile++;
       if (p.relations.some((r) => r.kind === 'partner' && this.byId.get(r.otherId)?.alive)) partneredAlive++;
       const age = ageYearsAt(p.birthTick, this.tick);
       if (age >= 16) adults++;
@@ -1133,7 +1203,12 @@ export class WorldSimulation {
         forage: Math.round(forage),
         births: this.lifecycle.births,
         pregnancies,
-        pairs: Math.floor(partneredAlive / 2)
+        pairs: Math.floor(partneredAlive / 2),
+        weddings: this.lifecycle.marriages,
+        maternalDeaths,
+        infantDeaths,
+        multipleBirths: multipleBirthGroups.size,
+        infertile
       },
       people,
       settlements: activeSettlements,
@@ -1200,7 +1275,7 @@ export class WorldSimulation {
       cell: cellNow,
       climateZone: cf.hasClimate && this.world.climateZones ? this.world.climateZones[cellNow] ?? null : null,
       protection,
-      coldLossPerHour: coldLossPerHour(cf.coldIntensity, protection)
+      coldLossPerHour: coldLossPerHour(cf.coldIntensity, protection) * geneticModifiers(p.genome).coldLossMultiplier
     };
     return {
       id: p.id,
@@ -1236,7 +1311,8 @@ export class WorldSimulation {
       now: buildPersonNowView(this, p),
       afflictions: buildPersonAfflictionViews(p),
       tags: buildPersonTags(this, p),
-      lifecycle: this.buildPersonLifecycleView(p)
+      lifecycle: this.buildPersonLifecycleView(p),
+      genetics: buildPersonGeneticsView(p, now)
     };
   }
 
@@ -1264,7 +1340,8 @@ export class WorldSimulation {
         birthLabel: child.birthTick < 0
           ? `开局前约 ${formatYearSpan(Math.abs(child.birthTick))}`
           : formatTick(child.birthTick),
-        ageYears: Math.round(ageYearsAt(child.birthTick, now) * 10) / 10
+        ageYears: Math.round(ageYearsAt(child.birthTick, now) * 10) / 10,
+        ...(child.multipleBirth ? { multipleBirth: child.multipleBirth } : {})
       }));
     const parents = (['mother', 'father'] as const).flatMap((kind) => {
       const rel = p.relations.find((r) => r.kind === kind);
@@ -1290,11 +1367,30 @@ export class WorldSimulation {
             dueLabel: formatTick(pregnancy.dueTick),
             remainingHours: Math.max(0, pregnancy.dueTick - now),
             otherParentId: pregnancy.otherParentId,
-            otherParentName: otherParent?.name ?? pregnancy.otherParentId
+            otherParentName: otherParent?.name ?? pregnancy.otherParentId,
+            ...(pregnancy.fetalCount && pregnancy.fetalCount > 1 ? { fetalCount: pregnancy.fetalCount } : {})
           }
         : null,
       children,
-      parents
+      parents,
+      wedding: p.wedding
+        ? {
+            tick: p.wedding.tick,
+            tickLabel: formatTick(p.wedding.tick),
+            witnesses: p.wedding.witnesses,
+            feastGrain: p.wedding.feastGrain,
+            spouseId: p.wedding.spouseId,
+            spouseName: this.byId.get(p.wedding.spouseId)?.name ?? p.wedding.spouseId
+          }
+        : null,
+      infertility: p.infertility
+        ? { sinceTick: p.infertility.sinceTick, sinceLabel: formatInfertilitySince(p.infertility.sinceTick), cause: p.infertility.cause }
+        : null,
+      caregiver:
+        ageYearsAt(p.birthTick, now) < CARE_AGE_YEARS
+          ? resolveCaregiver(p, this.byId, now, this.civ.households)
+          : null,
+      multipleBirth: p.multipleBirth ?? null
     };
   }
 }

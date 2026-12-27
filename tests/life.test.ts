@@ -18,11 +18,13 @@ function makeSim(): WorldSimulation {
 describe('read-only life history', () => {
   it('assembles a household member chronicle, lineage and belongings from existing records', () => {
     const sim = makeSim();
-    sim.advance(SETTLE_TICKS);
+    // 第五阶段的耐寒/耐疫禀赋显著减少了本来在 720 tick 内就会冻死的个案；
+    // 多推进一年，仍用真实死亡记录（到 960 tick 已有受寒/夭折等死亡）。
+    sim.advance(SETTLE_TICKS + 240);
     const person = sim.people.find((p) => p.alive && p.householdId !== null);
     expect(person).toBeDefined();
     const life = buildPersonLifeView(sim, person!);
-    expect(life.asOfTick).toBe(SETTLE_TICKS);
+    expect(life.asOfTick).toBe(SETTLE_TICKS + 240);
     expect(life.lineage.focusId).toBe(person!.id);
     expect(life.lineage.nodes.find((n) => n.focus)?.relation).toBe('本人');
 
@@ -101,12 +103,12 @@ describe('read-only life history', () => {
 
   it('handles dead people, missing parents and old snapshots without inventing data', () => {
     const sim = makeSim();
-    sim.advance(SETTLE_TICKS);
+    sim.advance(SETTLE_TICKS + 240);
     const dead = sim.people.find((p) => !p.alive);
     expect(dead).toBeDefined();
     const deadDetail = sim.getPersonDetail(dead!.id)!;
     expect(deadDetail.alive).toBe(false);
-    expect(deadDetail.life?.lineage.nodes[0].id).toBe(dead!.id);
+    expect(deadDetail.life?.lineage.nodes.find((n) => n.focus)?.id).toBe(dead!.id);
     expect(deadDetail.life?.belongings.household).not.toBeUndefined();
 
     const orphan = sim.people.find(

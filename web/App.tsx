@@ -537,6 +537,7 @@ function PersonDossier({
             afflictions={detail.afflictions}
             tags={detail.tags}
             lifecycle={detail.lifecycle}
+            genetics={detail.genetics}
             sex={detail.sex}
             onSelectPerson={(id) => {
               if (id === detail.id) return;
@@ -557,35 +558,89 @@ function PersonDossier({
 export function LifecycleStats({
   births,
   pregnancies,
-  pairs
+  pairs,
+  weddings,
+  maternalDeaths,
+  infantDeaths,
+  multipleBirths,
+  infertile
 }: {
   births?: number;
   pregnancies?: number;
   pairs?: number;
+  weddings?: number;
+  maternalDeaths?: number;
+  infantDeaths?: number;
+  multipleBirths?: number;
+  infertile?: number;
 }) {
-  if (births === undefined && pregnancies === undefined && pairs === undefined) return null;
+  const hasCohort = births !== undefined || pregnancies !== undefined || pairs !== undefined;
+  const hasLedger =
+    weddings !== undefined ||
+    maternalDeaths !== undefined ||
+    infantDeaths !== undefined ||
+    multipleBirths !== undefined ||
+    infertile !== undefined;
+  if (!hasCohort && !hasLedger) return null;
   return (
-    <div
-      className="stat-strip stat-strip-triple lifecycle-strip"
-      role="group"
-      aria-label="新生、妊娠与伴侣"
-    >
-      <div className="stat-cell">
-        <span className="stat-label">新生</span>
-        <span className="stat-value gold">{countText(births)}</span>
-        <span className="stat-sub">这一局里出生</span>
-      </div>
-      <div className="stat-cell">
-        <span className="stat-label">妊娠</span>
-        <span className="stat-value sage">{countText(pregnancies)}</span>
-        <span className="stat-sub">此刻怀着孩子</span>
-      </div>
-      <div className="stat-cell">
-        <span className="stat-label">伴侣</span>
-        <span className="stat-value">{countText(pairs)}</span>
-        <span className="stat-sub">此刻在世的伴侣对</span>
-      </div>
-    </div>
+    <>
+      {hasCohort && (
+        <div
+          className="stat-strip stat-strip-triple lifecycle-strip"
+          role="group"
+          aria-label="新生、妊娠与伴侣"
+        >
+          <div className="stat-cell">
+            <span className="stat-label">新生</span>
+            <span className="stat-value gold">{countText(births)}</span>
+            <span className="stat-sub">这一局里出生</span>
+          </div>
+          <div className="stat-cell">
+            <span className="stat-label">妊娠</span>
+            <span className="stat-value sage">{countText(pregnancies)}</span>
+            <span className="stat-sub">此刻怀着孩子</span>
+          </div>
+          <div className="stat-cell">
+            <span className="stat-label">伴侣</span>
+            <span className="stat-value">{countText(pairs)}</span>
+            <span className="stat-sub">此刻在世的伴侣对</span>
+          </div>
+        </div>
+      )}
+      {hasLedger && (
+        <div
+          className="stat-strip stat-strip-five lifecycle-strip lifecycle-strip-ledger"
+          role="group"
+          aria-label="婚礼、难产、幼殇、多胎与不孕"
+        >
+          <div className="stat-cell">
+            <span className="stat-label">婚礼</span>
+            <span className="stat-value gold">{countText(weddings)}</span>
+            <span className="stat-sub">已举行场次</span>
+          </div>
+          <div className="stat-cell">
+            <span className="stat-label">难产</span>
+            <span className="stat-value rose">{countText(maternalDeaths)}</span>
+            <span className="stat-sub">因难产离世</span>
+          </div>
+          <div className="stat-cell">
+            <span className="stat-label">幼殇</span>
+            <span className="stat-value rose">{countText(infantDeaths)}</span>
+            <span className="stat-sub">未满一岁离世</span>
+          </div>
+          <div className="stat-cell">
+            <span className="stat-label">多胎</span>
+            <span className="stat-value sage">{countText(multipleBirths)}</span>
+            <span className="stat-sub">双胎或三胎的胎次</span>
+          </div>
+          <div className="stat-cell">
+            <span className="stat-label">不孕</span>
+            <span className="stat-value">{countText(infertile)}</span>
+            <span className="stat-sub">在册的活人</span>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -1050,6 +1105,11 @@ export default function App() {
                 births={stats.births}
                 pregnancies={stats.pregnancies}
                 pairs={stats.pairs}
+                weddings={stats.weddings}
+                maternalDeaths={stats.maternalDeaths}
+                infantDeaths={stats.infantDeaths}
+                multipleBirths={stats.multipleBirths}
+                infertile={stats.infertile}
               />
             </section>
 

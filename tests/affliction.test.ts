@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ageYearsAt } from '../src/core/calendar.js';
 import { coldLossPerHour } from '../src/core/climate.js';
 import type { SkillDef } from '../src/core/contracts.js';
+import { geneticModifiers } from '../src/core/genetics.js';
 import { WorldSimulation } from '../src/core/simulation.js';
 import { createWeatherState } from '../src/core/weather.js';
 
@@ -81,7 +82,9 @@ describe('affliction records from real health losses', () => {
     p.thirst = 50;
     const cell = Math.floor(p.z) * 64 + Math.floor(p.x);
     sim.step();
-    const expected = coldLossPerHour(sim.climateAtCell(cell).coldIntensity, 0);
+    const expected =
+      coldLossPerHour(sim.climateAtCell(cell).coldIntensity, 0) *
+      geneticModifiers(p.genome).coldLossMultiplier;
     expect(expected).toBeGreaterThan(0);
     expect(p.afflictions).toHaveLength(1);
     expect(p.afflictions![0]).toMatchObject({ kind: 'cold', id: `${p.id}:cold:0` });

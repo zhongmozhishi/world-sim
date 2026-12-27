@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type {
+  PersonGeneticsView,
   PersonLifecycleView,
   PersonNowView
 } from '../src/core/contracts.js';
@@ -279,5 +280,142 @@ describe('lifecycle read-only UI', () => {
       )
     );
     expect(whole).toContain('还剩 12 小时');
+  });
+});
+
+describe('第五阶段只读档案：生息账本、婚礼与遗传读法', () => {
+  it('adds the five counters as a separate strip, and still hides for an empty old snapshot', () => {
+    expect(renderToStaticMarkup(createElement(LifecycleStats, {}))).toBe('');
+    const markup = renderToStaticMarkup(
+      createElement(LifecycleStats, {
+        weddings: 30,
+        maternalDeaths: 1,
+        infantDeaths: 2,
+        multipleBirths: 3,
+        infertile: 4
+      })
+    );
+    expect(markup).toContain('stat-strip-five lifecycle-strip lifecycle-strip-ledger');
+    expect(markup).not.toContain('stat-strip-triple');
+    const text = plain(markup);
+    expect(text).toContain(
+      '婚礼 30 已举行场次 难产 1 因难产离世 幼殇 2 未满一岁离世 多胎 3 双胎或三胎的胎次 不孕 4 在册的活人'
+    );
+  });
+
+  it('renders wedding, infertility, caregiver, multiple-birth origin and twin pregnancy', () => {
+    const lifecycle = makeLifecycle({
+      wedding: {
+        tick: 360,
+        tickLabel: '第 1 年 · 第 15 天',
+        witnesses: 4,
+        feastGrain: 1,
+        spouseId: 'P-0002',
+        spouseName: '阿禾'
+      },
+      infertility: { sinceTick: 360, sinceLabel: '第 1 年 · 第 15 天', cause: '产后' },
+      caregiver: { id: 'P-0005', name: '阿桑', relation: '母亲', alive: true },
+      multipleBirth: { groupId: 'F:100:7', count: 2, index: 1 },
+      pregnancy: { ...makeLifecycle().pregnancy!, fetalCount: 2 }
+    });
+    const markup = renderToStaticMarkup(
+      createElement(PersonNowDossier, {
+        now: makeNow(),
+        lifecycle,
+        sex: 'f',
+        onSelectPerson: () => {}
+      })
+    );
+    const text = plain(markup);
+    expect(text).toContain('婚礼 已举行 · 第 1 年 · 第 15 天 · 见证 4 人 · 喜粮 1 份');
+    expect(text).toMatch(/与之成礼：\s*阿禾/);
+    expect(text).toContain('不孕 产后 · 自 第 1 年 · 第 15 天 起');
+    expect(text).toContain('照护人 阿桑 在世 母亲照看 · 只记活到 6 岁前的照护关系');
+    expect(text).toContain('多胎出身 同一胎第 1 个 · 共 2 胎');
+    expect(text).toContain('双胎（2 胎）');
+    // 旧世系列表仍然存在：阿禾是伴侣、另一亲本与婚礼对象，共出现三次，均可点击。
+    expect((markup.match(/title="查看 阿禾 的人物档案"/g) ?? []).length).toBe(3);
+  });
+
+  it('uses null/empty wording for a new record without inventing a spouse, illness or caregiver', () => {
+    const lifecycle = makeLifecycle({
+      partner: null,
+      pregnancy: null,
+      children: [],
+      parents: [],
+      wedding: null,
+      infertility: null,
+      caregiver: null,
+      multipleBirth: null
+    });
+    const text = plain(
+      renderToStaticMarkup(
+        createElement(PersonNowDossier, {
+          now: makeNow(),
+          lifecycle,
+          sex: 'f',
+          tags: [{ id: 'condition:neglect', label: '无人照护', category: 'condition', detail: '无监护成人' }]
+        })
+      )
+    );
+    expect(text).toContain('婚礼 没有婚礼记录');
+    expect(text).toContain('不孕 没有不孕记录');
+    expect(text).toContain('照护人 没有可照护的活着的亲人，正独自挨着');
+    expect(text).not.toContain('寒脉症');
+  });
+
+  it('renders explicit loci, conditions, traits, modifiers and infertility without writing back', () => {
+    const genetics: PersonGeneticsView = {
+      tick: 720,
+      loci: [
+        {
+          key: 'cold',
+          label: '寒脉症',
+          kind: 'condition',
+          genotypeLabel: '变异等位、变异等位（纯合）',
+          status: 'affected',
+          statusLabel: '患病',
+          description: '纯合时受寒损伤 ×1.8，是隐性病。'
+        },
+        {
+          key: 'fecund',
+          label: '多育',
+          kind: 'trait',
+          genotypeLabel: '变异等位、常用等位',
+          status: 'minor',
+          statusLabel: '一份变异等位',
+          description: '每份变异等位受孕概率 ×1.1。'
+        }
+      ],
+      conditions: [{ key: 'cold', label: '寒脉症', kind: 'affected' }],
+      traits: [{ key: 'fecund', label: '多育', copies: 1, description: '受孕概率更高' }],
+      modifiers: {
+        coldLossMultiplier: 1.8,
+        foodLossMultiplier: 1,
+        thirstLossMultiplier: 1,
+        recoveryMultiplier: 1,
+        conceptionMultiplier: 1.1,
+        multipleBirthBonus: 0.018
+      },
+      infertility: { cause: '先天', sinceTick: 0, sinceLabel: '第 1 年 · 第 1 天' }
+    };
+    const markup = renderToStaticMarkup(
+      createElement(PersonNowDossier, { now: makeNow(), genetics, lifecycle: makeLifecycle(), sex: 'f' })
+    );
+    const text = plain(markup);
+    expect(text).toContain('遗传与生育 七个双等位位点 · 只读');
+    expect(text).toContain('寒脉症 · 患病');
+    expect(text).toContain('多育 · 1 份变异等位');
+    expect(text).toContain('寒脉症 患病 变异等位、变异等位（纯合） 纯合时受寒损伤 ×1.8，是隐性病。');
+    expect(text).toContain('受寒损伤 ×1.800');
+    expect(text).toContain('受孕 ×1.100');
+    expect(text).toContain('多胎加成 +0.018');
+    expect(text).toContain('不孕：先天 · 自 第 1 年 · 第 1 天 起');
+
+    const oldText = plain(
+      renderToStaticMarkup(createElement(PersonNowDossier, { now: makeNow(), lifecycle: makeLifecycle(), sex: 'f' }))
+    );
+    expect(oldText).toContain('这份档案来自没有遗传记录的旧版快照。');
+    expect(oldText).not.toContain('寒脉症');
   });
 });

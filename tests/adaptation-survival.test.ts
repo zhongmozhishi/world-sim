@@ -11,6 +11,7 @@ import {
 import { TICKS_PER_YEAR } from '../src/core/calendar.js';
 import { climateAt, coldLossPerHour } from '../src/core/climate.js';
 import type { Person, SkillDef } from '../src/core/contracts.js';
+import { geneticModifiers } from '../src/core/genetics.js';
 import { WorldSimulation } from '../src/core/simulation.js';
 
 const skills: SkillDef[] = JSON.parse(fs.readFileSync(path.resolve('data/knowledge/skills.json'), 'utf8')).skills;
@@ -137,10 +138,12 @@ describe('raincoat survival effects in simulation', () => {
     sim.advance(1);
     expect(coated.alive).toBe(true);
     expect(bare.alive).toBe(true);
-    // 寒损 0.12 vs 0.084，两人都饱食>55 且水分>45，自然恢复 +0.02 相同。
-    expect(100 - bare.health).toBeCloseTo(0.12 - 0.02, 8);
-    expect(100 - coated.health).toBeCloseTo(0.084 - 0.02, 8);
-    expect(coated.health - bare.health).toBeCloseTo(0.036, 8);
+    // 寒损基础 0.12 vs 0.084，再乘各自的耐寒/寒脉遗传倍率；两人都饱食>55 且水分>45，自然恢复 +0.02 相同。
+    const bareMultiplier = geneticModifiers(bare.genome).coldLossMultiplier;
+    const coatedMultiplier = geneticModifiers(coated.genome).coldLossMultiplier;
+    expect(100 - bare.health).toBeCloseTo(0.12 * bareMultiplier - 0.02, 8);
+    expect(100 - coated.health).toBeCloseTo(0.084 * coatedMultiplier - 0.02, 8);
+    expect(coated.health - bare.health).toBeCloseTo(0.12 * bareMultiplier - 0.084 * coatedMultiplier, 8);
     // 受寒这一 tick 仍按穿戴时的防护结算，同时蓑衣磨损掉 1/8640。
     expect(sim.civ.adaptation.outfits[coated.id].condition).toBeCloseTo(1 - RAINCOAT_WEAR_PER_COLD_HOUR, 12);
   });
@@ -152,14 +155,15 @@ describe('raincoat survival effects in simulation', () => {
 
     sim.advance(1);
     // 本 tick 仍按穿戴时 30% 防护扣：0.12×0.7=0.084，再自然恢复 0.02。
-    expect(100 - p.health).toBeCloseTo(0.084 - 0.02, 8);
+    const multiplier = geneticModifiers(p.genome).coldLossMultiplier;
+    expect(100 - p.health).toBeCloseTo(0.084 * multiplier - 0.02, 8);
     expect(sim.civ.adaptation.outfits[p.id]).toBeUndefined();
     expect(outfitProtection(sim.civ.adaptation, p.id)).toBe(0);
 
     const before = p.health;
     sim.advance(1);
     // 下一 tick 无防护：0.12，再自然恢复 0.02。
-    expect(before - p.health).toBeCloseTo(0.12 - 0.02, 8);
+    expect(before - p.health).toBeCloseTo(0.12 * multiplier - 0.02, 8);
     expect(sim.civ.adaptation.outfits[p.id]).toBeUndefined();
     expect(p.alive).toBe(true);
   });
@@ -189,7 +193,7 @@ describe('raincoat snapshot and person detail projection', () => {
     const detail = restored.getPersonDetail(p.id);
     expect(detail?.outfit).toEqual({ item: 'raincoat', condition: expected, protection: 0.30 });
     expect(detail?.climate?.protection).toBe(0.30);
-    expect(detail?.climate?.coldLossPerHour).toBeCloseTo(0.084, 10);
+    expect(detail?.climate?.coldLossPerHour).toBeCloseTo(0.084 * geneticModifiers(p.genome).coldLossMultiplier, 10);
   });
 
   it('loads an old snapshot with no adaptation or no outfit without crashing', () => {
@@ -225,7 +229,7 @@ describe('raincoat snapshot and person detail projection', () => {
     expect(worn.outfit).toEqual({ item: 'raincoat', condition: 0.75, protection: 0.30 });
     expect(worn.outfit!.protection).toBe(RAINCOAT_PROTECTION);
     expect(worn.climate!.protection).toBe(0.30);
-    expect(worn.climate!.coldLossPerHour).toBeCloseTo(0.084, 10);
+    expect(worn.climate!.coldLossPerHour).toBeCloseTo(0.084 * geneticModifiers(p.genome).coldLossMultiplier, 10);
 
     // 档案反映当前磨损值，而不是一个固定的永久数值。
     wearOutfitsForColdHour(sim.civ.adaptation, p.id);
@@ -241,6 +245,6 @@ describe('raincoat snapshot and person detail projection', () => {
     const bare = sim.getPersonDetail(p.id)!;
     expect(bare.outfit).toBeNull();
     expect(bare.climate!.protection).toBe(0);
-    expect(bare.climate!.coldLossPerHour).toBeCloseTo(0.12, 10);
+    expect(bare.climate!.coldLossPerHour).toBeCloseTo(0.12 * geneticModifiers(p.genome).coldLossMultiplier, 10);
   });
 });

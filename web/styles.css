@@ -6236,3 +6236,178 @@ input:focus-visible {
     font-size: 8px;
   }
 }
+
+/* 第五阶段 · 生息账本与遗传读法：仍只是档案的只读投影 */
+
+.stat-strip.stat-strip-five {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.lifecycle-strip-ledger .stat-cell {
+  padding: 7px 6px 6px;
+}
+
+.lifecycle-strip-ledger .stat-label {
+  font-size: 8px;
+}
+
+.lifecycle-strip-ledger .stat-value {
+  font-size: 14px;
+}
+
+.lifecycle-strip-ledger .stat-sub {
+  font-size: 7.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.now-genetics .gene-summary {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.now-genetics .gene-summary > span:first-child {
+  color: var(--faint);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  line-height: 1.9;
+}
+
+.gene-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.gene-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: rgba(10, 24, 19, 0.72);
+  color: var(--text);
+  font-size: 9px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.gene-chip.is-affected {
+  border-color: rgba(190, 88, 80, 0.58);
+  color: #f1b6ac;
+}
+
+.gene-chip.is-carrier {
+  border-color: rgba(205, 157, 87, 0.45);
+  color: #dec08f;
+}
+
+.gene-chip.is-trait {
+  border-color: rgba(108, 157, 120, 0.45);
+  color: #b6d1b5;
+}
+
+.now-genetics .gene-loci {
+  display: grid;
+  gap: 1px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+
+.now-genetics .gene-loci > li {
+  min-width: 0;
+  padding: 8px 9px;
+  background: rgba(13, 29, 22, 0.93);
+}
+
+.gene-locus-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gene-locus-head strong {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.gene-status {
+  flex: none;
+  color: var(--muted);
+  font-size: 8px;
+  letter-spacing: 0.04em;
+}
+
+.gene-status.is-affected {
+  color: #f1b6ac;
+}
+
+.gene-status.is-carrier {
+  color: #dec08f;
+}
+
+.gene-status.is-minor,
+.gene-status.is-strong,
+.gene-status.is-max {
+  color: #b6d1b5;
+}
+
+.gene-genotype {
+  display: block;
+  margin-top: 2px;
+  color: var(--faint);
+  font-size: 8.5px;
+  line-height: 1.5;
+}
+
+.now-genetics .gene-loci p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.gene-modifiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 9px;
+}
+
+.gene-modifiers > span {
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 8.5px;
+  line-height: 1.5;
+}
+
+@media (max-width: 520px) {
+  .lifecycle-strip-ledger .stat-cell {
+    padding: 6px 4px 5px;
+  }
+
+  .lifecycle-strip-ledger .stat-value {
+    font-size: 13px;
+  }
+
+  .lifecycle-strip-ledger .stat-sub {
+    font-size: 7px;
+  }
+
+  .now-genetics .gene-summary {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 5px;
+  }
+}

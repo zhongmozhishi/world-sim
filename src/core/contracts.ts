@@ -84,6 +84,28 @@ export interface PregnancyRecord {
   dueTick: number;
   /** 另一个亲本（运行时婚配的伴侣）的 id。 */
   otherParentId: string;
+  /** 本次妊娠的胎儿数；单胎保持缺省，只有多胎才写入。 */
+  fetalCount?: number;
+}
+
+export interface WeddingRecord {
+  tick: number;
+  /** 到场见证的家人与邻里人数。 */
+  witnesses: number;
+  /** 从户仓（或两人随身）凑出的喜粮份数。 */
+  feastGrain: number;
+  spouseId: string;
+}
+
+export interface InfertilityRecord {
+  sinceTick: number;
+  cause: '先天' | '产后';
+}
+
+export interface MultipleBirthRecord {
+  groupId: string;
+  count: number;
+  index: number;
 }
 
 /** 仅存运行时才出现的人口序；旧存档缺省时由模拟从 people 反推。 */
@@ -126,6 +148,14 @@ export interface Person {
   targetCell: number | null;
   lastSettleAttemptTick: number;
   history: TimelineEntry[];
+  /** 显式二倍体基因型：7 个位点 × 2 等位（0 参考 / 1 变异）。旧存档缺失时确定性补种。 */
+  genome?: number[];
+  /** 婚礼记录：一场仪式只写一次，此后不在史册里反复出现。 */
+  wedding?: WeddingRecord | null;
+  /** 不孕原因；有记录时不能受孕。旧存档缺省视为可受孕。 */
+  infertility?: InfertilityRecord | null;
+  /** 多胎出身标记；单胎没有这个字段。 */
+  multipleBirth?: MultipleBirthRecord;
   /** 可选：只记规则已经造成的三类健康损耗；旧存档缺省。 */
   afflictions?: AfflictionRecord[];
   /** 可选：仅正在妊娠的活着的人有；旧存档缺省即 null。 */
@@ -223,6 +253,16 @@ export interface WorldStats {
   pregnancies?: number;
   /** 当前两人互认伴侣的对数。 */
   pairs?: number;
+  /** 已举行的婚礼场次（等同 lifecycle.marriages）。 */
+  weddings?: number;
+  /** 因难产死亡的母亲数（从死者死因统计，是 deaths 的子集）。 */
+  maternalDeaths?: number;
+  /** 因幼年夭折死亡的孩子数（从死者死因统计，是 deaths 的子集）。 */
+  infantDeaths?: number;
+  /** 多胎分娩的组数（按 groupId 去重）。 */
+  multipleBirths?: number;
+  /** 当前明确记录为不孕的存活人数。 */
+  infertile?: number;
 }
 
 export type CivicStageId = 'S0' | 'S1' | 'S2' | 'S3' | 'S4';
@@ -647,7 +687,7 @@ export type PersonClimateView = ClimateFactors & {
   coldLossPerHour: number;
 };
 
-export type AfflictionKind = 'cold' | 'hunger' | 'thirst';
+export type AfflictionKind = 'cold' | 'hunger' | 'thirst' | 'neglect';
 
 export interface AfflictionRecord {
   id: string;
@@ -769,6 +809,8 @@ export interface PersonDetail {
   tags?: PersonTagView[];
   /** 家与生育的只读投影；旧 API 捕获或旧存档可能没有。 */
   lifecycle?: PersonLifecycleView;
+  /** 第五阶段的显式基因与生育能力读模型；旧 API 捕获可能没有。 */
+  genetics?: PersonGeneticsView;
 }
 
 export interface PersonLifecycleView {
@@ -789,6 +831,7 @@ export interface PersonLifecycleView {
     remainingHours: number;
     otherParentId: string;
     otherParentName: string;
+    fetalCount?: number;
   } | null;
   /** 与本人有 parent→child 关系的孩子，出生序由 birthTick/id 排。 */
   children: Array<{
@@ -799,9 +842,51 @@ export interface PersonLifecycleView {
     birthTick: number;
     birthLabel: string;
     ageYears: number;
+    multipleBirth?: MultipleBirthRecord;
   }>;
   /** 本人是被谁所生；初始人口按同一套既有关系读，运行时新人也有。 */
   parents: Array<{ id: string; name: string; kind: 'mother' | 'father'; alive: boolean }>;
+  /** 婚礼记录；旧快照或未举行时缺省。 */
+  wedding?: {
+    tick: number;
+    tickLabel: string;
+    witnesses: number;
+    feastGrain: number;
+    spouseId: string;
+    spouseName: string;
+  } | null;
+  /** 不孕记录；旧快照或可受孕时缺省。 */
+  infertility?: { sinceTick: number; sinceLabel: string; cause: '先天' | '产后' } | null;
+  /** 未成年人的照护人；找不到或成年后为 null。 */
+  caregiver?: { id: string; name: string; relation: string; alive: boolean } | null;
+  /** 本人出身的多胎标记；单胎没有。 */
+  multipleBirth?: MultipleBirthRecord | null;
+}
+
+export interface GeneticLocusView {
+  key: string;
+  label: string;
+  kind: 'condition' | 'trait';
+  genotypeLabel: string;
+  status: 'reference' | 'carrier' | 'affected' | 'minor' | 'strong' | 'max';
+  statusLabel: string;
+  description: string;
+}
+
+export interface PersonGeneticsView {
+  tick: number;
+  loci: GeneticLocusView[];
+  conditions: Array<{ key: string; label: string; kind: 'affected' | 'carrier' }>;
+  traits: Array<{ key: string; label: string; copies: number; description: string }>;
+  modifiers: {
+    coldLossMultiplier: number;
+    foodLossMultiplier: number;
+    thirstLossMultiplier: number;
+    recoveryMultiplier: number;
+    conceptionMultiplier: number;
+    multipleBirthBonus: number;
+  };
+  infertility: { cause: '先天' | '产后'; sinceTick: number; sinceLabel: string } | null;
 }
 
 export type LifeChronicleSource =

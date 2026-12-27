@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { TICKS_PER_YEAR } from '../src/core/calendar.js';
 import { climateAt } from '../src/core/climate.js';
 import type { Person, SkillDef } from '../src/core/contracts.js';
+import { geneticModifiers } from '../src/core/genetics.js';
 import { WorldSimulation } from '../src/core/simulation.js';
 
 const skills: SkillDef[] = JSON.parse(fs.readFileSync(path.resolve('data/knowledge/skills.json'), 'utf8')).skills;
@@ -125,7 +126,8 @@ describe('climate in hourly survival', () => {
     delete sim.world.temperatureC;
     delete sim.world.precipitationMm;
     sim.advance(1);
-    expect(100 - p.satiety).toBeCloseTo(0.22, 8);
-    expect(100 - p.thirst).toBeCloseTo(0.35, 8);
+    const modifiers = geneticModifiers(p.genome);
+    expect(100 - p.satiety).toBeCloseTo(0.22 * modifiers.foodLossMultiplier, 8);
+    expect(100 - p.thirst).toBeCloseTo(0.35 * modifiers.thirstLossMultiplier, 8);
   });
 });

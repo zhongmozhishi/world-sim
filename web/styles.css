@@ -703,7 +703,7 @@ input:focus-visible {
 
 .step-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 6px;
   margin-top: 7px;
 }
@@ -731,6 +731,15 @@ input:focus-visible {
 
 .step-button:disabled {
   opacity: 0.32;
+}
+
+.step-progress {
+  margin: 7px 0 0;
+  color: var(--gold-soft);
+  font-size: 10px;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .control-note {

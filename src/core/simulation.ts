@@ -74,7 +74,7 @@ import {
   type CivicState
 } from './civ.js';
 
-export const SIM_VERSION = '0.7.0';
+export const SIM_VERSION = '0.7.1';
 const ACTION_EVERY = 4;
 const SETTLE_MIN_TICK = 48;
 const SETTLE_FOOD_NEED = 6;

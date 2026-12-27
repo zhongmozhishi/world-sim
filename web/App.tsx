@@ -17,6 +17,7 @@ import { PersonNowDossier } from './PersonNowDossier.js';
 import { WorldProgress } from './WorldProgress.js';
 import { WorldView } from './WorldView.js';
 import { describeClimateLine } from './terrainHover.js';
+import { MONTH_DAYS, monthProgressLabel, monthStepPlan } from './monthStep.js';
 
 const SETTLEMENT_COLORS = [
   '#f2cc8c',
@@ -656,6 +657,7 @@ export default function App() {
   const [booting, setBooting] = useState(true);
   const [bootError, setBootError] = useState<string | null>(null);
   const [busy, setBusy] = useState<BusyKind>(null);
+  const [monthProgress, setMonthProgress] = useState<number | null>(null);
   const [running, setRunning] = useState(false);
   const [seedInput, setSeedInput] = useState('20261224');
   const [lastSaved, setLastSaved] = useState<string | null>(null);
@@ -830,6 +832,38 @@ export default function App() {
     },
     [fetchDetailFor, showToast]
   );
+
+  // ＋1 月 = 30 日。前四块只推演、不落盘，最后一块才让服务端写一次存档。
+  const doMonth = useCallback(async (): Promise<boolean> => {
+    if (busyRef.current) return false;
+    busyRef.current = true;
+    setRunning(false);
+    setBusy('step');
+    setMonthProgress(0);
+    let doneDays = 0;
+    try {
+      for (const chunk of monthStepPlan()) {
+        const result = await api.step(chunk.ticks, { autosave: chunk.autosave });
+        setState(result.state);
+        if (result.saved) setLastSaved(result.saved.savedAt);
+        if (result.saveError) showToast(`这个月走完了，但自动存档失败：${result.saveError}`, 'error');
+        doneDays = chunk.doneDays;
+        setMonthProgress(doneDays);
+        const id = selectedIdRef.current;
+        if (id) await fetchDetailFor(id, false);
+      }
+      // 让最后一块 30/30 的进度在画面上停一下，再收掉进度行回到普通界面。
+      await new Promise((resolve) => window.setTimeout(resolve, 700));
+      return true;
+    } catch (error) {
+      showToast(`跨月停在 ${doneDays} / ${MONTH_DAYS} 日，未确认最终存档：${errorText(error)}`, 'error');
+      return false;
+    } finally {
+      busyRef.current = false;
+      setBusy(null);
+      setMonthProgress(null);
+    }
+  }, [fetchDetailFor, showToast]);
 
   // The river keeps moving on its own: one hour per heartbeat, only while requested.
   useEffect(() => {
@@ -1126,7 +1160,13 @@ export default function App() {
               >
                 {running ? <PauseGlyph /> : <PlayGlyph />}
                 <span>
-                  {running ? '正在推演 · 点击暂停' : busy === 'step' ? '这一小时正在展开……' : '让世界继续走'}
+                  {running
+                    ? '正在推演 · 点击暂停'
+                    : busy === 'step'
+                      ? monthProgress !== null
+                        ? '正在跨过这个月……'
+                        : '这一小时正在展开……'
+                      : '让世界继续走'}
                 </span>
                 <kbd>空格</kbd>
               </button>
@@ -1155,8 +1195,22 @@ export default function App() {
                 >
                   +7 日
                 </button>
+                <button
+                  type="button"
+                  className="step-button"
+                  disabled={busy !== null || running}
+                  onClick={() => void doMonth()}
+                  title="固定推进 30 日（720 小时）；整月只存档一次"
+                >
+                  +1 月
+                </button>
               </div>
-              <p className="control-note">1 次点击，推着一整个世界往前走。不会有结果弹窗，只有发生过的事。</p>
+              {monthProgress !== null && (
+                <p className="step-progress" role="status" aria-live="polite">
+                  {monthProgressLabel(monthProgress)}
+                </p>
+              )}
+              <p className="control-note">1 次点击，推着一整个世界往前走。不会有结果弹窗，只有发生过的事。「＋1 月」走 30 日，中间只在内存里推演，整月走完才存档一次。</p>
             </section>
 
             <section className="rail-section">

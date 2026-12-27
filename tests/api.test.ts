@@ -119,6 +119,42 @@ describe('HTTP API', () => {
     expect(app.simulation.tick).toBe(192);
   });
 
+  it('can compute a 30-day span in chunks and write the save only after the last chunk', async () => {
+    const { url, app } = await startApp({ population: 60, worldSize: 32 });
+    const post = (body: unknown) =>
+      fetch(url + '/api/step', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+    expect(app.store?.latestMeta() ?? null).toBeNull();
+
+    const invalid = await post({ ticks: 1, autosave: 'no' });
+    expect(invalid.status).toBe(400);
+    expect(app.simulation.tick).toBe(0);
+    expect(app.store?.latestMeta() ?? null).toBeNull();
+
+    const plan = [168, 168, 168, 168, 48];
+    for (const [index, ticks] of plan.entries()) {
+      const last = index === plan.length - 1;
+      const res = await post(last ? { ticks } : { ticks, autosave: false });
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as any;
+      expect(body.ok).toBe(true);
+      expect(body.advanced).toBe(ticks);
+      expect(body.state.tick).toBe(plan.slice(0, index + 1).reduce((a, b) => a + b, 0));
+      if (last) {
+        expect(body.saved.tick).toBe(720);
+        expect(app.store?.latestMeta()?.tick).toBe(720);
+      } else {
+        expect(body.saved).toBeNull();
+        expect(app.store?.latestMeta() ?? null).toBeNull();
+      }
+    }
+    expect(app.simulation.tick).toBe(720);
+    expect(app.store?.latestMeta()?.tick).toBe(720);
+  });
+
   it('saves manually, resets with a seed, and rejects unsupported methods', async () => {
     const { url, app } = await startApp();
     await fetch(url + '/api/step', { method: 'POST', body: '{"ticks":3}' });

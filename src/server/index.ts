@@ -239,13 +239,17 @@ export class WorldApplication {
       if (typeof ticks !== 'number' || !Number.isInteger(ticks) || ticks < 1 || ticks > 168) {
         throw new HttpError(400, 'ticks must be an integer from 1 to 168');
       }
+      const autosave = body.autosave === undefined ? true : body.autosave;
+      if (typeof autosave !== 'boolean') {
+        throw new HttpError(400, 'autosave must be a boolean');
+      }
       const beforeDay = Math.floor(this.simulation.tick / 24);
       const started = performance.now();
       this.simulation.advance(ticks);
       this.lastStepElapsedMs = Math.round((performance.now() - started) * 10) / 10;
       let saved: SaveMeta | null = null;
       let saveError: string | null = null;
-      if (this.autoSave && this.store && Math.floor(this.simulation.tick / 24) > beforeDay) {
+      if (autosave && this.autoSave && this.store && Math.floor(this.simulation.tick / 24) > beforeDay) {
         try {
           saved = this.saveNow();
         } catch (err) {

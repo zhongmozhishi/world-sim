@@ -139,8 +139,8 @@ describe('civilization inside the deterministic valley', () => {
     const restored = WorldSimulation.fromSnapshot(JSON.parse(a.serialize()), skills);
     expect(restored.toSnapshot().version).toBe(3);
     expect(restored.toSnapshot().civic?.version).toBe(1);
-    expect(SIM_VERSION).toBe('0.7.0');
-    expect(restored.getOverview().version).toBe('0.7.0');
+    expect(SIM_VERSION).toBe('0.7.1');
+    expect(restored.getOverview().version).toBe('0.7.1');
     expect(restored.getStateHash()).toBe(a.getStateHash());
     a.advance(48);
     restored.advance(48);

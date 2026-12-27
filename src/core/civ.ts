@@ -16,7 +16,7 @@ import type {
   Person
 } from './contracts.js';
 import { buildAdaptationOverview, createAdaptationState, hasCompletedWork, normalizeAdaptationState } from './adaptation.js';
-import { ageYearsAt, formatTick } from './calendar.js';
+import { ageYearsAt, formatTick, TICKS_PER_YEAR } from './calendar.js';
 import { fieldClimate } from './climate.js';
 import { createLivelihoodState, normalizeLivelihoodState, type LivelihoodState } from './livelihood.js';
 import { useTool } from './items.js';
@@ -960,6 +960,88 @@ export function civilizationDay(sim: WorldSimulation, now: number): void {
   processNewLoans(sim, now);
 }
 
+/**
+ * 只用已经落账的事实，给阶段条件找“第一次有据可查”的时刻。
+ * 这里不做模拟推进，也不从当前状态回填不存在的时间。历史缺账时返回 null。
+ */
+export function evidenceTimesForSettlement(sim: WorldSimulation, settlementId: string): Record<string, number | null> {
+  const state = sim.civ;
+  const ledger = state.ledger.filter((line) => line.settlementId === settlementId);
+  const earliest = (reason: CivicLedgerLine['reason'], positiveOnly = false): number | null => {
+    let first: number | null = null;
+    for (const line of ledger) {
+      if (line.reason !== reason || (positiveOnly && line.amount <= 0)) continue;
+      if (first === null || line.tick < first) first = line.tick;
+    }
+    return first;
+  };
+
+  let fieldTick: number | null = null;
+  for (const field of state.fields) {
+    if (field.settlementId !== settlementId || typeof field.claimedTick !== 'number') continue;
+    if (fieldTick === null || field.claimedTick < fieldTick) fieldTick = field.claimedTick;
+  }
+
+  // 从粮仓账本按记账顺序重放户仓。看的是“收成刚入仓、征粮之前”的那一刻。
+  const balances = new Map<string, number>();
+  let surplusTick: number | null = null;
+  for (const line of ledger) {
+    if (line.from.startsWith('H')) {
+      balances.set(line.from, (balances.get(line.from) ?? 0) - line.amount);
+    }
+    if (line.to.startsWith('H')) {
+      const next = (balances.get(line.to) ?? 0) + line.amount;
+      balances.set(line.to, next);
+      if (line.reason === 'harvest' && next >= HOUSEHOLD_SURPLUS && surplusTick === null) surplusTick = line.tick;
+    }
+  }
+
+  // “仍有自由生产者”是当前状态而不是单调事件。只对现存者追溯到其成年且定居的较晚时刻；
+  // 这是有据可查的起点，不宣称中间从未发生过变动。
+  let freeTick: number | null = null;
+  for (const person of sim.people) {
+    if (!person.alive || person.settledTick === null || person.settlementId !== settlementId || person.bondId !== null) continue;
+    if (ageYearsAt(person.birthTick, sim.tick) < ADULT_AGE) continue;
+    const since = Math.max(person.settledTick, person.birthTick + ADULT_AGE * TICKS_PER_YEAR);
+    if (freeTick === null || since < freeTick) freeTick = since;
+  }
+
+  let authorityTick: number | null = null;
+  for (const authority of state.authorities) {
+    if (authority.settlementId !== settlementId) continue;
+    if (authorityTick === null || authority.sinceTick < authorityTick) authorityTick = authority.sinceTick;
+  }
+
+  // 借出、偿还、逾期三条路径各记一次“仓账往来”；第二笔落账时才达成 repeat。
+  const exchanges: number[] = [];
+  for (const line of ledger) {
+    if (line.reason === 'loan' || line.reason === 'repay') exchanges.push(line.tick);
+  }
+  for (const debt of state.debts) {
+    if (debt.settlementId === settlementId && debt.status === 'defaulted' && debt.settledTick !== null) {
+      exchanges.push(debt.settledTick);
+    }
+  }
+  exchanges.sort((a, b) => a - b);
+  const repeatTick = exchanges.length >= 2 ? exchanges[1] : null;
+
+  return {
+    field: fieldTick,
+    harvest: earliest('harvest'),
+    surplus: surplusTick,
+    bonded: earliest('reward', true),
+    free: freeTick,
+    authority: authorityTick,
+    tithe: earliest('tithe'),
+    repeat: repeatTick
+  };
+}
+
+function evidenceTime(met: boolean, tick: number | null): { metTick: number | null; timeLabel: string } {
+  if (!met) return { metTick: null, timeLabel: '尚未达成' };
+  return { metTick: tick, timeLabel: tick === null ? '未记时刻' : formatTick(tick) };
+}
+
 function stageReport(
   state: CivicState,
   settlementId: string,
@@ -1139,6 +1221,8 @@ function buildSettlementReport(
 ): CivicSettlementReport {
   const state = sim.civ;
   const report = stageReport(state, settlement.id, freeAdults);
+  const times = evidenceTimesForSettlement(sim, settlement.id);
+  report.evidence = report.evidence.map((item) => ({ ...item, ...evidenceTime(item.met, times[item.key] ?? null) }));
   const authority = state.authorities.find((a) => a.settlementId === settlement.id) ?? null;
   const authView: CivicAuthorityView | null = authority
     ? {

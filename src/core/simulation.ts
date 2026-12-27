@@ -20,6 +20,8 @@ import {
 import { buildRelationViews } from './relations.js';
 import { buildKinshipOverview, buildPersonKinView } from './kin.js';
 import { buildWorldProgress } from './progress.js';
+import { buildCivilizationChronicle } from './chronicle.js';
+import type { CivilizationChronicleQuery, WorldChronicle } from './contracts.js';
 import { buildHabitationView } from './habitation.js';
 import { buildPersonLifeView } from './life.js';
 import { buildPersonAfflictionViews, buildPersonNowView, buildPersonTags } from './present.js';
@@ -74,7 +76,7 @@ import {
   type CivicState
 } from './civ.js';
 
-export const SIM_VERSION = '0.7.1';
+export const SIM_VERSION = '0.8.0';
 const ACTION_EVERY = 4;
 const SETTLE_MIN_TICK = 48;
 const SETTLE_FOOD_NEED = 6;
@@ -1140,6 +1142,10 @@ export class WorldSimulation {
 
   getHabitationView() {
     return buildHabitationView(this);
+  }
+
+  getCivilizationChronicle(query: CivilizationChronicleQuery = {}): WorldChronicle {
+    return buildCivilizationChronicle(this, query);
   }
 
   getOverview(): Overview {

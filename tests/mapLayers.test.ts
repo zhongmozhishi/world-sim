@@ -39,14 +39,15 @@ function weatherSample(patch: Partial<WeatherColorSample> = {}): WeatherColorSam
 }
 
 describe('map mode labels', () => {
-  it('exposes all four map modes with their Chinese labels', () => {
-    const modes: MapMode[] = ['terrain', 'contour', 'weather', 'population'];
+  it('exposes all five map modes with their Chinese labels', () => {
+    const modes: MapMode[] = ['terrain', 'contour', 'weather', 'population', 'farmland'];
     expect(Object.keys(MAP_MODE_LABELS).sort()).toEqual([...modes].sort());
     expect(MAP_MODE_LABELS).toEqual({
       terrain: '地形',
       contour: '等高线',
       weather: '气象云图',
-      population: '人口分布'
+      population: '人口分布',
+      farmland: '耕地'
     });
   });
 });

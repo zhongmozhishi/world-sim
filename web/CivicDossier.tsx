@@ -24,6 +24,7 @@ type CivicDossierProps = {
   revision: number;
   onSelectSettlement: (id: string) => void;
   onClearFocus: () => void;
+  onSelectPerson?: (id: string) => void;
 };
 
 const STAGE_STEPS: Array<{ id: CivicStageId; label: string }> = [
@@ -481,7 +482,8 @@ export function CivicDossier({
   focusSettlementId,
   revision,
   onSelectSettlement,
-  onClearFocus
+  onClearFocus,
+  onSelectPerson
 }: CivicDossierProps) {
   const [detail, setDetail] = useState<CivicSettlementDetail | null>(null);
   const [loading, setLoading] = useState(false);
@@ -614,7 +616,15 @@ export function CivicDossier({
                     ／
                   </span>
                   <div>
-                    <strong>{focusedDetail.authority.mediatorName}</strong> 是同聚落的裁断者
+                    <button
+                      type="button"
+                      className="civic-authority-link"
+                      onClick={() => onSelectPerson?.(focusedDetail.authority!.mediatorId)}
+                      title={`查看裁断者 ${focusedDetail.authority.mediatorName}`}
+                    >
+                      <strong>{focusedDetail.authority.mediatorName}</strong>
+                    </button>{' '}
+                    是同聚落的裁断者
                     <span> · {focusedDetail.authority.sinceLabel} 起</span>
                   </div>
                 </section>

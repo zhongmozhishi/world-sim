@@ -1,13 +1,14 @@
 import type { WorldData } from '../src/core/contracts.js';
 
 /** Map overlay modes offered by the world view. */
-export type MapMode = 'terrain' | 'contour' | 'weather' | 'population';
+export type MapMode = 'terrain' | 'contour' | 'weather' | 'population' | 'farmland';
 
 export const MAP_MODE_LABELS: Record<MapMode, string> = {
   terrain: '地形',
   contour: '等高线',
   weather: '气象云图',
-  population: '人口分布'
+  population: '人口分布',
+  farmland: '耕地'
 };
 
 export interface ContourSegment {

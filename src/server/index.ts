@@ -3,7 +3,9 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomInt } from 'node:crypto';
-import type { SkillDef } from '../core/contracts.js';
+import type { CivilizationChronicleQuery, SkillDef } from '../core/contracts.js';
+import { buildCivilizationChronicle, CHRONICLE_VOLUMES } from '../core/chronicle.js';
+import { TICKS_PER_YEAR } from '../core/calendar.js';
 import { WorldSimulation } from '../core/simulation.js';
 import { normalizeSeed } from '../core/worldgen.js';
 import { SaveStore, type SaveMeta } from './archive.js';
@@ -219,6 +221,33 @@ export class WorldApplication {
     }
     if (pathname === '/api/progress' && method === 'GET') {
       sendJson(res, 200, this.simulation.getWorldProgress());
+      return;
+    }
+    if (pathname === '/api/chronicle' && method === 'GET') {
+      const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+      const query: CivilizationChronicleQuery = {};
+      const currentYear = Math.floor(this.simulation.tick / TICKS_PER_YEAR) + 1;
+      const rawYear = url.searchParams.get('year');
+      if (rawYear != null && rawYear !== '') {
+        const year = Number(rawYear);
+        if (!Number.isInteger(year) || year < 1 || year > currentYear) throw new HttpError(400, 'year 超出当前年范围');
+        query.year = year;
+      }
+      const rawVolume = url.searchParams.get('volume');
+      if (rawVolume != null && rawVolume !== '') {
+        if (rawVolume !== 'all' && !CHRONICLE_VOLUMES.some((v) => v.id === rawVolume)) throw new HttpError(400, '未知的编年分卷');
+        query.volume = rawVolume as CivilizationChronicleQuery['volume'];
+      }
+      const rawQ = url.searchParams.get('q');
+      if (rawQ != null && rawQ.length > 80) throw new HttpError(400, 'q 最长 80 个字符');
+      if (rawQ != null && rawQ !== '') query.q = rawQ;
+      const rawPage = url.searchParams.get('page');
+      if (rawPage != null && rawPage !== '') {
+        const page = Number(rawPage);
+        if (!Number.isInteger(page) || page < 1) throw new HttpError(400, 'page 必须是正整数');
+        query.page = page;
+      }
+      sendJson(res, 200, buildCivilizationChronicle(this.simulation, query));
       return;
     }
     if (pathname === '/api/habitation' && method === 'GET') {

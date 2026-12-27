@@ -1,21 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
+  ChronicleRef,
   GlobalEvent,
   HabitationView,
   Overview,
   PersonDetail,
   PersonLite,
+  WorldRef,
   WorldData
 } from '../src/core/contracts.js';
 import { formatTick } from '../src/core/calendar.js';
 import { seasonAt, type WeatherState } from '../src/core/weather.js';
 import { api, type Health } from './api.js';
 import { CivicDossier } from './CivicDossier.js';
+import { CivilizationChronicle } from './CivilizationChronicle.js';
 import { HabitationDossier } from './HabitationDossier.js';
 import { LifeDossier } from './LifeDossier.js';
 import { PersonNowDossier } from './PersonNowDossier.js';
 import { WorldProgress } from './WorldProgress.js';
-import { WorldView } from './WorldView.js';
+import { WorldView, type MapFocusRequest } from './WorldView.js';
 import { describeClimateLine } from './terrainHover.js';
 import { MONTH_DAYS, monthProgressLabel, monthStepPlan } from './monthStep.js';
 
@@ -35,7 +38,7 @@ const SETTLEMENT_COLORS = [
 type BusyKind = 'step' | 'save' | 'reset' | null;
 type ToastTone = 'ok' | 'error';
 type DossierTab = 'traits' | 'skills' | 'timeline' | 'life' | 'now';
-type RailView = 'person' | 'civic' | 'progress' | 'habitation';
+type RailView = 'person' | 'civic' | 'chronicle' | 'progress' | 'habitation';
 
 interface ToastState {
   text: string;
@@ -667,14 +670,17 @@ export default function App() {
   const [habitation, setHabitation] = useState<HabitationView | null>(null);
   const [habitationEpoch, setHabitationEpoch] = useState(0);
   const [selectedHouseId, setSelectedHouseId] = useState<string | null>(null);
+  const [mapFocus, setMapFocus] = useState<MapFocusRequest | null>(null);
 
   const selectedIdRef = useRef<string | null>(null);
+  const railViewRef = useRef<RailView>('person');
   const busyRef = useRef(false);
   const detailSeq = useRef(0);
   const weatherSeq = useRef(0);
   const habitationSeq = useRef(0);
   const loadedRef = useRef(false);
   loadedRef.current = state !== null;
+  railViewRef.current = railView;
 
   const showToast = useCallback((text: string, tone: ToastTone = 'ok') => {
     setToast({ text, tone, nonce: Date.now() + Math.random() });
@@ -708,7 +714,9 @@ export default function App() {
 
   const selectPerson = useCallback(
     (id: string) => {
-      if (id === selectedIdRef.current) return;
+      // Same person already open in the person tab: true no-op. From a
+      // chronicle/progress ref the click must still change tabs or refresh.
+      if (id === selectedIdRef.current && railViewRef.current === 'person') return;
       selectedIdRef.current = id;
       setSelectedId(id);
       setSelectedHouseId(null);
@@ -957,6 +965,7 @@ export default function App() {
       setSelectedId(first?.id ?? null);
       setRailView('person');
       setCivicFocusId(null);
+      setMapFocus(null);
       if (first) {
         setDetailLoading(true);
         await fetchDetailFor(first.id, true);
@@ -1037,6 +1046,116 @@ export default function App() {
       setSelectedId(null);
       setDetail(null);
       setRailView('habitation');
+    }
+  };
+  const fieldFor = (id: string) => currentHabitation?.fields.find((field) => field.id === id);
+  const houseForHousehold = (householdId: string) =>
+    currentHabitation?.houses.find((house) => house.householdId === householdId);
+
+  const focusMapForRef = (ref: WorldRef | ChronicleRef) => {
+    let x = ref.x;
+    let z = ref.z;
+    if (ref.kind === 'settlement') {
+      const settlement = state.settlements.find((item) => item.id === ref.id);
+      if (settlement) {
+        x = settlement.x;
+        z = settlement.z;
+      }
+    } else if (ref.kind === 'person') {
+      const person = state.people.find((item) => item.id === ref.id);
+      if (person) {
+        x = person.x;
+        z = person.z;
+      }
+    } else if (ref.kind === 'household') {
+      const house = houseForHousehold(ref.id);
+      if (house) {
+        x = house.x;
+        z = house.z;
+      }
+    } else {
+      const field = fieldFor(ref.id);
+      if (field) {
+        x = field.x;
+        z = field.z;
+      }
+    }
+    if (x === undefined || z === undefined || !Number.isFinite(x) || !Number.isFinite(z)) {
+      showToast('这条记载没有留下可以定位的地图坐标。', 'error');
+      return;
+    }
+    setMapFocus((previous) => ({
+      nonce: (previous?.nonce ?? 0) + 1,
+      x,
+      z,
+      kind: ref.kind,
+      ...(ref.kind === 'field' ? { fieldId: ref.id, mapMode: 'farmland' as const } : { mapMode: 'terrain' as const })
+    }));
+  };
+
+  const openFieldFromChronicle = (ref: ChronicleRef | WorldRef) => {
+    const field = fieldFor(ref.id);
+    if (!field) {
+      showToast('这块田已不在当前人居账册里。', 'error');
+      return;
+    }
+    const house = houseForHousehold(field.householdId);
+    if (house) {
+      selectHouse(house.id);
+    } else {
+      if (selectedIdRef.current !== null) {
+        selectedIdRef.current = null;
+        detailSeq.current += 1;
+        setSelectedId(null);
+        setDetail(null);
+      }
+      setSelectedHouseId(null);
+      setRailView('habitation');
+    }
+    focusMapForRef(ref);
+  };
+
+  const openChronicleRef = (ref: ChronicleRef) => {
+    if (ref.kind === 'person') {
+      selectPerson(ref.id);
+    } else if (ref.kind === 'settlement') {
+      openSettlementCivic(ref.id);
+    } else if (ref.kind === 'household') {
+      const house = houseForHousehold(ref.id);
+      if (house) selectHouse(house.id);
+      else showToast('这一户今天已经不在人居账册里。', 'error');
+    } else if (ref.kind === 'field') {
+      openFieldFromChronicle(ref);
+    }
+  };
+
+  const canOpenChronicleRef = (ref: ChronicleRef): boolean => {
+    if (ref.kind === 'person') return true;
+    if (ref.kind === 'settlement') {
+      return state.settlements.some((item) => item.id === ref.id) || civic.settlements.some((item) => item.id === ref.id);
+    }
+    if (ref.kind === 'household') return houseForHousehold(ref.id) !== undefined;
+    return fieldFor(ref.id) !== undefined;
+  };
+
+  // World progress keeps its own page: settling a name lights the map without
+  // switching tabs; people open their dossier so the existing gold ring follows.
+  const locateFromProgress = (ref: WorldRef) => {
+    if (ref.kind === 'person') {
+      focusMapForRef(ref);
+      selectPerson(ref.id);
+    } else if (ref.kind === 'settlement') {
+      focusMapForRef(ref);
+    } else if (ref.kind === 'household') {
+      const house = houseForHousehold(ref.id);
+      if (house) {
+        selectHouse(house.id);
+        focusMapForRef(ref);
+      } else {
+        showToast('这一户今天已经不在人居账册里。', 'error');
+      }
+    } else if (ref.kind === 'field') {
+      openFieldFromChronicle(ref);
     }
   };
 
@@ -1310,6 +1429,7 @@ export default function App() {
             habitation={currentHabitation}
             selectedHouseId={selectedHouseId}
             onSelectHouse={selectHouse}
+            focusRequest={mapFocus}
           />
           {running && (
             <div className="sim-running-pill" aria-live="polite">
@@ -1356,6 +1476,17 @@ export default function App() {
               <button
                 type="button"
                 role="tab"
+                id="rail-tab-chronicle"
+                className={`rail-tab ${railView === 'chronicle' ? 'is-active' : ''}`}
+                aria-selected={railView === 'chronicle'}
+                aria-controls="rail-panel"
+                onClick={() => setRailView('chronicle')}
+              >
+                文明史
+              </button>
+              <button
+                type="button"
+                role="tab"
                 id="rail-tab-progress"
                 className={`rail-tab ${railView === 'progress' ? 'is-active' : ''}`}
                 aria-selected={railView === 'progress'}
@@ -1385,9 +1516,11 @@ export default function App() {
                   ? 'rail-tab-person'
                   : railView === 'civic'
                     ? 'rail-tab-civic'
-                    : railView === 'progress'
-                      ? 'rail-tab-progress'
-                      : 'rail-tab-habitation'
+                    : railView === 'chronicle'
+                      ? 'rail-tab-chronicle'
+                      : railView === 'progress'
+                        ? 'rail-tab-progress'
+                        : 'rail-tab-habitation'
               }
             >
               {railView === 'person' ? (
@@ -1400,13 +1533,23 @@ export default function App() {
                   revision={state.revision}
                   onSelectSettlement={setCivicFocusId}
                   onClearFocus={() => setCivicFocusId(null)}
+                  onSelectPerson={selectPerson}
+                />
+              ) : railView === 'chronicle' ? (
+                <CivilizationChronicle
+                  revision={state.revision}
+                  tick={state.tick}
+                  onOpenRef={openChronicleRef}
+                  canOpenRef={canOpenChronicleRef}
                 />
               ) : railView === 'progress' ? (
                 <WorldProgress
                   progress={state.progress}
                   summary={civic.summary}
                   stats={{ population: state.stats.population, settled: state.stats.settled }}
+                  settlements={civic.settlements}
                   onOpenSettlement={openSettlementCivic}
+                  onSelectRef={locateFromProgress}
                 />
               ) : (
                 <HabitationDossier

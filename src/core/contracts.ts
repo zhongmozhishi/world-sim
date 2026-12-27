@@ -273,6 +273,10 @@ export interface CivicEvidence {
   label: string;
   met: boolean;
   detail: string;
+  /** 该条件首次有据可查的时刻（由已经记下的账本/记录重放得到）。 */
+  metTick?: number | null;
+  /** 已核对时的具体时刻；旧档缺少足够记录时明确写“未记时刻”。 */
+  timeLabel?: string;
 }
 
 export interface CivicStageReport {
@@ -412,6 +416,8 @@ export interface WorldProgressGate {
   label: string;
   met: boolean;
   detail: string;
+  metTick?: number | null;
+  timeLabel?: string;
 }
 
 export interface WorldProgressNext {
@@ -427,6 +433,18 @@ export interface WorldProgressMilestone {
   tick: number;
   timeLabel: string;
   detail: string;
+  /** 这条里程碑能指回的主体；只写记录里确实出现过的 id。 */
+  refs?: WorldRef[];
+}
+
+/** 观察台上可点回地图或档案的实体引用。坐标只在来源确实提供时出现。 */
+export interface WorldRef {
+  kind: 'person' | 'settlement' | 'household' | 'field';
+  id: string;
+  label: string;
+  x?: number;
+  z?: number;
+  y?: number;
 }
 
 export interface WorldProgressRecent {
@@ -458,6 +476,75 @@ export interface WorldProgress {
   next: WorldProgressNext | null;
   milestones: WorldProgressMilestone[];
   recent: WorldProgressRecent;
+}
+
+// —— 《文明史》：只读的逐年全量编年 ——
+export type ChronicleVolume = 'life' | 'settlement' | 'field' | 'exchange' | 'craft' | 'daily' | 'other';
+export type ChronicleVolumeFilter = ChronicleVolume | 'all';
+export type ChronicleRefKind = 'person' | 'settlement' | 'household' | 'field';
+
+export interface ChronicleRef {
+  kind: ChronicleRefKind;
+  id: string;
+  label: string;
+  /** 概览格坐标；只有来源确实提供时才有。 */
+  x?: number;
+  z?: number;
+}
+
+export interface CivilizationChronicleEntry {
+  id: string;
+  tick: number;
+  year: number;
+  timeLabel: string;
+  volume: ChronicleVolume;
+  kind: string;
+  title: string;
+  text: string;
+  certainty: 'recorded' | 'derived';
+  sourceLabel: string;
+  refs: ChronicleRef[];
+}
+
+export interface CivilizationChronicleQuery {
+  year?: number;
+  volume?: ChronicleVolumeFilter;
+  q?: string;
+  page?: number;
+}
+
+export interface ChroniclePageQuery {
+  year: number;
+  volume: ChronicleVolumeFilter;
+  q: string;
+  page: number;
+  pageSize: number;
+}
+
+export interface ChronicleSummary {
+  currentYear: number;
+  timeLabel: string;
+  stats: WorldStats;
+  birthsThisYear: number;
+  deathsThisYear: number;
+  fields: number;
+  activeSettlements: number;
+  totalEntries: number;
+  currentYearEntries: number;
+}
+
+export interface WorldChronicle {
+  tick: number;
+  revision: number;
+  currentYear: number;
+  query: ChroniclePageQuery;
+  years: Array<{ year: number; label: string; total: number }>;
+  volumes: Array<{ volume: ChronicleVolume; label: string; count: number }>;
+  total: number;
+  totalPages: number;
+  entries: CivilizationChronicleEntry[];
+  summary: ChronicleSummary;
+  progress: WorldProgress;
 }
 
 export interface CivicHouseholdView {

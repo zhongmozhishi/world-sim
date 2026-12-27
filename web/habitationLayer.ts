@@ -4,11 +4,26 @@ export type FieldStatus = HabitationFieldView['status'];
 
 /** One colour per agriculture state. Kept here so the mesh and legend cannot drift apart. */
 export const HABITATION_FIELD_COLORS: Record<FieldStatus, string> = {
-  untilled: '#a77b52',
-  growing: '#6fbf6a',
-  ripe: '#e6c75a',
-  stubble: '#b09c70'
+  untilled: '#c7a36d',
+  growing: '#9be66a',
+  ripe: '#ffe04c',
+  stubble: '#d0a36e'
 };
+
+/** Bolder farmland-mode palette: distinct from the green valley floor at a glance. */
+export const FARMLAND_FIELD_COLORS: Record<FieldStatus, string> = {
+  untilled: '#c5b1e8',
+  growing: '#d8f04f',
+  ripe: '#ffc928',
+  stubble: '#bd704d'
+};
+
+export const FARMLAND_FIELD_LEGEND: ReadonlyArray<{ status: FieldStatus; label: string; color: string }> = [
+  { status: 'untilled', label: '待垦', color: FARMLAND_FIELD_COLORS.untilled },
+  { status: 'growing', label: '生长中', color: FARMLAND_FIELD_COLORS.growing },
+  { status: 'ripe', label: '已成熟', color: FARMLAND_FIELD_COLORS.ripe },
+  { status: 'stubble', label: '残茬', color: FARMLAND_FIELD_COLORS.stubble }
+];
 
 export const HABITATION_WALL_COLOR = '#c8a67a';
 export const HABITATION_ROOF_COLORS = ['#936b4d', '#a36f57', '#7f7450', '#8f6245', '#98734e'];

@@ -1,11 +1,19 @@
-import type { CivicStageId, CivicSummary, WorldProgress as WorldProgressData } from '../src/core/contracts.js';
+import type {
+  CivicSettlementReport,
+  CivicStageId,
+  CivicSummary,
+  WorldProgress as WorldProgressData,
+  WorldRef
+} from '../src/core/contracts.js';
 import { formatTick } from '../src/core/calendar.js';
 
 type WorldProgressProps = {
   progress: WorldProgressData;
   summary: CivicSummary;
   stats: { population: number; settled: number };
+  settlements: CivicSettlementReport[];
   onOpenSettlement: (id: string) => void;
+  onSelectRef: (ref: WorldRef) => void;
 };
 
 const STAGE_ORDER: CivicStageId[] = ['S0', 'S1', 'S2', 'S3', 'S4'];
@@ -71,7 +79,7 @@ function NextGates({ progress }: { progress: WorldProgressData }) {
             <div>
               <div className="progress-gate-line">
                 <strong>{gate.label}</strong>
-                <span>{gate.met ? '已有证据' : '尚缺'}</span>
+                <span>{gate.met ? gate.timeLabel : '尚缺'}</span>
               </div>
               <p>{gate.detail}</p>
             </div>
@@ -87,7 +95,13 @@ function NextGates({ progress }: { progress: WorldProgressData }) {
   );
 }
 
-function Milestones({ progress }: { progress: WorldProgressData }) {
+function Milestones({
+  progress,
+  onSelectRef
+}: {
+  progress: WorldProgressData;
+  onSelectRef: (ref: WorldRef) => void;
+}) {
   if (progress.milestones.length === 0) {
     return <p className="empty-note">账本里还没有留下可核对的第一次。</p>;
   }
@@ -102,6 +116,20 @@ function Milestones({ progress }: { progress: WorldProgressData }) {
               <span>{milestone.timeLabel}</span>
             </div>
             <p>{milestone.detail}</p>
+            {milestone.refs && milestone.refs.length > 0 && (
+              <div className="progress-milestone-refs">
+                {milestone.refs.map((ref, index) => (
+                  <button
+                    key={`${ref.kind}:${ref.id}:${index}`}
+                    type="button"
+                    className="progress-ref-button"
+                    onClick={() => onSelectRef(ref)}
+                  >
+                    {ref.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </li>
       ))}
@@ -135,7 +163,7 @@ function RecentRecord({ progress }: { progress: WorldProgressData }) {
   );
 }
 
-export function WorldProgress({ progress, summary, stats, onOpenSettlement }: WorldProgressProps) {
+export function WorldProgress({ progress, summary, stats, settlements, onOpenSettlement, onSelectRef }: WorldProgressProps) {
   const leader = progress.leader;
   const recentLabel = progress.recent.elapsedTicks < progress.recent.windowTicks
     ? `开局以来 · ${progress.recent.elapsedTicks} 小时`
@@ -171,10 +199,80 @@ export function WorldProgress({ progress, summary, stats, onOpenSettlement }: Wo
           <button type="button" className="civic-inline-button" onClick={() => onOpenSettlement(leader.id)}>
             打开它的文明志 →
           </button>
+          <button
+            type="button"
+            className="civic-inline-button progress-map-button"
+            onClick={() => onSelectRef({ kind: 'settlement', id: leader.id, label: leader.name })}
+          >
+            在地图上找到它 →
+          </button>
         </section>
       ) : (
         <p className="empty-note">此刻还没有固定下来的聚落。河谷里只有人，世界进度还等他们自己留下第一笔记录。</p>
       )}
+
+      <section className="civic-section progress-settlement-section" aria-label="各聚落与裁断者">
+        <div className="civic-section-head">
+          <h3>各聚落与裁断者</h3>
+          <span className="civic-section-meta">{n(settlements.length)} 个聚落</span>
+        </div>
+        <p className="progress-scope-note">按在册聚落逐个列出。点聚落名字定位到地图；点裁断者名字翻看这个人的档案。</p>
+        {settlements.length === 0 ? (
+          <p className="empty-note">还没有聚落留下在册记录。</p>
+        ) : (
+          <ul className="progress-settlement-list">
+            {settlements.map((settlement) => (
+              <li key={settlement.id} className="progress-settlement-row">
+                <div className="progress-settlement-top">
+                  <button
+                    type="button"
+                    className="progress-entity-button progress-settlement-name"
+                    onClick={() => onSelectRef({
+                      kind: 'settlement',
+                      id: settlement.id,
+                      label: settlement.name
+                    })}
+                    title={`在地图上定位 ${settlement.name}`}
+                  >
+                    {settlement.name}
+                  </button>
+                  <span className={`progress-stage-code is-${settlement.stage.stage}`}>{settlement.stage.stage}</span>
+                  <span className="progress-settlement-pop">{n(settlement.population)} 人</span>
+                  <button
+                    type="button"
+                    className="progress-civic-link"
+                    onClick={() => onOpenSettlement(settlement.id)}
+                    title={`打开 ${settlement.name} 的文明志`}
+                  >
+                    志 →
+                  </button>
+                </div>
+                <div className="progress-settlement-official">
+                  <span>裁断者</span>
+                  {settlement.authority ? (
+                    <>
+                      <button
+                        type="button"
+                        className="progress-entity-button progress-official-name"
+                        onClick={() => onSelectRef({
+                          kind: 'person',
+                          id: settlement.authority!.mediatorId,
+                          label: settlement.authority!.mediatorName
+                        })}
+                        title={`查看裁断者 ${settlement.authority.mediatorName}`}
+                      >
+                        {settlement.authority.mediatorName}
+                      </button>
+                      <small>· {settlement.authority.sinceLabel} 起</small>
+                    </>
+                  ) : <em>此刻没有在册裁断者</em>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="progress-scope-note">裁断者以这个聚落此刻的记录为准。没有名字的人，这里不补写。</p>
+      </section>
 
       <section className="civic-section">
         <div className="civic-section-head">
@@ -232,7 +330,7 @@ export function WorldProgress({ progress, summary, stats, onOpenSettlement }: Wo
           <span className="civic-section-meta">{progress.milestones.length} 个可核对锚点</span>
         </div>
         <p className="progress-scope-note">只列账上最早的几笔；不是完整编年史，也不证明这些事恰好只在那时发生。</p>
-        <Milestones progress={progress} />
+        <Milestones progress={progress} onSelectRef={onSelectRef} />
       </section>
 
       <section className="civic-section">

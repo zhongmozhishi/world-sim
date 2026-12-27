@@ -1,4 +1,13 @@
-import type { CivicOverview, CivicSettlementDetail, HabitationView, Overview, PersonDetail, WorldData } from '../src/core/contracts.js';
+import type {
+  CivicOverview,
+  CivicSettlementDetail,
+  CivilizationChronicleQuery,
+  HabitationView,
+  Overview,
+  PersonDetail,
+  WorldChronicle,
+  WorldData
+} from '../src/core/contracts.js';
 import type { WeatherState } from '../src/core/weather.js';
 
 export interface SaveMeta {
@@ -69,6 +78,15 @@ export const api = {
   civic: () => request<CivicOverview>('/api/civic'),
   civicDetail: (id: string) => request<CivicSettlementDetail>(`/api/civic/${encodeURIComponent(id)}`),
   habitation: () => request<HabitationView>('/api/habitation'),
+  getChronicle: (query: CivilizationChronicleQuery = {}) => {
+    const search = new URLSearchParams();
+    if (query.year !== undefined) search.set('year', String(query.year));
+    if (query.volume !== undefined) search.set('volume', query.volume);
+    if (query.q !== undefined) search.set('q', query.q);
+    if (query.page !== undefined) search.set('page', String(query.page));
+    const suffix = search.size > 0 ? `?${search.toString()}` : '';
+    return request<WorldChronicle>(`/api/chronicle${suffix}`);
+  },
   step: (ticks: number, options?: { autosave?: boolean }) =>
     request<StepResponse>('/api/step', {
       method: 'POST',

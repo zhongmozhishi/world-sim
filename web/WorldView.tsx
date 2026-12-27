@@ -30,6 +30,8 @@ import {
 import {
   describeFieldTooltip,
   describeHouseTooltip,
+  FARMLAND_FIELD_COLORS,
+  FARMLAND_FIELD_LEGEND,
   fieldScenePosition,
   fieldStatusColor,
   HABITATION_WALL_COLOR,
@@ -38,6 +40,16 @@ import {
 } from './habitationLayer.js';
 import { describeTerrainAt, terrainAltitudeLabel, terrainSnowLineLabel } from './terrainHover.js';
 import { describeViewpointCell, firstSurfaceCellUnderRay, WATER_SURFACE_OFFSET } from './viewpoint.js';
+
+/** A one-shot (nonce-keyed) request to put the camera over a world entity. */
+export interface MapFocusRequest {
+  nonce: number;
+  x: number;
+  z: number;
+  kind?: 'person' | 'settlement' | 'household' | 'field';
+  fieldId?: string;
+  mapMode?: 'terrain' | 'farmland';
+}
 
 interface WorldViewProps {
   world: WorldData | null;
@@ -52,6 +64,7 @@ interface WorldViewProps {
   habitation?: HabitationView | null;
   selectedHouseId?: string | null;
   onSelectHouse?: (id: string | null) => void;
+  focusRequest?: MapFocusRequest | null;
 }
 
 interface Runtime {
@@ -62,6 +75,7 @@ interface Runtime {
   raf: number;
   peopleMesh: THREE.InstancedMesh | null;
   marker: THREE.Group | null;
+  focusMarker: THREE.Mesh | null;
   water: THREE.Mesh | null;
   waterBaseY: number;
   habitation: HabitationLayer | null;
@@ -123,7 +137,7 @@ const NAVIGATION_CODES = new Set([
   'KeyE'
 ]);
 
-const MAP_MODES: readonly MapMode[] = ['terrain', 'contour', 'weather', 'population'];
+const MAP_MODES: readonly MapMode[] = ['terrain', 'contour', 'weather', 'population', 'farmland'];
 /** Camera distance below world.size * this enters the local-weather view (auto terrain). */
 const NEAR_VIEW_RATIO = 0.25;
 const CONTOUR_STEP_METERS = 100;
@@ -406,7 +420,8 @@ export function WorldView({
   weatherSummary = null,
   habitation = null,
   selectedHouseId = null,
-  onSelectHouse
+  onSelectHouse,
+  focusRequest = null
 }: WorldViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -424,6 +439,9 @@ export function WorldView({
   const weatherFxConfigRef = useRef<WeatherFxConfig>(INACTIVE_WEATHER_FX);
   const mapModeRef = useRef<MapMode>('terrain');
   const nearViewRef = useRef(false);
+  const focusRequestRef = useRef<MapFocusRequest | null>(focusRequest);
+  const appliedFocusNonceRef = useRef<number | null>(null);
+  const suppressedFocusNonceRef = useRef<number | null>(null);
   const [centerTile, setCenterTile] = useState<number>(-1);
   const [mapMode, setMapMode] = useState<MapMode>('terrain');
   const [nearView, setNearView] = useState(false);
@@ -435,6 +453,7 @@ export function WorldView({
   habitationRef.current = habitation;
   worldRef.current = world;
   mapModeRef.current = mapMode;
+  focusRequestRef.current = focusRequest;
 
   const weatherReady = isWeatherGridReady(weather);
   // A fast step can land before its /api/weather response. Do not label a stale
@@ -503,7 +522,12 @@ export function WorldView({
     return populationDensity(overview.people, world.size);
   }, [world, overview, mapMode]);
 
-  weatherFxConfigRef.current = buildWeatherFxConfig(world, weather, centerTile, nearView && weatherFresh);
+  weatherFxConfigRef.current = buildWeatherFxConfig(
+    world,
+    weather,
+    centerTile,
+    nearView && weatherFresh && mapMode === 'terrain'
+  );
 
   // Scene, camera, controls, lights, animation loop.
   useEffect(() => {
@@ -577,6 +601,24 @@ export function WorldView({
     marker.visible = false;
     marker.userData.selected = false;
     scene.add(marker);
+    const focusGeometry = new THREE.RingGeometry(0.86, 1.12, 4);
+    focusGeometry.rotateZ(Math.PI / 4);
+    const focusMarker = new THREE.Mesh(
+      focusGeometry,
+      new THREE.MeshBasicMaterial({
+        color: '#ffe08a',
+        transparent: true,
+        opacity: 0.92,
+        side: THREE.DoubleSide,
+        depthTest: false,
+        toneMapped: false
+      })
+    );
+    focusMarker.name = 'map-focus-marker';
+    focusMarker.rotation.x = -Math.PI / 2;
+    focusMarker.renderOrder = 22;
+    focusMarker.visible = false;
+    scene.add(focusMarker);
 
     // Local weather: a fixed pool of THREE.Points whose count/speed/kind follow
     // the true center-tile sample (see weatherFxConfigRef). Hidden unless active.
@@ -631,6 +673,7 @@ export function WorldView({
       raf: 0,
       peopleMesh: null,
       marker,
+      focusMarker,
       water: null,
       waterBaseY: 2.15,
       habitation: null
@@ -667,7 +710,7 @@ export function WorldView({
     };
 
     const pickHouse = (clientX: number, clientY: number) => {
-      if (mapModeRef.current !== 'terrain') return undefined;
+      if (mapModeRef.current !== 'terrain' && mapModeRef.current !== 'farmland') return undefined;
       const habitation = habitationRef.current;
       const group = habitationGroupRef.current;
       if (!habitation || !group || habitation.houses.length === 0) return undefined;
@@ -806,6 +849,8 @@ export function WorldView({
       if (isResetViewKey(event.code)) {
         event.preventDefault();
         pressedKeys.clear();
+        suppressedFocusNonceRef.current = focusRequestRef.current?.nonce ?? null;
+        if (runtime.focusMarker) runtime.focusMarker.visible = false;
         controls.reset();
         return;
       }
@@ -867,7 +912,7 @@ export function WorldView({
         nearViewRef.current = isNear;
         setNearView(isNear);
       }
-      if (isNear && mapModeRef.current !== 'terrain') {
+      if (isNear && mapModeRef.current !== 'terrain' && mapModeRef.current !== 'farmland') {
         mapModeRef.current = 'terrain';
         setMapMode('terrain');
       }
@@ -965,6 +1010,7 @@ export function WorldView({
     const box = new THREE.BoxGeometry(1, 1, 1);
     const terrainMaterial = new THREE.MeshLambertMaterial({ color: 0xffffff });
     const terrain = new THREE.InstancedMesh(box, terrainMaterial, size * size);
+    terrain.name = 'terrain-voxels';
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
 
@@ -1133,18 +1179,22 @@ export function WorldView({
     marker.visible = mapModeRef.current !== 'population';
   }, [overview, world, selectedId]);
 
-  // Population preview is a clean observation layer: hide terrain, water, trees,
-  // people and the selection ring. Returning to any other mode restores them; the
-  // current selection id is untouched and picking resumes on the same instances.
+  // Population preview is a clean observation layer. Farmland keeps the same
+  // terrain and people, but lifts/dims the ground so the field tiles lead.
   useEffect(() => {
     const runtime = runtimeRef.current;
     if (!runtime) return;
     const hidden = mapMode === 'population';
+    const farmland = mapMode === 'farmland';
     const terrain = terrainGroupRef.current;
     if (terrain) terrain.visible = !hidden;
+    const voxels = terrain?.getObjectByName('terrain-voxels') as THREE.InstancedMesh | undefined;
+    if (voxels) (voxels.material as THREE.MeshLambertMaterial).color.set(farmland ? '#c4c9c4' : '#ffffff');
     if (runtime.peopleMesh) runtime.peopleMesh.visible = !hidden;
     if (runtime.marker) runtime.marker.visible = !hidden && runtime.marker.userData.selected === true;
-    if (habitationGroupRef.current) habitationGroupRef.current.visible = !hidden && mapMode === 'terrain';
+    if (habitationGroupRef.current) {
+      habitationGroupRef.current.visible = !hidden && (mapMode === 'terrain' || farmland);
+    }
   }, [mapMode, world, overview]);
 
   // Habitation projection: one low house per registered household (its 3×3
@@ -1171,7 +1221,7 @@ export function WorldView({
     if (!runtime.habitation) {
       const group = new THREE.Group();
       group.name = 'habitation';
-      group.visible = mapModeRef.current === 'terrain';
+      group.visible = mapModeRef.current === 'terrain' || mapModeRef.current === 'farmland';
       runtime.scene.add(group);
       runtime.habitation = {
         world,
@@ -1212,14 +1262,20 @@ export function WorldView({
         layer.fieldCapacity = capacity;
       }
       fieldMesh.count = habitation.fields.length;
+      const farmlandMode = mapMode === 'farmland';
+      const fieldScaleY = farmlandMode ? 5.5 : 2.1;
+      const fieldLift = (0.08 * fieldScaleY) / 2 + 0.005;
       habitation.fields.forEach((field, index) => {
         const p = fieldScenePosition(field, world);
-        dummy.position.set(p.x, p.y + 0.05, p.z);
+        dummy.position.set(p.x, p.y + fieldLift, p.z);
         dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(1, 1, 1);
+        dummy.scale.set(farmlandMode ? 1.02 : 1, fieldScaleY, farmlandMode ? 1.02 : 1);
         dummy.updateMatrix();
         fieldMesh.setMatrixAt(index, dummy.matrix);
-        fieldMesh.setColorAt(index, color.set(fieldStatusColor(field.status)));
+        fieldMesh.setColorAt(
+          index,
+          color.set(farmlandMode ? FARMLAND_FIELD_COLORS[field.status] : fieldStatusColor(field.status))
+        );
       });
       fieldMesh.instanceMatrix.needsUpdate = true;
       if (fieldMesh.instanceColor) fieldMesh.instanceColor.needsUpdate = true;
@@ -1313,7 +1369,70 @@ export function WorldView({
     } else if (layer.ring) {
       layer.ring.visible = false;
     }
-  }, [world, habitation, selectedHouseId]);
+  }, [world, habitation, selectedHouseId, mapMode]);
+
+  // One-shot map focus ("在地图上找到它"): move controls/camera to the target
+  // exactly once per nonce. Later frames never pull the user back after they
+  // orbit, reset or choose a different mode.
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    if (!runtime || !world || !focusRequest) return;
+    if (appliedFocusNonceRef.current === focusRequest.nonce) return;
+    appliedFocusNonceRef.current = focusRequest.nonce;
+    suppressedFocusNonceRef.current = null;
+    if (focusRequest.mapMode && mapModeRef.current !== focusRequest.mapMode) {
+      mapModeRef.current = focusRequest.mapMode;
+      setMapMode(focusRequest.mapMode);
+    }
+    if (!Number.isFinite(focusRequest.x) || !Number.isFinite(focusRequest.z)) return;
+    const { size, heights } = world;
+    const half = size / 2;
+    const gx = Math.max(0, Math.min(size - 1, Math.floor(focusRequest.x)));
+    const gz = Math.max(0, Math.min(size - 1, Math.floor(focusRequest.z)));
+    const sx = focusRequest.x - half;
+    const sz = focusRequest.z - half;
+    const h = heights[gz * size + gx] ?? 0;
+    runtime.controls.target.set(sx, h + 0.35, sz);
+    const distance = Math.min(
+      runtime.controls.maxDistance,
+      Math.max(runtime.controls.minDistance, size * 0.18)
+    );
+    const direction = new THREE.Vector3(0.55, 0.64, 0.58).normalize();
+    runtime.camera.position.copy(runtime.controls.target).addScaledVector(direction, distance);
+    runtime.controls.update();
+  }, [focusRequest, world]);
+
+  // Gold transient marker for a field (in farmland mode) or a settlement
+  // located from the world-progress page. People/houses keep the existing ring.
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    if (!runtime || !world) return;
+    const marker = runtime.focusMarker;
+    if (!marker) return;
+    const req = focusRequest;
+    const suppressed = req !== null && suppressedFocusNonceRef.current === req.nonce;
+    const half = world.size / 2;
+    if (req?.kind === 'field' && req.fieldId && mapMode === 'farmland' && !suppressed) {
+      const field = habitation?.fields.find((item) => item.id === req.fieldId);
+      const house = field ? habitation?.houses.find((item) => item.householdId === field.householdId) : undefined;
+      if (field && !selectedId && (!selectedHouseId || (house !== undefined && selectedHouseId === house.id))) {
+        const p = fieldScenePosition(field, world);
+        marker.position.set(p.x, p.y + 0.3, p.z);
+        marker.scale.setScalar(1.16);
+        marker.visible = true;
+        return;
+      }
+    }
+    if (req?.kind === 'settlement' && mapMode === 'terrain' && !suppressed) {
+      const gx = Math.max(0, Math.min(world.size - 1, Math.floor(req.x)));
+      const gz = Math.max(0, Math.min(world.size - 1, Math.floor(req.z)));
+      marker.position.set(req.x - half, (world.heights[gz * world.size + gx] ?? 0) + 0.35, req.z - half);
+      marker.scale.setScalar(5.8);
+      marker.visible = true;
+      return;
+    }
+    marker.visible = false;
+  }, [focusRequest, mapMode, habitation, selectedId, selectedHouseId, world]);
 
   // Contour preview: marching-squares segments lifted to their real interpolated
   // altitude (elevationMeters / 100 + waterLevel - 1 + 0.06). 100 m lines are
@@ -1468,7 +1587,7 @@ export function WorldView({
         data-habitation-fields={habitation?.fields.length ?? 0}
         data-habitation-tick={habitation?.tick ?? ''}
         data-selected-house={selectedHouseId ?? ''}
-        aria-label="可旋转、平移、缩放、点击人物或房舍、悬停地块查看海拔与气候的方块河谷三维地图；可切换地形、等高线、气象云图、人口分布四种地图预览模式"
+        aria-label="可旋转、平移、缩放、点击人物或房舍、悬停地块查看海拔与气候的方块河谷三维地图；可切换地形、等高线、气象云图、人口分布、耕地五种地图预览模式"
       />
       <div className="world-crosshair" aria-hidden="true" />
       <div ref={tooltipRef} className="world-tooltip" role="status" aria-live="off" />
@@ -1521,7 +1640,12 @@ export function WorldView({
               aria-pressed={active}
               disabled={nearView}
               title={nearView ? '拉远视角后可切换地图预览' : `查看${MAP_MODE_LABELS[mode]}`}
-              onClick={() => setMapMode(mode)}
+              onClick={() => {
+                suppressedFocusNonceRef.current = focusRequestRef.current?.nonce ?? null;
+                if (runtimeRef.current?.focusMarker) runtimeRef.current.focusMarker.visible = false;
+                mapModeRef.current = mode;
+                setMapMode(mode);
+              }}
             >
               {MAP_MODE_LABELS[mode]}
             </button>
@@ -1577,6 +1701,23 @@ export function WorldView({
           </div>
           <div className="legend-note">按每格真实点位计数 · 无人区留白 · 地形与小人已隐藏</div>
         </div>
+      ) : mapMode === 'farmland' ? (
+        <div className="world-legend world-legend-farmland" aria-label="耕地状态图例">
+          <div className="legend-title">耕地 · 按农时着色</div>
+          {FARMLAND_FIELD_LEGEND.map((item) => (
+            <div className="legend-row" key={item.status}>
+              <span
+                className="legend-swatch legend-swatch-farmland"
+                style={{ backgroundColor: item.color }}
+                aria-hidden="true"
+              />
+              {item.label}
+            </div>
+          ))}
+          <div className="legend-note">
+            共 {habitation?.fields.length ?? 0} 块田 · 地块已抬升、底图压暗；金色方框标出刚在地图上找到的田
+          </div>
+        </div>
       ) : (
         <div className="world-legend">
           <div className="legend-row">
@@ -1631,7 +1772,7 @@ export function WorldView({
         <span>
           {mapMode === 'population'
             ? '人口分布模式：点击不选中人物'
-            : mapMode === 'terrain'
+            : mapMode === 'terrain' || mapMode === 'farmland'
               ? '点击小人或房舍打开档案'
               : '拉近拉到地表后回到地形模式'}
         </span>

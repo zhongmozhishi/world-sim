@@ -7,7 +7,8 @@ import type {
   WorldProgressGate,
   WorldProgressMilestone,
   WorldProgressRecent,
-  WorldProgressSlice
+  WorldProgressSlice,
+  WorldRef
 } from './contracts.js';
 import { formatTick, TICKS_PER_DAY } from './calendar.js';
 import type { CivicLedgerReason } from './civ.js';
@@ -93,8 +94,15 @@ export function buildWorldProgress(sim: WorldSimulation, civic: CivicOverview): 
       const gates: WorldProgressGate[] = spec.keys.map((key) => {
         const evidence = leader.stage.evidence.find((item) => item.key === key);
         return evidence
-          ? { key, label: evidence.label, met: evidence.met, detail: evidence.detail }
-          : { key, label: key, met: false, detail: '尚无记录' };
+          ? {
+              key,
+              label: evidence.label,
+              met: evidence.met,
+              detail: evidence.detail,
+              metTick: evidence.metTick ?? null,
+              timeLabel: evidence.timeLabel ?? (evidence.met ? '未记时刻' : '尚未达成')
+            }
+          : { key, label: key, met: false, detail: '尚无记录', metTick: null, timeLabel: '尚无记录' };
       });
       next = {
         to: spec.to,
@@ -109,10 +117,10 @@ export function buildWorldProgress(sim: WorldSimulation, civic: CivicOverview): 
   recent.elapsedTicks = Math.max(0, Math.min(RECENT_WINDOW_TICKS, sim.tick));
   const windowStart = sim.tick - RECENT_WINDOW_TICKS;
   const inWindow = (tick: number) => tick > windowStart && tick <= sim.tick;
-  const firstLedger = new Map<string, { tick: number; amount: number }>();
+  const firstLedger = new Map<string, { tick: number; amount: number; settlementId: string | null }>();
   for (const line of state.ledger) {
     const previous = firstLedger.get(line.reason);
-    if (!previous || line.tick < previous.tick) firstLedger.set(line.reason, { tick: line.tick, amount: line.amount });
+    if (!previous || line.tick < previous.tick) firstLedger.set(line.reason, { tick: line.tick, amount: line.amount, settlementId: line.settlementId });
     if (!inWindow(line.tick)) continue;
     switch (line.reason) {
       case 'harvest':
@@ -164,29 +172,54 @@ export function buildWorldProgress(sim: WorldSimulation, civic: CivicOverview): 
   }
 
   const milestones: WorldProgressMilestone[] = [];
-  const add = (key: string, label: string, tick: number, detail: string) => {
-    milestones.push({ key, label, tick, timeLabel: formatTick(tick), detail });
+  const add = (key: string, label: string, tick: number, detail: string, refs?: WorldRef[]) => {
+    milestones.push({ key, label, tick, timeLabel: formatTick(tick), detail, ...(refs ? { refs } : {}) });
   };
   const firstSettlement = [...sim.settlements].sort(
     (a, b) => a.foundedTick - b.foundedTick || a.id.localeCompare(b.id)
   )[0];
   if (firstSettlement) {
-    add('settlement', '最早聚落留下记录', firstSettlement.foundedTick, `${firstSettlement.name}（${firstSettlement.id}）`);
+    add('settlement', '最早聚落留下记录', firstSettlement.foundedTick, `${firstSettlement.name}（${firstSettlement.id}）`, [
+      { kind: 'settlement', id: firstSettlement.id, label: firstSettlement.name }
+    ]);
   }
   for (const [reason, meta] of Object.entries(MILESTONE_TEXT) as Array<[CivicLedgerReason, { key: string; label: string }]>) {
     const line = firstLedger.get(reason);
     if (!line) continue;
     const unit = reason === 'reward' ? '工时' : '份';
-    add(meta.key, meta.label, line.tick, `${line.amount} ${unit}`);
+    const refs: WorldRef[] = [];
+    const settlement = sim.settlements.find((item) => item.id === line.settlementId);
+    if (settlement) refs.push({ kind: 'settlement', id: settlement.id, label: settlement.name });
+    add(meta.key, meta.label, line.tick, `${line.amount} ${unit}`, refs);
   }
-  if (firstDefault) add('default', '第一笔借粮逾期', firstDefault.tick, `未还 ${firstDefault.amount} 份`);
+  if (firstDefault) {
+    const debt = state.debts.find((item) => item.status === 'defaulted' && item.settledTick === firstDefault!.tick && item.amount === firstDefault!.amount);
+    const refs: WorldRef[] = [];
+    if (debt) {
+      const settlement = sim.settlements.find((item) => item.id === debt.settlementId);
+      if (settlement) refs.push({ kind: 'settlement', id: settlement.id, label: settlement.name });
+      refs.push({ kind: 'household', id: debt.debtorHouseholdId, label: debt.debtorHouseholdId });
+      refs.push({ kind: 'household', id: debt.creditorHouseholdId, label: debt.creditorHouseholdId });
+    }
+    add('default', '第一笔借粮逾期', firstDefault.tick, `未还 ${firstDefault.amount} 份`, refs.length ? refs : undefined);
+  }
   if (firstAuthority) {
-    const name = sim.people.find((person) => person.id === firstAuthority!.mediatorId)?.name ?? firstAuthority.mediatorId;
-    add('authority', '首位裁断者留下记录', firstAuthority.tick, name);
+    const person = sim.people.find((item) => item.id === firstAuthority!.mediatorId);
+    const name = person?.name ?? firstAuthority.mediatorId;
+    const authority = state.authorities.find((item) => item.mediatorId === firstAuthority!.mediatorId && item.sinceTick === firstAuthority!.tick);
+    const refs: WorldRef[] = [{ kind: 'person', id: firstAuthority.mediatorId, label: name }];
+    const settlement = sim.settlements.find((item) => item.id === authority?.settlementId);
+    if (settlement) refs.push({ kind: 'settlement', id: settlement.id, label: settlement.name });
+    add('authority', '首位裁断者留下记录', firstAuthority.tick, name, refs);
   }
   if (firstFulfilled) {
-    const name = sim.people.find((person) => person.id === firstFulfilled!.personId)?.name ?? firstFulfilled.personId;
-    add('bondFulfilled', '首笔债劳抵满', firstFulfilled.tick, `${name} · ${firstFulfilled.rewardedHours} 工时`);
+    const person = sim.people.find((item) => item.id === firstFulfilled!.personId);
+    const name = person?.name ?? firstFulfilled.personId;
+    const bond = state.bonds.find((item) => item.personId === firstFulfilled!.personId && item.endedTick === firstFulfilled!.tick && item.remainingHours === 0);
+    const refs: WorldRef[] = [{ kind: 'person', id: firstFulfilled.personId, label: name }];
+    const settlement = sim.settlements.find((item) => item.id === bond?.settlementId);
+    if (settlement) refs.push({ kind: 'settlement', id: settlement.id, label: settlement.name });
+    add('bondFulfilled', '首笔债劳抵满', firstFulfilled.tick, `${name} · ${firstFulfilled.rewardedHours} 工时`, refs);
   }
   // 第四阶段：运行时婚配与出生也会在史册上留下第一笔。旧快照没有这类记录时自然不出现。
   const firstPartnership = sim.people
@@ -197,15 +230,17 @@ export function buildWorldProgress(sim: WorldSimulation, civic: CivicOverview): 
     )
     .sort((a, b) => a.tick - b.tick || a.personId.localeCompare(b.personId))[0];
   if (firstPartnership) {
-    const names = sim.people
-      .filter((person) => person.relations.some((r) => r.kind === 'partner' && r.sinceTick === firstPartnership.tick))
-      .map((person) => person.name);
-    add('partnership', '第一对伴侣结成', firstPartnership.tick, names.join('、') || `第 ${firstPartnership.tick} tick`);
+    const partners = sim.people.filter((person) =>
+      person.relations.some((r) => r.kind === 'partner' && r.sinceTick === firstPartnership.tick)
+    );
+    const names = partners.map((person) => person.name);
+    const refs: WorldRef[] = partners.map((person) => ({ kind: 'person', id: person.id, label: person.name }));
+    add('partnership', '第一对伴侣结成', firstPartnership.tick, names.join('、') || `第 ${firstPartnership.tick} tick`, refs.length ? refs : undefined);
   }
   const firstBorn = sim.people
     .filter((person) => person.birthTick >= 0)
     .sort((a, b) => a.birthTick - b.birthTick || a.id.localeCompare(b.id))[0];
-  if (firstBorn) add('birth', '第一个新生孩子出生', firstBorn.birthTick, firstBorn.name);
+  if (firstBorn) add('birth', '第一个新生孩子出生', firstBorn.birthTick, firstBorn.name, [{ kind: 'person', id: firstBorn.id, label: firstBorn.name }]);
   milestones.sort((a, b) => a.tick - b.tick);
 
   return { tick: sim.tick, revision: sim.revision, leader, distribution, next, milestones, recent };

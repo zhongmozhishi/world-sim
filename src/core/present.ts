@@ -11,6 +11,8 @@ import { MATERIAL_IDS, MATERIAL_LABELS, OUTFIT_SPECS, outfitProtection } from '.
 import { formatTick } from './calendar.js';
 import { coldLossPerHour } from './climate.js';
 import { geneticModifiers } from './genetics.js';
+import { BASE_CARRY_CAPACITY, TOOL_SPECS, carryCapacity, foodRoom, toolWeight } from './items.js';
+import type { LivelihoodState, PersonalTool } from './livelihood.js';
 import { occupationOf } from './occupation.js';
 import type { WorldSimulation } from './simulation.js';
 
@@ -233,6 +235,60 @@ export function buildPersonTags(sim: WorldSimulation, person: Person): PersonTag
   return tags;
 }
 
+type PersonNowCarry = NonNullable<PersonNowView['carry']>;
+type PersonNowTool = NonNullable<PersonNowView['tools']>[number];
+
+/**
+ * 「随身」的工具与负重读数（只读派生，活人死人都照实投影）。
+ * 旧快照或手搓 sim 可能没有 livelihood / tools 表：那时按空手、基础容量 18 兜底，不抛错。
+ * 工具只列耐久 > 0 的；未知 kind 用原名、重量按 0 容错。负重口径以 items.ts 的 helper 为准。
+ */
+function buildPersonNowCarry(
+  sim: WorldSimulation,
+  person: Person
+): { carry: PersonNowCarry; tools: PersonNowTool[] } {
+  const liv = (sim.civ as { livelihood?: LivelihoodState } | undefined)?.livelihood;
+  const rawTools = (liv as { tools?: Record<string, PersonalTool[]> } | undefined)?.tools?.[person.id];
+  const owned = Array.isArray(rawTools) ? rawTools : [];
+  const tools: PersonNowTool[] = [];
+  for (const tool of owned) {
+    if (!tool || typeof tool !== 'object' || !(tool.durability > 0)) continue;
+    const spec = TOOL_SPECS[tool.kind];
+    tools.push({
+      kind: tool.kind,
+      label: spec?.label ?? tool.kind,
+      durability: tool.durability,
+      maxDurability:
+        typeof tool.maxDurability === 'number' && Number.isFinite(tool.maxDurability)
+          ? tool.maxDurability
+          : tool.durability,
+      weight: spec?.weight ?? 0
+    });
+  }
+  const food = Number.isFinite(person.carryingFood) ? person.carryingFood : 0;
+  let tw = 0;
+  let cap = BASE_CARRY_CAPACITY;
+  let room = BASE_CARRY_CAPACITY;
+  const hasToolTable = !!liv && !!liv.tools && typeof liv.tools === 'object';
+  if (liv && hasToolTable) {
+    tw = toolWeight(liv, person.id);
+    cap = carryCapacity(liv, person.id);
+    room = foodRoom(liv, person.id);
+  }
+  // helper 是派生口径的唯一来源；若旧数据让某个读数不是有限数，再退回按已列工具现算。
+  if (!Number.isFinite(tw)) tw = tools.reduce((sum, tool) => sum + tool.weight, 0);
+  if (!Number.isFinite(cap)) {
+    cap =
+      BASE_CARRY_CAPACITY +
+      tools.reduce((sum, tool) => sum + (TOOL_SPECS[tool.kind]?.capacityBonus ?? 0), 0);
+  }
+  if (!Number.isFinite(room)) room = Math.max(0, cap - tw);
+  return {
+    tools,
+    carry: { food, foodRoom: room, toolWeight: tw, capacity: cap, load: food + tw }
+  };
+}
+
 /**
  * Project one person's living state from fields already in memory. Read-only:
  * never advance time, write a person, materialise a stock entry or call RNG.
@@ -288,6 +344,7 @@ export function buildPersonNowView(sim: WorldSimulation, person: Person): Person
 
   const alive = person.alive;
   const job = occupationOf(sim, person.id);
+  const { carry, tools } = buildPersonNowCarry(sim, person);
   return {
     tick: sim.tick,
     timeLabel: formatTick(sim.tick),
@@ -328,6 +385,8 @@ export function buildPersonNowView(sim: WorldSimulation, person: Person): Person
         ? { item: outfitEntry.item, label: OUTFIT_SPECS[outfitEntry.item]?.label ?? outfitEntry.item, condition: outfitEntry.condition, protection }
         : null
     },
+    carry,
+    tools,
     vitals: alive ? { satiety: round1(person.satiety), thirst: round1(person.thirst), health: round1(person.health) } : null,
     hourly: alive
       ? {

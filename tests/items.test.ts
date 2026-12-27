@@ -441,11 +441,24 @@ describe('adaptationHour: learning the craft by doing (L06 +25 xp)', () => {
 });
 
 describe('tools: specs, grant, use, break', () => {
-  it('pins TOOL_SPECS costs and durability', () => {
+  it('pins TOOL_SPECS costs, durability, weight and basket capacity', () => {
     expect(TOOL_SPECS).toEqual({
-      stoneAxe: { label: '石斧', cost: { fiber: 0, wood: 2, stone: 1, clay: 0 }, maxDurability: 24 },
-      stoneHoe: { label: '石锄', cost: { fiber: 0, wood: 1, stone: 2, clay: 0 }, maxDurability: 30 },
-      spear: { label: '石矛', cost: { fiber: 0, wood: 1, stone: 1, clay: 0 }, maxDurability: 24 }
+      stoneAxe: { label: '石斧', cost: { fiber: 0, wood: 2, stone: 1, clay: 0 }, maxDurability: 24, weight: 2 },
+      stoneHoe: { label: '石锄', cost: { fiber: 0, wood: 1, stone: 2, clay: 0 }, maxDurability: 30, weight: 2 },
+      spear: { label: '石矛', cost: { fiber: 0, wood: 1, stone: 1, clay: 0 }, maxDurability: 24, weight: 1 },
+      bow: { label: '弓', cost: { fiber: 2, wood: 2, stone: 0, clay: 0 }, maxDurability: 30, weight: 1 },
+      diggingStick: { label: '挖掘棒', cost: { fiber: 0, wood: 2, stone: 0, clay: 0 }, maxDurability: 30, weight: 1 },
+      basket: {
+        label: '背篓',
+        cost: { fiber: 5, wood: 1, stone: 0, clay: 0 },
+        maxDurability: 40,
+        weight: 1,
+        capacityBonus: 6
+      },
+      fishHook: { label: '鱼钩', cost: { fiber: 1, wood: 0, stone: 1, clay: 0 }, maxDurability: 30, weight: 0 },
+      fishingNet: { label: '渔网', cost: { fiber: 5, wood: 1, stone: 0, clay: 0 }, maxDurability: 20, weight: 2 },
+      boneNeedle: { label: '骨针', cost: { fiber: 1, wood: 0, stone: 1, clay: 0 }, maxDurability: 24, weight: 0 },
+      adze: { label: '石凿', cost: { fiber: 0, wood: 1, stone: 2, clay: 0 }, maxDurability: 24, weight: 1 }
     });
   });
 
@@ -698,7 +711,7 @@ describe('huntHour: only free adult hunters hunt, using CON + F02 and an optiona
 });
 
 describe('craftToolsHour: artisans equip their own household from household materials', () => {
-  it('follows the priority hunter→spear, farmer(with field)→hoe, artisan/laborer→axe and stops when all are equipped', () => {
+  it('follows the priority hunter→bow→spear, farmer(with field)→hoe, artisan→adze→axe and stops when all are equipped', () => {
     const g = testHousehold(3);
     const { sim, household, adults } = g;
     const [artisan, hunter, farmer] = adults;
@@ -710,49 +723,73 @@ describe('craftToolsHour: artisans equip their own household from household mate
     Object.assign(stock, { fiber: 2, wood: 10, stone: 10, clay: 1 });
     const ledgerSeq = sim.civ.livelihood.ledgerSeq;
 
+    // 1. 猎户缺弓：先做弓（纤维 2 木 2）。
     expect(craftToolsHour(sim, artisan, 400)).toBe(true);
-    const spear = getTool(sim, hunter.id, 'spear')!;
-    expect(spear).toEqual({
-      id: 'TL1', kind: 'spear', durability: 24, maxDurability: 24, madeTick: 400, madeBy: artisan.id
+    const bow = getTool(sim, hunter.id, 'bow')!;
+    expect(bow).toMatchObject({
+      id: 'TL1', kind: 'bow', durability: 30, maxDurability: 30, madeTick: 400, madeBy: artisan.id
     });
-    expect(getTool(sim, farmer.id, 'stoneHoe')).toBeUndefined();
-    expect(getTool(sim, artisan.id, 'stoneAxe')).toBeUndefined();
-    expect(stock.wood).toBe(9);
+    expect(getTool(sim, hunter.id, 'spear')).toBeUndefined();
+    expect(stock.fiber).toBe(0);
+    expect(stock.wood).toBe(8);
+    expect(stock.stone).toBe(10);
+    expect(ledgerOf(sim)[0].note).toContain('弓');
+    expect(ledgerOf(sim)[0].note).toContain(hunter.name);
+
+    // 2. 猎户有弓后缺矛（木 1 石 1）。
+    expect(craftToolsHour(sim, artisan, 401)).toBe(true);
+    const spear = getTool(sim, hunter.id, 'spear')!;
+    expect(spear).toMatchObject({
+      id: 'TL2', kind: 'spear', durability: 24, maxDurability: 24, madeTick: 401, madeBy: artisan.id
+    });
+    expect(stock.wood).toBe(7);
     expect(stock.stone).toBe(9);
-    expect(ledgerOf(sim)).toHaveLength(1);
+    expect(ledgerOf(sim)).toHaveLength(2);
     expect(ledgerOf(sim)[0]).toMatchObject({
       id: `LL${ledgerSeq + 1}`, tick: 400, settlementId: g.settlement.id, householdId: household.id, kind: 'craft'
     });
-    expect(ledgerOf(sim)[0].note).toContain(artisan.name);
-    expect(ledgerOf(sim)[0].note).toContain('石矛');
-    expect(ledgerOf(sim)[0].note).toContain(hunter.name);
+    expect(ledgerOf(sim)[1].note).toContain(artisan.name);
+    expect(ledgerOf(sim)[1].note).toContain('石矛');
+    expect(ledgerOf(sim)[1].note).toContain(hunter.name);
 
-    expect(craftToolsHour(sim, artisan, 401)).toBe(true);
-    const hoe = getTool(sim, farmer.id, 'stoneHoe')!;
-    expect(hoe).toMatchObject({ id: 'TL2', kind: 'stoneHoe', durability: 30, maxDurability: 30, madeTick: 401, madeBy: artisan.id });
-    expect(stock.wood).toBe(8);
-    expect(stock.stone).toBe(7);
-    expect(ledgerOf(sim)[1].note).toContain('石锄');
-    expect(ledgerOf(sim)[1].note).toContain(farmer.name);
-
+    // 3. 有田户的农人缺锄（木 1 石 2）。
     expect(craftToolsHour(sim, artisan, 402)).toBe(true);
-    const axe = getTool(sim, artisan.id, 'stoneAxe')!;
-    expect(axe).toMatchObject({ id: 'TL3', kind: 'stoneAxe', durability: 24, maxDurability: 24, madeTick: 402, madeBy: artisan.id });
+    const hoe = getTool(sim, farmer.id, 'stoneHoe')!;
+    expect(hoe).toMatchObject({ id: 'TL3', kind: 'stoneHoe', durability: 30, maxDurability: 30, madeTick: 402, madeBy: artisan.id });
     expect(stock.wood).toBe(6);
-    expect(stock.stone).toBe(6);
-    expect(ledgerOf(sim)[2].note).toContain('石斧');
+    expect(stock.stone).toBe(7);
+    expect(ledgerOf(sim)[2].note).toContain('石锄');
+    expect(ledgerOf(sim)[2].note).toContain(farmer.name);
 
-    // 每户每人同类一件：三人都已齐备 → 第四隙无动作、不扣料、不写账。
-    expect(craftToolsHour(sim, artisan, 403)).toBe(false);
-    expect(stock).toEqual({ fiber: 2, wood: 6, stone: 6, clay: 1 });
-    expect(ledgerOf(sim)).toHaveLength(3);
-    expect(sim.civ.livelihood.seq).toBe(3);
-    expect(sim.civ.livelihood.tools[artisan.id]).toHaveLength(1);
-    expect(sim.civ.livelihood.tools[hunter.id]).toHaveLength(1);
+    // 4. 匠人自己缺石凿（木 1 石 2）：此时手里还没有凿，不省料。
+    expect(craftToolsHour(sim, artisan, 403)).toBe(true);
+    const adze = getTool(sim, artisan.id, 'adze')!;
+    expect(adze).toMatchObject({ id: 'TL4', kind: 'adze', durability: 24, maxDurability: 24, madeTick: 403, madeBy: artisan.id });
+    expect(stock.wood).toBe(5);
+    expect(stock.stone).toBe(5);
+    expect(ledgerOf(sim)[3].note).toContain('石凿');
+
+    // 5. 匠人缺斧：已有石凿，木料 2→1（实付木 1 石 1），斧成后石凿 24→23。
+    expect(craftToolsHour(sim, artisan, 404)).toBe(true);
+    const axe = getTool(sim, artisan.id, 'stoneAxe')!;
+    expect(axe).toMatchObject({ id: 'TL5', kind: 'stoneAxe', durability: 24, maxDurability: 24, madeTick: 404, madeBy: artisan.id });
+    expect(stock.wood).toBe(4);
+    expect(stock.stone).toBe(4);
+    expect(ledgerOf(sim)[4].note).toContain('石斧');
+    expect(ledgerOf(sim)[4].note).toContain(artisan.name);
+    expect(adze.durability).toBe(23);
+
+    // 每户每人同类一件：三人都已齐备 → 下一隙无动作、不扣料、不写账。
+    expect(craftToolsHour(sim, artisan, 405)).toBe(false);
+    expect(stock).toEqual({ fiber: 0, wood: 4, stone: 4, clay: 1 });
+    expect(ledgerOf(sim)).toHaveLength(5);
+    expect(sim.civ.livelihood.seq).toBe(5);
+    expect(sim.civ.livelihood.tools[artisan.id]).toHaveLength(2);
+    expect(sim.civ.livelihood.tools[hunter.id]).toHaveLength(2);
     expect(sim.civ.livelihood.tools[farmer.id]).toHaveLength(1);
   });
 
-  it('does not hoard duplicates: two hunters each get one spear, then no more spears are made', () => {
+  it('does not hoard duplicates: two hunters each get one bow and one spear, then it moves on to the artisan', () => {
     const g = testHousehold(4);
     const { sim, household, adults } = g;
     const [artisan, h1, h2] = adults;
@@ -760,18 +797,29 @@ describe('craftToolsHour: artisans equip their own household from household mate
     giveJob(sim, h1, 'hunter');
     giveJob(sim, h2, 'hunter');
     const stock = stockFor(sim.civ.adaptation, household.id);
-    Object.assign(stock, { wood: 20, stone: 20 });
+    Object.assign(stock, { fiber: 4, wood: 20, stone: 20 });
 
+    // 弓是第 1 优先级：两名猎户先各得一张弓，再各得一支矛。
     expect(craftToolsHour(sim, artisan, 410)).toBe(true);
-    expect(getTool(sim, h1.id, 'spear')?.id).toBe('TL1');
+    expect(getTool(sim, h1.id, 'bow')?.id).toBe('TL1');
     expect(craftToolsHour(sim, artisan, 411)).toBe(true);
-    expect(getTool(sim, h2.id, 'spear')?.id).toBe('TL2');
+    expect(getTool(sim, h2.id, 'bow')?.id).toBe('TL2');
     expect(craftToolsHour(sim, artisan, 412)).toBe(true);
-    // 两个猎户都有矛了：接下来才是匠人自己的石斧。
-    expect(getTool(sim, artisan.id, 'stoneAxe')?.id).toBe('TL3');
-    expect(sim.civ.livelihood.tools[h1.id]).toHaveLength(1);
-    expect(sim.civ.livelihood.tools[h2.id]).toHaveLength(1);
-    expect(ledgerOf(sim).map((l) => l.kind)).toEqual(['craft', 'craft', 'craft']);
+    expect(getTool(sim, h1.id, 'spear')?.id).toBe('TL3');
+    expect(craftToolsHour(sim, artisan, 413)).toBe(true);
+    expect(getTool(sim, h2.id, 'spear')?.id).toBe('TL4');
+    // 两个猎户都齐了：接下来才是匠人自己的石凿、石斧（石斧省 1 木）。
+    expect(craftToolsHour(sim, artisan, 414)).toBe(true);
+    expect(getTool(sim, artisan.id, 'adze')?.id).toBe('TL5');
+    expect(craftToolsHour(sim, artisan, 415)).toBe(true);
+    expect(getTool(sim, artisan.id, 'stoneAxe')?.id).toBe('TL6');
+    expect(sim.civ.livelihood.tools[h1.id].map((t) => t.kind)).toEqual(['bow', 'spear']);
+    expect(sim.civ.livelihood.tools[h2.id].map((t) => t.kind)).toEqual(['bow', 'spear']);
+    expect(getTool(sim, artisan.id, 'adze')?.durability).toBe(23);
+    expect(stock).toMatchObject({ fiber: 0, wood: 12, stone: 15 });
+    expect(ledgerOf(sim).map((l) => l.kind)).toEqual(['craft', 'craft', 'craft', 'craft', 'craft', 'craft']);
+    // 全员齐备：不再做第 7 件。
+    expect(craftToolsHour(sim, artisan, 416)).toBe(false);
   });
 
   it('only builds a hoe for a farmer when the household actually holds a field', () => {
@@ -783,19 +831,29 @@ describe('craftToolsHour: artisans equip their own household from household mate
     const stock = stockFor(sim.civ.adaptation, household.id);
     Object.assign(stock, { wood: 10, stone: 10 });
 
-    // 户里没田：先给匠人自己打斧，而不是给农人做锄。
+    // 户里没田：这户的农人不在锄的候选里；先给匠人自己做凿（木 1 石 2）。
     expect(craftToolsHour(sim, artisan, 420)).toBe(true);
+    expect(getTool(sim, artisan.id, 'adze')?.id).toBe('TL1');
     expect(getTool(sim, farmer.id, 'stoneHoe')).toBeUndefined();
-    expect(getTool(sim, artisan.id, 'stoneAxe')?.id).toBe('TL1');
-    expect(stock.wood).toBe(8);
-    expect(stock.stone).toBe(9);
+    expect(stock.wood).toBe(9);
+    expect(stock.stone).toBe(8);
 
-    // 有了田：下一隙给农人做锄。
-    addField(g, 'F9002');
+    // 下一隙匠人给自己打斧（有凿省 1 木：木 1 石 1），仍不给没田的农人做锄。
     expect(craftToolsHour(sim, artisan, 421)).toBe(true);
-    expect(getTool(sim, farmer.id, 'stoneHoe')?.id).toBe('TL2');
-    expect(stock.wood).toBe(7);
+    expect(getTool(sim, artisan.id, 'stoneAxe')?.id).toBe('TL2');
+    expect(getTool(sim, farmer.id, 'stoneHoe')).toBeUndefined();
+    expect(stock.wood).toBe(8);
     expect(stock.stone).toBe(7);
+
+    // 粮农没有别的缺项：不采料（没传 gatherer）、不改库存。
+    expect(craftToolsHour(sim, artisan, 422)).toBe(false);
+
+    // 有了田：下一隙给农人做锄。此时匠人拿着石凿，锄的木 1 也被省成 0（只扣石 2）。
+    addField(g, 'F9002');
+    expect(craftToolsHour(sim, artisan, 423)).toBe(true);
+    expect(getTool(sim, farmer.id, 'stoneHoe')?.id).toBe('TL3');
+    expect(stock.wood).toBe(8);
+    expect(stock.stone).toBe(5);
   });
 
   it('does nothing at all when materials are short: no partial charges, no gathering, no ledger', () => {
@@ -807,22 +865,32 @@ describe('craftToolsHour: artisans equip their own household from household mate
     const stock = stockFor(sim.civ.adaptation, household.id);
     Object.assign(stock, { fiber: 0, wood: 1, stone: 0, clay: 0 });
 
-    // 缺石：矛要木 1 石 1，差 1 石 → 不动库存、不发工具、不写账、不采料。
+    // 首选需求是猎户的弓（纤维 2 木 2）：两样都不够 → 不动库存、不发工具、不写账、不采料。
     expect(craftToolsHour(sim, artisan, 430)).toBe(false);
     expect(stock).toEqual({ fiber: 0, wood: 1, stone: 0, clay: 0 });
     expect(sim.civ.livelihood.tools).toEqual({});
     expect(ledgerOf(sim)).toHaveLength(0);
     expect(sim.civ.adaptation.ledger).toHaveLength(0);
 
-    // 补齐最后 1 石正好够矛：只发给猎户；下一隙缺斧的料（木 2 石 1）不够 → false，库存保持 0。
-    stock.stone = 1;
-    expect(craftToolsHour(sim, artisan, 431)).toBe(true);
-    expect(getTool(sim, hunter.id, 'spear')?.id).toBe('TL1');
+    // 纤维够了、木还差 1：仍然一料不扣、什么都不做。
+    stock.fiber = 2;
+    expect(craftToolsHour(sim, artisan, 431)).toBe(false);
+    expect(stock).toEqual({ fiber: 2, wood: 1, stone: 0, clay: 0 });
+    expect(sim.civ.livelihood.tools).toEqual({});
+    expect(ledgerOf(sim)).toHaveLength(0);
+
+    // 补齐最后 1 木正好够弓：只发给猎户，库存正好清空。
+    stock.wood = 2;
+    expect(craftToolsHour(sim, artisan, 432)).toBe(true);
+    expect(getTool(sim, hunter.id, 'bow')?.id).toBe('TL1');
+    expect(getTool(sim, hunter.id, 'spear')).toBeUndefined();
     expect(stock).toEqual({ fiber: 0, wood: 0, stone: 0, clay: 0 });
     expect(ledgerOf(sim)).toHaveLength(1);
 
-    expect(craftToolsHour(sim, artisan, 432)).toBe(false);
+    // 下一隙猎户缺矛（木 1 石 1），库存仍为空 → false，不跳去做别的。
+    expect(craftToolsHour(sim, artisan, 433)).toBe(false);
     expect(stock).toEqual({ fiber: 0, wood: 0, stone: 0, clay: 0 });
+    expect(getTool(sim, hunter.id, 'spear')).toBeUndefined();
     expect(getTool(sim, artisan.id, 'stoneAxe')).toBeUndefined();
     expect(ledgerOf(sim)).toHaveLength(1);
   });
@@ -834,25 +902,26 @@ describe('craftToolsHour: artisans equip their own household from household mate
     giveJob(sim, artisan, 'artisan');
     giveJob(sim, hunter, 'hunter');
     const stock = stockFor(sim.civ.adaptation, household.id);
-    Object.assign(stock, { fiber: 0, wood: 1, stone: 0, clay: 0 });
+    Object.assign(stock, { fiber: 2, wood: 1, stone: 0, clay: 0 });
     const calls: string[] = [];
     const gather = (_sim: WorldSimulation, householdId: string, material: string, actor?: Person): boolean => {
       calls.push(`${householdId}:${material}:${actor?.id}`);
-      return material === 'stone';
+      return material === 'wood';
     };
 
-    // 矛要木 1 石 1：木够了，只缺石 → 让匠人去弄石，这隙没做成矛。
+    // 弓要纤维 2 木 2：纤维够了，只缺木 → 让匠人去弄木，这隙没做成弓。
     expect(craftToolsHour(sim, artisan, 433, gather)).toBe(true);
-    expect(calls).toEqual([`${household.id}:stone:${artisan.id}`]);
+    expect(calls).toEqual([`${household.id}:wood:${artisan.id}`]);
     expect(sim.civ.livelihood.tools).toEqual({});
     expect(ledgerOf(sim)).toHaveLength(0);
-    expect(stock).toEqual({ fiber: 0, wood: 1, stone: 0, clay: 0 });
+    expect(stock).toEqual({ fiber: 2, wood: 1, stone: 0, clay: 0 });
 
-    // 木石都缺：按用料表顺序先问木（采不到 false），再问石（采到了 true）→ 这一隙花在采石上。
+    // 纤维、木都缺：按用料表顺序先问纤维（采不到 false），再问木（采到了 true）→ 这一隙花在采木上。
+    stock.fiber = 0;
     stock.wood = 0;
     calls.length = 0;
     expect(craftToolsHour(sim, artisan, 434, gather)).toBe(true);
-    expect(calls).toEqual([`${household.id}:wood:${artisan.id}`, `${household.id}:stone:${artisan.id}`]);
+    expect(calls).toEqual([`${household.id}:fiber:${artisan.id}`, `${household.id}:wood:${artisan.id}`]);
     expect(sim.civ.livelihood.tools).toEqual({});
 
     // 采不到就返回 false，库存/工具/账都不动。
@@ -864,7 +933,7 @@ describe('craftToolsHour: artisans equip their own household from household mate
     expect(ledgerOf(sim)).toHaveLength(0);
   });
 
-  it('真实采集器：匠人先采木、再采石，补齐后这一隙真做出石矛；石矛做好才做自己的石斧', () => {
+  it('真实采集器：匠人先为弓采纤维、木，做出弓再采木、石做矛，最后做自己的石凿和石斧', () => {
     const g = testHousehold(2);
     const { sim, settlement, household, adults } = g;
     const [artisan, hunter] = adults;
@@ -875,35 +944,63 @@ describe('craftToolsHour: artisans equip their own household from household mate
     const cx = Math.floor(settlement.x);
     const cz = Math.floor(settlement.z);
     // testHousehold 把半径 8 全弄成了水；只留一格林地（木）和一格岩地（石）。
+    // 中心格在 testHousehold 里已是草地（纤维）。
     rewriteCell(sim, cx + 1, cz, { land: true, biome: 2, waterDist: 3 });
     rewriteCell(sim, cx, cz + 1, { land: true, biome: 4, waterDist: 3 });
 
-    // 矛：木 1 石 1。第 1 隙采木，第 2 隙采石，第 3 隙才做矛。
+    // 弓：纤维 2 木 2。第 1、2 隙采纤维，第 3、4 隙采木，第 5 隙才做出弓。
     expect(craftToolsHour(sim, artisan, 460, gatherOneMaterial)).toBe(true);
-    expect(stock).toEqual({ fiber: 0, wood: 1, stone: 0, clay: 0 });
-    expect(getTool(sim, hunter.id, 'spear')).toBeUndefined();
+    expect(stock).toEqual({ fiber: 1, wood: 0, stone: 0, clay: 0 });
     expect(craftToolsHour(sim, artisan, 461, gatherOneMaterial)).toBe(true);
-    expect(stock).toEqual({ fiber: 0, wood: 1, stone: 1, clay: 0 });
-    expect(getTool(sim, hunter.id, 'spear')).toBeUndefined();
+    expect(stock).toEqual({ fiber: 2, wood: 0, stone: 0, clay: 0 });
     expect(craftToolsHour(sim, artisan, 462, gatherOneMaterial)).toBe(true);
-    expect(getTool(sim, hunter.id, 'spear')?.id).toBe('TL1');
+    expect(stock).toEqual({ fiber: 2, wood: 1, stone: 0, clay: 0 });
+    expect(craftToolsHour(sim, artisan, 463, gatherOneMaterial)).toBe(true);
+    expect(stock).toEqual({ fiber: 2, wood: 2, stone: 0, clay: 0 });
+    expect(getTool(sim, hunter.id, 'spear')).toBeUndefined();
+    expect(craftToolsHour(sim, artisan, 464, gatherOneMaterial)).toBe(true);
+    expect(getTool(sim, hunter.id, 'bow')?.id).toBe('TL1');
     expect(stock).toEqual({ fiber: 0, wood: 0, stone: 0, clay: 0 });
+    expect(getTool(sim, hunter.id, 'spear')).toBeUndefined();
     expect(ledgerOf(sim).filter((l) => l.kind === 'craft')).toHaveLength(1);
 
-    // 斧：木 2 石 1 → 采木、采木、采石、做斧。
-    for (const T of [463, 464, 465]) {
-      expect(craftToolsHour(sim, artisan, T, gatherOneMaterial)).toBe(true);
-      expect(getTool(sim, artisan.id, 'stoneAxe')).toBeUndefined();
-    }
-    expect(stock).toEqual({ fiber: 0, wood: 2, stone: 1, clay: 0 });
+    // 矛：木 1 石 1 → 下一隙采木、再采石、再一隙做矛。
+    expect(craftToolsHour(sim, artisan, 465, gatherOneMaterial)).toBe(true);
+    expect(stock).toEqual({ fiber: 0, wood: 1, stone: 0, clay: 0 });
     expect(craftToolsHour(sim, artisan, 466, gatherOneMaterial)).toBe(true);
-    expect(getTool(sim, artisan.id, 'stoneAxe')?.id).toBe('TL2');
+    expect(stock).toEqual({ fiber: 0, wood: 1, stone: 1, clay: 0 });
+    expect(getTool(sim, hunter.id, 'spear')).toBeUndefined();
+    expect(craftToolsHour(sim, artisan, 467, gatherOneMaterial)).toBe(true);
+    expect(getTool(sim, hunter.id, 'spear')?.id).toBe('TL2');
+    expect(stock).toEqual({ fiber: 0, wood: 0, stone: 0, clay: 0 });
+    expect(ledgerOf(sim).filter((l) => l.kind === 'craft')).toHaveLength(2);
+
+    // 石凿：木 1 石 2 → 采木、采石、采石、做凿。
+    for (const T of [468, 469, 470]) {
+      expect(craftToolsHour(sim, artisan, T, gatherOneMaterial)).toBe(true);
+      expect(getTool(sim, artisan.id, 'adze')).toBeUndefined();
+    }
+    expect(stock).toEqual({ fiber: 0, wood: 1, stone: 2, clay: 0 });
+    expect(craftToolsHour(sim, artisan, 471, gatherOneMaterial)).toBe(true);
+    expect(getTool(sim, artisan.id, 'adze')?.id).toBe('TL3');
     expect(stock).toEqual({ fiber: 0, wood: 0, stone: 0, clay: 0 });
 
-    // 两人都有工具了：下一隙不再采料，返回 false。
-    expect(craftToolsHour(sim, artisan, 467, gatherOneMaterial)).toBe(false);
+    // 石斧：木 2 石 1，但匠人手里有石凿 → 实付木 1 石 1（再生效 1 木）→ 采木、采石、做斧。
+    expect(craftToolsHour(sim, artisan, 472, gatherOneMaterial)).toBe(true);
+    expect(stock).toEqual({ fiber: 0, wood: 1, stone: 0, clay: 0 });
+    expect(craftToolsHour(sim, artisan, 473, gatherOneMaterial)).toBe(true);
+    expect(stock).toEqual({ fiber: 0, wood: 1, stone: 1, clay: 0 });
+    expect(getTool(sim, artisan.id, 'stoneAxe')).toBeUndefined();
+    expect(craftToolsHour(sim, artisan, 474, gatherOneMaterial)).toBe(true);
+    expect(getTool(sim, artisan.id, 'stoneAxe')?.id).toBe('TL4');
     expect(stock).toEqual({ fiber: 0, wood: 0, stone: 0, clay: 0 });
-    expect(sim.civ.adaptation.ledger.filter((l) => l.kind === 'gather')).toHaveLength(5);
+    expect(getTool(sim, artisan.id, 'adze')?.durability).toBe(23);
+
+    // 两人都有工具了：下一隙不再采料，返回 false。
+    expect(craftToolsHour(sim, artisan, 475, gatherOneMaterial)).toBe(false);
+    expect(stock).toEqual({ fiber: 0, wood: 0, stone: 0, clay: 0 });
+    // 共采料 2 纤维 + 2 木 + 1 木 + 1 石 + 1 木 + 2 石 + 1 木 + 1 石 = 11 次。
+    expect(sim.civ.adaptation.ledger.filter((l) => l.kind === 'gather')).toHaveLength(11);
   });
 
   it('crafts for an artisan or any L06≥1 adult; a job without the skill does nothing', () => {
@@ -911,7 +1008,7 @@ describe('craftToolsHour: artisans equip their own household from household mate
     const { sim, household, adults } = g;
     const [first, second] = adults;
     const stock = stockFor(sim.civ.adaptation, household.id);
-    Object.assign(stock, { wood: 10, stone: 10 });
+    Object.assign(stock, { fiber: 10, wood: 10, stone: 10 });
 
     // 没有 L06 手艺、主业又不是 artisan → 不触发制工具。
     giveJob(sim, first, 'farmer');
@@ -922,24 +1019,37 @@ describe('craftToolsHour: artisans equip their own household from household mate
     expect(craftToolsHour(sim, second, 440)).toBe(false);
     expect(sim.civ.livelihood.tools).toEqual({});
     expect(ledgerOf(sim)).toHaveLength(0);
-    expect(stock).toEqual({ fiber: 0, wood: 10, stone: 10, clay: 0 });
+    expect(stock).toEqual({ fiber: 10, wood: 10, stone: 10, clay: 0 });
 
-    // L06≥1 的杂工（没有 artisan 主业）也能动手：户里没有猎户/有田农人，只有自己这个杂工缺斧 → 给自己打斧。
+    // L06≥1 的杂工（没有 artisan 主业）也能动手：会制衣（L06≥1）→ 先骨针，再石凿，最后石斧。
     second.skills.L06 = { grade: 1, xp: 0 };
     expect(craftToolsHour(sim, second, 441)).toBe(true);
-    expect(getTool(sim, second.id, 'stoneAxe')?.madeBy).toBe(second.id);
-    expect(stock.wood).toBe(8);
-    expect(stock.stone).toBe(9);
+    expect(getTool(sim, second.id, 'boneNeedle')).toMatchObject({ id: 'TL1', madeBy: second.id });
+    expect(stock).toMatchObject({ fiber: 9, wood: 10, stone: 9 });
 
-    // first 被分工为 artisan 后：现在户里只有他还缺斧 → 第二件斧。
+    expect(craftToolsHour(sim, second, 442)).toBe(true);
+    expect(getTool(sim, second.id, 'adze')).toMatchObject({ id: 'TL2', madeBy: second.id });
+    expect(stock).toMatchObject({ fiber: 9, wood: 9, stone: 7 });
+
+    // 有了石凿后打斧：木 2→1（实付木 1 石 1）。
+    expect(craftToolsHour(sim, second, 443)).toBe(true);
+    expect(getTool(sim, second.id, 'stoneAxe')).toMatchObject({ id: 'TL3', madeBy: second.id });
+    expect(stock).toMatchObject({ fiber: 9, wood: 8, stone: 6 });
+    expect(getTool(sim, second.id, 'adze')?.durability).toBe(23);
+    expect(craftToolsHour(sim, second, 444)).toBe(false);
+
+    // first 被分工为 artisan 后：他是匠人，先给自己做凿（木 1 石 2），再省木打斧（木 1 石 1）。
     giveJob(sim, first, 'artisan');
-    expect(craftToolsHour(sim, first, 442)).toBe(true);
-    expect(getTool(sim, first.id, 'stoneAxe')?.madeBy).toBe(first.id);
-    expect(stock.wood).toBe(6);
-    expect(stock.stone).toBe(8);
+    expect(craftToolsHour(sim, first, 445)).toBe(true);
+    expect(getTool(sim, first.id, 'adze')).toMatchObject({ id: 'TL4', madeBy: first.id });
+    expect(stock).toMatchObject({ fiber: 9, wood: 7, stone: 4 });
+    expect(craftToolsHour(sim, first, 446)).toBe(true);
+    expect(getTool(sim, first.id, 'stoneAxe')).toMatchObject({ id: 'TL5', madeBy: first.id });
+    expect(stock).toMatchObject({ fiber: 9, wood: 6, stone: 3 });
+    expect(getTool(sim, first.id, 'adze')?.durability).toBe(23);
 
-    // 两人都有斧了：不再做。
-    expect(craftToolsHour(sim, first, 443)).toBe(false);
+    // 两人该有的都有了：不再做。
+    expect(craftToolsHour(sim, first, 447)).toBe(false);
   });
 
   it('respects eligibility: a bonded, minor or dead artisan does not craft', () => {
@@ -949,7 +1059,7 @@ describe('craftToolsHour: artisans equip their own household from household mate
     giveJob(sim, artisan, 'artisan');
     giveJob(sim, adults[1], 'hunter');
     const stock = stockFor(sim.civ.adaptation, household.id);
-    Object.assign(stock, { wood: 10, stone: 10 });
+    Object.assign(stock, { fiber: 10, wood: 10, stone: 10 });
 
     artisan.bondId = 'BOND-9';
     expect(craftToolsHour(sim, artisan, 450)).toBe(false);
@@ -966,10 +1076,11 @@ describe('craftToolsHour: artisans equip their own household from household mate
 
     expect(sim.civ.livelihood.tools).toEqual({});
     expect(ledgerOf(sim)).toHaveLength(0);
-    expect(stock).toEqual({ fiber: 0, wood: 10, stone: 10, clay: 0 });
+    expect(stock).toEqual({ fiber: 10, wood: 10, stone: 10, clay: 0 });
 
-    // 恢复资格后同一隙就能做矛。
+    // 恢复资格后同一隙就能按最高优先级给猎户做弓（纤维 2 木 2）。
     expect(craftToolsHour(sim, artisan, 451)).toBe(true);
-    expect(getTool(sim, adults[1].id, 'spear')).toBeDefined();
+    expect(getTool(sim, adults[1].id, 'bow')).toBeDefined();
+    expect(stock).toEqual({ fiber: 8, wood: 8, stone: 10, clay: 0 });
   });
 });

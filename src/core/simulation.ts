@@ -42,7 +42,8 @@ import { resolveCheck } from './checks.js';
 import { ageYearsAt, calendarAt, formatTick, formatYearSpan, TICKS_PER_YEAR } from './calendar.js';
 import { coldLossPerHour, type ClimateFactors } from './climate.js';
 import { adaptationHour, hasCompletedWork, outfitProtection, wearOutfitsForColdHour } from './adaptation.js';
-import { huntHour } from './items.js';
+import { foodRoom, getTool, huntHour, useTool } from './items.js';
+import { fishDawn, fishHour } from './fishing.js';
 import { ensureOccupations, occupationOf, shouldForage } from './occupation.js';
 import { type WorldMap, generateWorld, normalizeSeed } from './worldgen.js';
 import { createPopulation } from './population.js';
@@ -717,13 +718,15 @@ export class WorldSimulation {
   private act(p: Person, age: number, T: number): void {
     if (shouldForage(this, p, age)) this.tryForage(p, T);
     if (p.settledTick === null) this.trySettle(p, age, T);
-    if (p.settledTick !== null && huntHour(this, p, T)) return;
+    if (p.settledTick !== null && (huntHour(this, p, T) || fishHour(this, p, T))) return;
     const fieldWorkDone = civilizationHour(this, p, T);
     if (!fieldWorkDone) adaptationHour(this, p, T);
   }
 
   private tryForage(p: Person, T: number): void {
-    if (p.carryingFood >= 18) return;
+    const livelihood = this.civ.livelihood;
+    // 能带多少是「基础 18 + 背篓 − 身上工具的重量」的派生值，不再写死 18。
+    if (p.carryingFood >= foodRoom(livelihood, p.id)) return;
     const current = p.settledTick !== null && p.homeCell !== null ? p.homeCell : this.cellIndex(p.x, p.z);
     let cell = current;
     if (p.settledTick !== null) {
@@ -759,10 +762,14 @@ export class WorldSimulation {
     if (!res.success) return;
     let take = 1 + this.rng.die('yield', T, p.id, 'ACT-FORAGE-WILD', 0, 0, 'quantity', 2);
     if (res.grade === 'critical_success') take += 1;
+    const stick = getTool(livelihood, p.id, 'diggingStick');
+    if (stick) take += 1;
     take = Math.min(take, Math.floor(this.world.forageStock[cell]));
     if (take <= 0) return;
     this.world.forageStock[cell] = Math.round((this.world.forageStock[cell] - take) * 100) / 100;
-    p.carryingFood = Math.min(18, before + take);
+    // 采集照旧按「实际带走」递减地块存量；随身只装到负重上限，超出的部分不计入。
+    p.carryingFood = Math.min(foodRoom(livelihood, p.id), before + take);
+    if (stick) useTool(this, p.id, 'diggingStick', T);
     const entry = p.skills.F01;
     if (entry) {
       entry.xp += take;
@@ -895,6 +902,7 @@ export class WorldSimulation {
         this.world.forageStock[i] = Math.min(cap, Math.round((this.world.forageStock[i] + regen) * 100) / 100);
       }
     }
+    fishDawn(this);
     this.lifecycleDawn(now);
     this.refreshSettlements(now);
     civilizationDay(this, now);

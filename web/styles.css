@@ -5693,6 +5693,22 @@ input:focus-visible {
 .now-personal b,
 .now-materials b { color: var(--gold-soft); font-family: var(--font-mono); font-weight: 500; }
 
+/* 第 61 轮：负重与工具各占一整行，长工具列表在 390 宽下也能折行，不撑破右栏。 */
+.now-personal > span.now-carry,
+.now-personal > span.now-tools {
+  flex: 1 1 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+}
+
+.now-carry-room {
+  margin-left: 8px;
+  color: var(--faint);
+  font-size: 8.5px;
+}
+
 .now-materials { margin-top: 7px; }
 
 .now-fields,

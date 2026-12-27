@@ -986,6 +986,9 @@ describe('settlement siting includes crop suitability (+4S) with no hard floor',
     // 定居人数变为 198、聚落仍为 8，哈希变为 b2b9…。这里只验证“无气候数组仍回退旧式选址”。
     // 第六十轮起 CivicState 多了 livelihood（分工台账）；同一 run 到 T=72 只写 157 条 job 账，
     // 工具/衣物/材料/技能都还没动；把快照里的 civic.livelihood 整个删掉再哈希，仍是 b2b9…。
+    // 第六十一轮 livelihood 多了 fishStock（捕过鱼的水格存量，T=72 还是空对象）；这轮人口里
+    // 没人够格当渔户，定居人数、行当、工具、采集存量和带回家的粮都与上轮逐项相同，
+    // 哈希只因此变为 df20…；把 fishStock 删掉再哈希仍是 079c…。
     const sim = makeSim(20261224, 600, 64);
     delete sim.world.temperatureC;
     delete sim.world.precipitationMm;
@@ -995,7 +998,7 @@ describe('settlement siting includes crop suitability (+4S) with no hard floor',
     const settled = sim.people.filter((p) => p.settledTick !== null);
     expect(settled).toHaveLength(198);
     expect(sim.settlements).toHaveLength(8);
-    expect(sim.getStateHash()).toBe('079c131e88ed96f148440466265232cfbd9606b9aa222e61a16975a05b34d9d9');
+    expect(sim.getStateHash()).toBe('df2008ff53ee6597d997c2f10eef2142e009792da3d3ce189824df17f2aeb541');
   });
 });
 

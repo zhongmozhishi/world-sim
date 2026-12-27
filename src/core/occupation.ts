@@ -1,5 +1,6 @@
 /**
  * 第 60 轮「生计」的分工规则：谁能有主业、怎么定主业、什么时候还得靠采集兜底。
+ * 第 61 轮加「渔户」（F03）：捕鱼成为与狩猎、农耕并列的专门行当。
  * 纯规则模块，不碰 RNG：由 simulation.ts 在每日 dawn 调 ensureOccupations，
  * 在 act 里用 shouldForage 决定是否照旧 tryForage。
  */
@@ -42,14 +43,15 @@ export function isEligibleForOccupation(person: Person | null | undefined, T: nu
 
 /**
  * 按已有技能选主业，纯函数、不用 RNG：
- * 手艺（L02/L06/L04/L05 任一 >=1）→ artisan；F02 → hunter；F04 → farmer；F01 → forager；否则 laborer。
+ * 手艺（L02/L06/L04/L05 任一 >=1）→ artisan；F02 → hunter；F03 → fisher；F04 → farmer；F01 → forager；否则 laborer。
  * 顺序是「越专门越优先」：F01 野生采集几乎人人都会（新手很快练到 1 级），
- * 若排在狩猎/农耕之前，猎户和农人永远不会被选出来。
+ * 若排在狩猎/捕鱼/农耕之前，猎户、渔户和农人永远不会被选出来。
  * 给还没主业的人用；已有主业的人由 ensureOccupations 决定是否改行（见下）。
  */
 export function chooseOccupation(person: Person): OccupationKind {
   if (ARTISAN_SKILLS.some((id) => hasSkillGrade(person, id))) return 'artisan';
   if (hasSkillGrade(person, 'F02')) return 'hunter';
+  if (hasSkillGrade(person, 'F03')) return 'fisher';
   if (hasSkillGrade(person, 'F04')) return 'farmer';
   if (hasSkillGrade(person, 'F01')) return 'forager';
   return 'laborer';
@@ -90,8 +92,8 @@ function personFinder(sim: WorldSimulation): (id: string) => Person | undefined 
  *  - 有田的户（fieldIds 非空，或 civ.fields 里有记到该户名下）若没有任何 farmer 主业成员，
  *    把户内第一个合格自由成人定为 farmer（原先分了别的也改过来，sinceTick=T）；
  *  - 还没有主业的合格成员按 chooseOccupation 分配；
- *  - 已有专门主业（farmer/hunter/artisan）且仍合格的人不改行；
- *  - 已有 forager/laborer 的人若后来学会了专门手艺（chooseOccupation 给出 artisan/hunter/farmer），
+ *  - 已有专门主业（fisher/farmer/hunter/artisan）且仍合格的人不改行；
+ *  - 已有 forager/laborer 的人若后来学会了专门手艺（chooseOccupation 给出 artisan/hunter/fisher/farmer），
  *    当日 dawn 改行、记一条 job 账。没有这条例，开局几乎人人 F01 的旧分工永不变：
  *    真实 5000 人跑到 T+1440 仍是 0 猎户、0 匠人（第 60 轮实测）。
  *  - 无田的户不强制 farmer。
@@ -163,7 +165,7 @@ export function ensureOccupations(sim: WorldSimulation, T: number): number {
         continue;
       }
       if (rec.job !== 'forager' && rec.job !== 'laborer') continue;
-      if (preferred === 'artisan' || preferred === 'hunter' || preferred === 'farmer') {
+      if (preferred === 'artisan' || preferred === 'hunter' || preferred === 'fisher' || preferred === 'farmer') {
         recordJob(h.id, h.settlementId, person, preferred);
       }
     }

@@ -135,6 +135,7 @@ const JOB_LABELS: Record<OccupationKind, string> = {
   forager: '采食者',
   hunter: '猎户',
   artisan: '匠人',
+  fisher: '渔户',
   laborer: '杂工'
 };
 
@@ -231,14 +232,15 @@ function expectVillageInvariants(sim: WorldSimulation, t: number): void {
 describe('occupation / chooseOccupation：按技能定主业的优先级', () => {
   it('没技能或技能都不到 1 级 → 杂工', () => {
     expect(chooseOccupation(adult('X', 20))).toBe('laborer');
-    expect(chooseOccupation(adult('X', 20, { F01: { grade: 0, xp: 999 }, F02: { grade: 0, xp: 999 }, F04: { grade: 0, xp: 999 }, L02: { grade: 0, xp: 999 } }))).toBe('laborer');
+    expect(chooseOccupation(adult('X', 20, { F01: { grade: 0, xp: 999 }, F02: { grade: 0, xp: 999 }, F03: { grade: 0, xp: 999 }, F04: { grade: 0, xp: 999 }, L02: { grade: 0, xp: 999 } }))).toBe('laborer');
     // 未知技能不算
     expect(chooseOccupation(adult('X', 20, SK('X99', 'Z01')))).toBe('laborer');
   });
 
-  it('F01 → 采食者；F02 → 猎户；F04 → 农人', () => {
+  it('F01 → 采食者；F02 → 猎户；F03 → 渔户；F04 → 农人', () => {
     expect(chooseOccupation(adult('X', 20, SK('F01')))).toBe('forager');
     expect(chooseOccupation(adult('X', 20, SK('F02')))).toBe('hunter');
+    expect(chooseOccupation(adult('X', 20, SK('F03')))).toBe('fisher');
     expect(chooseOccupation(adult('X', 20, SK('F04')))).toBe('farmer');
   });
 
@@ -247,12 +249,20 @@ describe('occupation / chooseOccupation：按技能定主业的优先级', () =>
       expect(chooseOccupation(adult('X', 20, SK(craft))), craft).toBe('artisan');
     }
     expect(chooseOccupation(adult('X', 20, SK('L01', 'L03', 'F01')))).toBe('forager');
+    expect(chooseOccupation(adult('X', 20, SK('L02', 'F03')))).toBe('artisan');
   });
 
-  it('优先级：手艺 > F02 狩猎 > F04 农耕 > F01 采集（越专门越优先）', () => {
+  it('优先级：手艺 > F02 狩猎 > F03 捕鱼 > F04 农耕 > F01 采集（越专门越优先）', () => {
     expect(chooseOccupation(adult('X', 20, SK('F04', 'F02', 'F01', 'L05')))).toBe('artisan');
+    expect(chooseOccupation(adult('X', 20, SK('F04', 'F03', 'F02', 'F01', 'L05')))).toBe('artisan');
+    expect(chooseOccupation(adult('X', 20, SK('F04', 'F03', 'F02', 'F01')))).toBe('hunter');
     expect(chooseOccupation(adult('X', 20, SK('F04', 'F02', 'F01')))).toBe('hunter');
+    expect(chooseOccupation(adult('X', 20, SK('F04', 'F03', 'F02')))).toBe('hunter');
     expect(chooseOccupation(adult('X', 20, SK('F04', 'F02')))).toBe('hunter');
+    expect(chooseOccupation(adult('X', 20, SK('F04', 'F03', 'F01')))).toBe('fisher');
+    expect(chooseOccupation(adult('X', 20, SK('F04', 'F03')))).toBe('fisher');
+    expect(chooseOccupation(adult('X', 20, SK('F03', 'F01')))).toBe('fisher');
+    expect(chooseOccupation(adult('X', 20, SK('F03')))).toBe('fisher');
     expect(chooseOccupation(adult('X', 20, SK('F04', 'F01')))).toBe('farmer');
     expect(chooseOccupation(adult('X', 20, SK('F04')))).toBe('farmer');
     expect(chooseOccupation(adult('X', 20, SK('F01')))).toBe('forager');
@@ -566,6 +576,100 @@ describe('occupation / ensureOccupations：逐户分工', () => {
     expect(sim.civ.livelihood.ledger.map((l) => l.note)).toEqual(['B 成了农人']);
   });
 
+  it('新合格成人按捕鱼技能分工：F03 → 渔户，F03+F04 也优先渔户；已有 fisher 不会被改回采食者', () => {
+    const people = [
+      adult('A', 30, SK('F03'), { householdId: 'HC' }),
+      adult('B', 28, SK('F01', 'F03'), { householdId: 'HC' }),
+      adult('C', 33, SK('F01'), { householdId: 'HC' }),
+      adult('D', 40, SK('F02', 'F03'), { householdId: 'HC' }),
+      adult('E', 26, SK('F04', 'F03'), { householdId: 'HC' })
+    ];
+    const sim = makeSim(people, [makeHousehold('HC', ['A', 'B', 'C', 'D', 'E'])]);
+    const occ = sim.civ.livelihood.occupations;
+    // 已有渔户 C 后来技能只剩 F01（旧记录仍在）：专门主业不改行。
+    occ['C'] = { job: 'fisher', sinceTick: 100 };
+
+    const changed = ensureOccupations(sim, T);
+
+    expect(changed).toBe(4);
+    expect(occ['A']).toEqual({ job: 'fisher', sinceTick: T });
+    expect(occ['B']).toEqual({ job: 'fisher', sinceTick: T });
+    expect(occ['C']).toEqual({ job: 'fisher', sinceTick: 100 });
+    expect(occ['D']).toEqual({ job: 'hunter', sinceTick: T });
+    expect(occ['E']).toEqual({ job: 'fisher', sinceTick: T });
+    expect(occupationOf(sim, 'A')).toEqual({ job: 'fisher', label: '渔户', sinceTick: T });
+    expect(occupationOf(sim, 'C')).toEqual({ job: 'fisher', label: '渔户', sinceTick: 100 });
+
+    // 只给真正新增的四人记账，按户内成员顺序；已有 fisher 不记假账。
+    const expectedLedger = [
+      ['HC', 'A 成了渔户'],
+      ['HC', 'B 成了渔户'],
+      ['HC', 'D 成了猎户'],
+      ['HC', 'E 成了渔户']
+    ];
+    expect(sim.civ.livelihood.ledger.map((l) => [l.householdId, l.note])).toEqual(expectedLedger);
+    expect(sim.civ.livelihood.ledger.every((l) => l.kind === 'job')).toBe(true);
+    expect(sim.revision).toBe(1);
+    expectVillageInvariants(sim, T);
+
+    // 幂等：再调不再改分工、不再记账。
+    expect(ensureOccupations(sim, T)).toBe(0);
+    expect(occ['C']).toEqual({ job: 'fisher', sinceTick: 100 });
+    expect(sim.civ.livelihood.ledger).toHaveLength(4);
+    expect(sim.revision).toBe(1);
+  });
+
+  it('改行：采食者/杂工后来学会捕鱼 → 渔户，记 kind=job 的账；猎户/农人/匠人/渔户学了捕鱼也不改行', () => {
+    const people = [
+      adult('A', 30, SK('F01'), { householdId: 'HD' }),
+      adult('B', 28, {}, { householdId: 'HD' }),
+      adult('C', 33, SK('F02'), { householdId: 'HD' }),
+      adult('D', 40, SK('F04'), { householdId: 'HD' }),
+      adult('E', 26, SK('L06'), { householdId: 'HD' }),
+      adult('F', 24, SK('F03'), { householdId: 'HD' })
+    ];
+    const sim = makeSim(people, [makeHousehold('HD', ['A', 'B', 'C', 'D', 'E', 'F'])]);
+    const occ = sim.civ.livelihood.occupations;
+    occ['A'] = { job: 'forager', sinceTick: 100 };
+    occ['B'] = { job: 'laborer', sinceTick: 100 };
+    occ['C'] = { job: 'hunter', sinceTick: 100 };
+    occ['D'] = { job: 'farmer', sinceTick: 100 };
+    occ['E'] = { job: 'artisan', sinceTick: 100 };
+    occ['F'] = { job: 'fisher', sinceTick: 100 };
+
+    // 时间过去：采食者 A 学会捕鱼；杂工 B 学会捕鱼；其余专门职业者也都学会了捕鱼。
+    people[0].skills = SK('F01', 'F03');
+    people[1].skills = SK('F03', 'F01');
+    people[2].skills = SK('F02', 'F03');
+    people[3].skills = SK('F04', 'F03');
+    people[4].skills = SK('L06', 'F03');
+    people[5].skills = SK('F03', 'F01');
+
+    const T2 = T + 24;
+    const changed = ensureOccupations(sim, T2);
+
+    expect(changed).toBe(2);
+    expect(occ['A']).toEqual({ job: 'fisher', sinceTick: T2 });
+    expect(occ['B']).toEqual({ job: 'fisher', sinceTick: T2 });
+    // 已有专门主业的人不改行（哪怕新学的捕鱼在 chooseOccupation 里排得更前）。
+    expect(occ['C']).toEqual({ job: 'hunter', sinceTick: 100 });
+    expect(occ['D']).toEqual({ job: 'farmer', sinceTick: 100 });
+    expect(occ['E']).toEqual({ job: 'artisan', sinceTick: 100 });
+    expect(occ['F']).toEqual({ job: 'fisher', sinceTick: 100 });
+    expect(sim.civ.livelihood.ledger).toHaveLength(2);
+    expect(sim.civ.livelihood.ledger.map((l) => [l.kind, l.note])).toEqual([
+      ['job', 'A 成了渔户'],
+      ['job', 'B 成了渔户']
+    ]);
+    expect(sim.revision).toBe(1);
+    expectVillageInvariants(sim, T2);
+
+    // 幂等：再调不再改行。
+    expect(ensureOccupations(sim, T2)).toBe(0);
+    expect(sim.civ.livelihood.ledger).toHaveLength(2);
+    expect(sim.revision).toBe(1);
+  });
+
   it('没有家户 / 没有合格成人的空状态是安全的：返回 0，不记任何账', () => {
     const empty = makeSim([], []);
     expect(ensureOccupations(empty, T)).toBe(0);
@@ -628,9 +732,9 @@ describe('occupation / shouldForage：主业时代还要不要按旧规矩采集
     }
   });
 
-  it('其他主业（农人/猎户/匠人/杂工）：存粮 12 或 8 不去采，7 或更少才去兜底采', () => {
+  it('其他主业（农人/猎户/渔户/匠人/杂工）：存粮 12 或 8 不去采，7 或更少才去兜底采', () => {
     const { sim, person, occ } = foragerCase();
-    for (const job of ['farmer', 'hunter', 'artisan', 'laborer'] as const) {
+    for (const job of ['farmer', 'hunter', 'fisher', 'artisan', 'laborer'] as const) {
       occ['S1'] = { job, sinceTick: T };
       expect(shouldForage(sim, { ...person, carryingFood: 12 }, 30), `${job}@12`).toBe(false);
       expect(shouldForage(sim, { ...person, carryingFood: 8 }, 30), `${job}@8`).toBe(false);

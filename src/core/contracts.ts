@@ -1,5 +1,6 @@
 /** Pure contracts shared by the deterministic core, the HTTP server and the browser UI. */
 import type { ClimateFactors } from './climate.js';
+import type { ToolKind } from './livelihood.js';
 import type { WeatherOverview } from './weather.js';
 
 export type Sex = 'f' | 'm';
@@ -762,12 +763,16 @@ export interface PersonNowView {
   bondId: string | null;
   carryingFood: number;
   /** 当前主业（只读投影）；旧版快照或还没有分工的人为 null/缺省。 */
-  occupation?: { job: 'farmer' | 'forager' | 'hunter' | 'artisan' | 'laborer'; label: string; sinceTick: number } | null;
+  occupation?: { job: 'farmer' | 'forager' | 'hunter' | 'artisan' | 'fisher' | 'laborer'; label: string; sinceTick: number } | null;
   outfit: { item: OutfitKind; label: string; condition: number; protection: number } | null;
   personal: {
     carryingFood: number;
     outfit: { item: OutfitKind; label: string; condition: number; protection: number } | null;
   };
+  /** 随身负重（只读派生：干粮 + 工具重量 / 容量）；旧快照可能缺省。 */
+  carry?: { food: number; foodRoom: number; toolWeight: number; capacity: number; load: number };
+  /** 随身工具（只列耐久 > 0 的）；旧快照可能缺省。 */
+  tools?: { kind: ToolKind; label: string; durability: number; maxDurability: number; weight: number }[];
   vitals: { satiety: number; thirst: number; health: number } | null;
   hourly: { hungerLoss: number; thirstLoss: number; coldLoss: number };
   critical: { hungry: boolean; thirsty: boolean; cold: boolean };
@@ -795,7 +800,7 @@ export interface PersonDetail {
   householdId: string | null;
   bondId: string | null;
   /** 当前主业（只读投影）；旧版捕获或还没有分工的人为 null/缺省。 */
-  occupation?: { job: 'farmer' | 'forager' | 'hunter' | 'artisan' | 'laborer'; label: string; sinceTick: number } | null;
+  occupation?: { job: 'farmer' | 'forager' | 'hunter' | 'artisan' | 'fisher' | 'laborer'; label: string; sinceTick: number } | null;
   attributes: AttributeView[];
   emotions: EmotionView[];
   skills: SkillView[];

@@ -3,7 +3,7 @@ import type {
   MaterialId, MaterialLedgerLine, MaterialStock, OutfitKind, Person, WorkKind
 } from './contracts.js';
 import { ageYearsAt } from './calendar.js';
-import { craftToolsHour, getTool, useTool } from './items.js';
+import { craftToolsHour, getTool, hasTool, useTool } from './items.js';
 import { addHouseholdPelts, appendLivelihoodLedger, householdPelts } from './livelihood.js';
 import type { WorldSimulation } from './simulation.js';
 
@@ -273,13 +273,17 @@ export function adaptationHour(sim: WorldSimulation, person: Person, T: number):
     .filter((m): m is Person => !!m && m.alive && outfitProtection(state, m.id) === 0 && coldAt(m) > 0)
     .sort((a, b) => coldAt(b) - coldAt(a) || a.id.localeCompare(b.id))[0];
   if (needMember) {
+    // 骨针省料：持骨针者做一件外衣时雨蓑纤维 4→3、皮裘兽皮 3→2，做成磨骨针 1 点耐久。
+    const needle = hasTool(sim.civ.livelihood, person.id, 'boneNeedle');
+    const needFiber = needle ? RAINCOAT_FIBER - 1 : RAINCOAT_FIBER;
+    const needPelts = needle ? FURCOAT_PELTS - 1 : FURCOAT_PELTS;
     const canSewRaincoat = (p: Person): boolean =>
       (p.skills.L02?.grade ?? 0) >= 1 || (p.skills.L06?.grade ?? 0) >= 1;
     const canMakeFurcoat = (p: Person): boolean =>
       canSewRaincoat(p) || (p.skills.L04?.grade ?? 0) >= 1 || (p.skills.L05?.grade ?? 0) >= 1;
-    // 有会做皮裘的人（L02/L04/L05/L06 任一 ≥1）且户兽皮够 3 张：先做皮裘给最冷的无衣成员。
-    if (householdPelts(sim.civ.livelihood, household.id) >= FURCOAT_PELTS && canMakeFurcoat(person)) {
-      addHouseholdPelts(sim.civ.livelihood, household.id, -FURCOAT_PELTS);
+    // 有会做皮裘的人（L02/L04/L05/L06 任一 ≥1）且户兽皮够 needPelts 张：先做皮裘给最冷的无衣成员。
+    if (householdPelts(sim.civ.livelihood, household.id) >= needPelts && canMakeFurcoat(person)) {
+      addHouseholdPelts(sim.civ.livelihood, household.id, -needPelts);
       state.outfits[needMember.id] = {
         personId: needMember.id,
         item: 'furcoat',
@@ -287,14 +291,14 @@ export function adaptationHour(sim: WorldSimulation, person: Person, T: number):
         madeTick: T,
         madeBy: person.id
       };
-      const furNote = `${person.name} 用 ${FURCOAT_PELTS} 张兽皮做成皮裘给 ${needMember.name}`;
+      const furNote = `${person.name} 用 ${needPelts} 张兽皮做成皮裘给 ${needMember.name}`;
       appendMaterialLedger(state, {
         tick: T,
         settlementId: household.settlementId,
         householdId: household.id,
         kind: 'craft',
         material: null,
-        amount: FURCOAT_PELTS,
+        amount: needPelts,
         note: furNote
       });
       appendLivelihoodLedger(sim.civ.livelihood, {
@@ -304,13 +308,14 @@ export function adaptationHour(sim: WorldSimulation, person: Person, T: number):
         kind: 'craft',
         note: furNote
       });
+      if (needle) useTool(sim, person.id, 'boneNeedle', T);
       sim.revision++;
       return true;
     }
     // 无纤维来源就什么也不做：不建库存条目、不采集、也不凭空送衣。
     if (!materialAvailable(sim, household.settlementId, 'fiber')) return false;
     const stock = stockFor(state, household.id);
-    if (stock.fiber < RAINCOAT_FIBER) {
+    if (stock.fiber < needFiber) {
       stock.fiber += 1;
       appendMaterialLedger(state, {
         tick: T,
@@ -324,7 +329,7 @@ export function adaptationHour(sim: WorldSimulation, person: Person, T: number):
       return true;
     }
     if (canSewRaincoat(person)) {
-      stock.fiber -= RAINCOAT_FIBER;
+      stock.fiber -= needFiber;
       state.outfits[needMember.id] = {
         personId: needMember.id,
         item: 'raincoat',
@@ -338,12 +343,13 @@ export function adaptationHour(sim: WorldSimulation, person: Person, T: number):
         householdId: household.id,
         kind: 'craft',
         material: 'fiber',
-        amount: RAINCOAT_FIBER,
-        note: `${person.name} 用 4 份草纤维编成蓑衣给 ${needMember.name}`
+        amount: needFiber,
+        note: `${person.name} 用 ${needFiber} 份草纤维编成蓑衣给 ${needMember.name}`
       });
+      if (needle) useTool(sim, person.id, 'boneNeedle', T);
       return true;
     }
-    // 学手艺：草纤维已够 4 份、又确有受寒缺衣的家人，但此人还没有制衣手艺（L02/L06 都 <1）：
+    // 学手艺：草纤维已够 needFiber 份、又确有受寒缺衣的家人，但此人还没有制衣手艺（L02/L06 都 <1）：
     // 本次只是边看边学，不扣料、不做衣；L06 满 100 经验升到 1 级后，下一隙就能缝蓑衣。
     const learner = (person.skills.L06 ??= { grade: 0, xp: 0 });
     learner.xp += LEARN_RAINCOAT_XP;

@@ -418,6 +418,23 @@ export function PersonNowDossier({
               ? `${now.personal.outfit.label ?? '外衣'} ${num(now.personal.outfit.condition, 0)}% · 保护 ${num(now.personal.outfit.protection, 2)}`
               : '外衣：没有'}
           </span>
+          {now.carry && (
+            <span className="now-carry">
+              负重 <b>{num(now.carry.load, 0)}</b> / {num(now.carry.capacity, 0)}（工具占 <b>{num(now.carry.toolWeight, 0)}</b> 份）
+              <span className="now-carry-room">
+                还能再带 <b>{num(Math.max(0, now.carry.foodRoom - now.carry.food), 0)}</b> 份
+              </span>
+            </span>
+          )}
+          {now.tools && (
+            <span className="now-tools">
+              {now.tools.length > 0
+                ? `工具：${now.tools
+                    .map((t) => `${t.label}（${num(t.durability, 0)}/${num(t.maxDurability, 0)}）`)
+                    .join('· ')}`
+                : '身上没有工具'}
+            </span>
+          )}
         </div>
         <p className="now-footnote">这只是随身携带物；下面的屋仓、四材和田块记在家户名下，不是个人背包。</p>
       </section>

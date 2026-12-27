@@ -1,7 +1,7 @@
 # 第 62 轮：课堂展示包
 
 - 日期：2026-12-27
-- 状态：已实现；仅打包与展示层，不改模拟规则。
+- 状态：已实现；仅打包与展示层，不改模拟规则。初版发出后收到“压缩包预览里直接点启动器报缺文件”的反馈，已补上自动解压兜底并重新打包（见文末补记）。
 - 产物：`world-sim-classroom-v0.7.0.zip`（含便携 Node.js、离线构建、预置 300 日课堂快照、三个双击入口与《课堂展示-使用说明》）。
 
 ## 用户原话
@@ -55,6 +55,13 @@
 - 新增根目录 [`课堂展示-使用说明.md`](../../课堂展示-使用说明.md)：30 秒开始、三个入口、三分钟展示路线、快照数字与示例人物、常见问题、包内容与卸载。
 - 新增本轮记录并更新 `docs/discussions/README.md`、`README.md` 的状态与入口。
 - README 的课堂小段与使用说明明确：这是可观察的本地文明模拟实验，不是完整游戏，也不做科学预测；课堂包不含设计截图，完整仓库仍在 GitHub。
+
+### 4. 补记：压缩包预览里直接点启动器（用户反馈后修复）
+
+- 用户反馈原话：「点击启动课堂展示」，并贴出红字：`The argument '...Temp\...world-sim-classroom-v0.7.0.zip.a94\world-sim-classroom-v0.7.0\tools\classroom\bootstrap.ps1' to the -File parameter does not exist.`
+- 根因：在资源管理器的压缩包预览里直接双击 `.cmd`，Windows 只把这一份批处理临时抽到 `Temp\...zip.a94\...`，同目录的 `tools\classroom\bootstrap.ps1` 并没有被解压，所以 `-File "%~dp0tools\classroom\bootstrap.ps1"` 找不到。
+- 修复：三个入口文件开头先检测 `%~dp0tools\classroom\bootstrap.ps1` 是否存在。正常完整解压路径原样执行；不存在时（zip 预览），入口调用内嵌的 PowerShell 兜底脚本：在桌面、文档、下载、OneDrive、`C:\deepseek harness\world-sim-release` 和最近快捷方式指向处寻找最新的 `world-sim-classroom-*.zip`，把整包解到 `%LOCALAPPDATA%\WorldSimClassroom\world-sim-classroom-v0.7.0`，再调用该副本中的同一个入口继续自检/启动。兜底脚本压缩后内嵌在 `.cmd` 里，不依赖额外文件；找不到压缩包或解压失败时会 `pause` 并打印中文提示，不会闪退。若此前已解出旧缓存，会先替换为当前压缩包的内容。
+- 验证：把 `1-检查Node环境.cmd` 单独放进 `%TEMP%\...zip.a94\world-sim-classroom-v0.7.0\` 模拟 zip 预览，首次自动找到新包、解压并自检通过；第二次直接用已解出的副本通过。再把 `2-启动课堂展示.cmd` 单独放在同样的模拟目录并清掉本机缓存，自动解压后成功启动：`/api/health` 返回 `ok=true, tick=7200, population=3871, restoredFromSave=true`，`/api/state` 的 `people` 为 3,871，随后正常停止服务。原版完整解压后的入口也照常通过。无头浏览器验收（v0.7.0 预置快照）仍通过。本次只改三个 `.cmd` 启动器与文档，不改 `src/`、`tests/`、模拟算法与课堂存档内容。
 
 ## 验证
 

@@ -2,15 +2,16 @@
  * 第 60 轮「生计」的共享状态：主业、个人工具、户级兽皮和账。
  * 这里只放类型、默认值、归一化和最小读写辅助；规则分别在 occupation.ts / items.ts。
  */
-export type OccupationKind = 'farmer' | 'forager' | 'hunter' | 'artisan' | 'laborer';
+export type OccupationKind = 'farmer' | 'forager' | 'hunter' | 'artisan' | 'fisher' | 'laborer';
 
-export const OCCUPATION_KINDS: OccupationKind[] = ['farmer', 'forager', 'hunter', 'artisan', 'laborer'];
+export const OCCUPATION_KINDS: OccupationKind[] = ['farmer', 'forager', 'hunter', 'artisan', 'fisher', 'laborer'];
 
 export const OCCUPATION_LABELS: Record<OccupationKind, string> = {
   farmer: '农人',
   forager: '采食者',
   hunter: '猎户',
   artisan: '匠人',
+  fisher: '渔户',
   laborer: '杂工'
 };
 
@@ -19,7 +20,17 @@ export interface OccupationRecord {
   sinceTick: number;
 }
 
-export type ToolKind = 'stoneAxe' | 'stoneHoe' | 'spear';
+export type ToolKind =
+  | 'stoneAxe'
+  | 'stoneHoe'
+  | 'spear'
+  | 'bow'
+  | 'diggingStick'
+  | 'basket'
+  | 'fishHook'
+  | 'fishingNet'
+  | 'boneNeedle'
+  | 'adze';
 
 export interface PersonalTool {
   id: string;
@@ -30,7 +41,7 @@ export interface PersonalTool {
   madeBy: string;
 }
 
-export type LivelihoodLedgerKind = 'craft' | 'hunt' | 'job' | 'broken' | 'trade' | 'learn';
+export type LivelihoodLedgerKind = 'craft' | 'hunt' | 'fish' | 'job' | 'broken' | 'trade' | 'learn';
 
 export interface LivelihoodLedgerLine {
   id: string;
@@ -51,11 +62,13 @@ export interface LivelihoodState {
   tools: Record<string, PersonalTool[]>;
   /** householdId -> 兽皮张数（整数） */
   pelts: Record<string, number>;
+  /** 第 61 轮：水格索引（字符串）-> 鱼量；没捕过的水格不入表（当满额算） */
+  fishStock: Record<string, number>;
   ledger: LivelihoodLedgerLine[];
 }
 
 export function createLivelihoodState(): LivelihoodState {
-  return { version: 1, seq: 0, ledgerSeq: 0, occupations: {}, tools: {}, pelts: {}, ledger: [] };
+  return { version: 1, seq: 0, ledgerSeq: 0, occupations: {}, tools: {}, pelts: {}, fishStock: {}, ledger: [] };
 }
 
 export function normalizeLivelihoodState(raw: unknown): LivelihoodState {
@@ -100,6 +113,13 @@ export function normalizeLivelihoodState(raw: unknown): LivelihoodState {
     }
   }
   const ledger = Array.isArray(r.ledger) ? (r.ledger as LivelihoodLedgerLine[]) : [];
+  const fishStock: Record<string, number> = {};
+  if (obj(r.fishStock)) {
+    for (const key of Object.keys(r.fishStock)) {
+      const n = r.fishStock[key];
+      if (typeof n === 'number' && Number.isFinite(n) && n >= 0) fishStock[key] = n;
+    }
+  }
   return {
     version: 1,
     seq: typeof r.seq === 'number' ? r.seq : 0,
@@ -107,6 +127,7 @@ export function normalizeLivelihoodState(raw: unknown): LivelihoodState {
     occupations,
     tools,
     pelts,
+    fishStock,
     ledger
   };
 }

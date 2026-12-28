@@ -53,7 +53,7 @@ describe('hourly weather in the world simulation', () => {
     expect(sim.weather.cols * sim.weather.rows).toBe(sim.weather.temperatureC.length);
     expect(sim.climateAtCell(0)).toEqual(weatherClimateAt(sim.world, sim.weather, 0));
     expect(sim.climateAtCell(17)).toEqual(weatherClimateAt(sim.world, sim.weather, 17));
-    expect(SIM_VERSION).toBe('0.8.0');
+    expect(SIM_VERSION).toBe('0.8.1');
 
     sim.advance(1);
     expect(sim.tick).toBe(1);

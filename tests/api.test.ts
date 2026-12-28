@@ -21,6 +21,9 @@ async function startApp(
     seed?: number;
     population?: number;
     worldSize?: number;
+    controlToken?: string | null;
+    instanceId?: string | null;
+    onShutdown?: (() => void) | null;
   } = {}
 ) {
   const store = extra.store === undefined ? new SaveStore(':memory:') : extra.store;
@@ -31,7 +34,10 @@ async function startApp(
     worldSize: extra.worldSize ?? 32,
     store,
     autoSave: extra.autoSave ?? true,
-    staticDir: extra.staticDir ?? null
+    staticDir: extra.staticDir ?? null,
+    controlToken: extra.controlToken ?? null,
+    instanceId: extra.instanceId ?? null,
+    onShutdown: extra.onShutdown ?? null
   });
   const port = await app.listen(0, '127.0.0.1');
   closers.push(async () => {
@@ -77,6 +83,39 @@ describe('HTTP API', () => {
     const unknown = await fetch(url + '/api/nope');
     expect(unknown.status).toBe(404);
     expect(app.simulation.tick).toBe(0);
+  });
+
+  it('accepts a shutdown request only with the launcher token and reports the instance id', async () => {
+    let shutdownCalls = 0;
+    const { url } = await startApp({
+      controlToken: 'classroom-test-token',
+      instanceId: 'launcher-test-1',
+      onShutdown: () => {
+        shutdownCalls += 1;
+      }
+    });
+    const health = (await (await fetch(url + '/api/health')).json()) as any;
+    expect(health.instanceId).toBe('launcher-test-1');
+
+    const anonymous = await fetch(url + '/api/shutdown', { method: 'POST' });
+    expect(anonymous.status).toBe(403);
+    const wrong = await fetch(url + '/api/shutdown', {
+      method: 'POST',
+      headers: { 'x-world-sim-token': 'classroom-wrong-token' }
+    });
+    expect(wrong.status).toBe(403);
+    expect(shutdownCalls).toBe(0);
+
+    const accepted = await fetch(url + '/api/shutdown', {
+      method: 'POST',
+      headers: { 'x-world-sim-token': 'classroom-test-token' }
+    });
+    expect(accepted.status).toBe(200);
+    expect(((await accepted.json()) as any).ok).toBe(true);
+    for (let i = 0; i < 20 && shutdownCalls === 0; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    expect(shutdownCalls).toBe(1);
   });
 
   it('steps one hour, one day and one week; validates ticks; autosaves at midnight', async () => {

@@ -46,14 +46,24 @@ export interface ResetResponse {
 }
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  // Only reads are retried. A write such as /api/step must never run twice.
+  const canRetry = (init?.method ?? 'GET').toUpperCase() === 'GET';
   let response: Response;
-  try {
-    response = await fetch(url, {
-      ...init,
-      headers: { ...(init?.body ? { 'content-type': 'application/json' } : {}), ...init?.headers }
-    });
-  } catch {
-    throw new Error('连不上本地模拟服务。确认 npm run dev 或 npm start 正在运行。');
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      response = await fetch(url, {
+        ...init,
+        headers: { ...(init?.body ? { 'content-type': 'application/json' } : {}), ...init?.headers }
+      });
+      break;
+    } catch {
+      if (!canRetry || attempt >= 2) {
+        throw new Error(
+          '连不上本地世界服务。请重新双击「2-启动课堂展示.cmd」，等出现“已经启动”后再点“再试一次”。'
+        );
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, attempt === 0 ? 250 : 700));
+    }
   }
   let payload: unknown = null;
   try {

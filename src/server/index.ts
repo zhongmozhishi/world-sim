@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomInt } from 'node:crypto';
+import { randomInt, timingSafeEqual } from 'node:crypto';
 import type { CivilizationChronicleQuery, SkillDef } from '../core/contracts.js';
 import { buildCivilizationChronicle, CHRONICLE_VOLUMES } from '../core/chronicle.js';
 import { TICKS_PER_YEAR } from '../core/calendar.js';
@@ -20,6 +20,11 @@ export interface AppOptions {
   staticDir?: string | null;
   /** tests can force a fresh world even when a save exists */
   loadSaved?: boolean;
+  /** classroom launcher: the only caller allowed to shut this instance down */
+  controlToken?: string | null;
+  /** opaque per-launch identity, echoed by /api/health */
+  instanceId?: string | null;
+  onShutdown?: (() => void) | null;
 }
 
 class HttpError extends Error {
@@ -191,8 +196,24 @@ export class WorldApplication {
         revision: this.simulation.revision,
         population: this.simulation.people.filter((p) => p.alive).length,
         restoredFromSave: this.restoredFromSave,
-        persistence: Boolean(this.store)
+        persistence: Boolean(this.store),
+        instanceId: this.options.instanceId ?? null
       });
+      return;
+    }
+    if (pathname === '/api/shutdown' && method === 'POST') {
+      const expected = this.options.controlToken ?? '';
+      const given = req.headers['x-world-sim-token'];
+      if (
+        !expected ||
+        typeof given !== 'string' ||
+        given.length !== expected.length ||
+        !timingSafeEqual(Buffer.from(given), Buffer.from(expected))
+      ) {
+        throw new HttpError(403, 'forbidden');
+      }
+      res.once('finish', () => setImmediate(() => this.options.onShutdown?.()));
+      sendJson(res, 200, { ok: true });
       return;
     }
     if (pathname === '/api/state' && method === 'GET') {
@@ -355,7 +376,14 @@ if (isDirectRun) {
     store,
     autoSave: true,
     staticDir: path.join(root, 'dist', 'web'),
-    seed: Number(process.env.WORLD_SIM_SEED ?? 20261224)
+    seed: Number(process.env.WORLD_SIM_SEED ?? 20261224),
+    controlToken: process.env.WORLD_SIM_CONTROL_TOKEN || null,
+    instanceId: process.env.WORLD_SIM_INSTANCE_ID || null,
+    onShutdown: () => {
+      const forceExit = setTimeout(() => process.exit(0), 3000);
+      forceExit.unref();
+      void app.close().finally(() => process.exit(0));
+    }
   });
   const actualPort = await app.listen(port, '127.0.0.1');
   console.log(`[world-sim] http://127.0.0.1:${actualPort} tick=${app.simulation.tick} restored=${app.restoredFromSave}`);

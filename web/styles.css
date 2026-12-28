@@ -2197,6 +2197,53 @@ input:focus-visible {
   line-height: 1.8;
 }
 
+.person-fetch-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 28px;
+  padding: 26px 18px;
+  color: var(--ink-dim);
+  border: 1px solid rgba(221, 152, 135, 0.26);
+  border-radius: 8px;
+  background: rgba(221, 152, 135, 0.06);
+  text-align: center;
+}
+
+.person-fetch-error .empty-dossier-mark {
+  margin-bottom: 0;
+  color: var(--rose);
+  border-color: rgba(221, 152, 135, 0.32);
+  font-size: 28px;
+  opacity: 1;
+}
+
+.person-fetch-error h2 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.person-fetch-error p {
+  max-width: 290px;
+  margin: 0;
+  color: var(--rose);
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.person-fetch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 4px;
+}
+
 .dossier-skeleton {
   display: flex;
   flex-direction: column;

@@ -1,6 +1,6 @@
 ﻿[CmdletBinding()]
 param(
-  [ValidateSet('Check', 'Demo', 'Fresh')]
+  [ValidateSet('Check', 'Demo', 'Fresh', 'Stop')]
   [string]$Mode = 'Check',
   [switch]$SkipInstalledNode,
   [switch]$NoDownload
@@ -233,7 +233,10 @@ function Invoke-Main {
   }
 
   Write-Host ''
-  if ($Mode -eq 'Fresh') {
+  if ($Mode -eq 'Stop') {
+    Write-Host '正在通知后台课堂展示正常停机…' -ForegroundColor Green
+    & $node.Path (Join-Path $Root 'tools\classroom\launch.mjs') '--stop'
+  } elseif ($Mode -eq 'Fresh') {
     Write-Host '自检通过。正在启动全新世界…' -ForegroundColor Green
     & $node.Path (Join-Path $Root 'tools\classroom\launch.mjs') '--fresh'
   } else {

@@ -166,11 +166,15 @@ function DossierLoading() {
 function PersonDossier({
   detail,
   loading,
+  error,
+  onRetry,
   onSelect,
   onRandom
 }: {
   detail: PersonDetail | null;
   loading: boolean;
+  error: string | null;
+  onRetry: () => void;
   onSelect: (id: string) => void;
   onRandom: () => void;
 }) {
@@ -189,6 +193,27 @@ function PersonDossier({
 
   if (!detail) {
     if (loading) return <DossierLoading />;
+    if (error) {
+      return (
+        <div className="dossier-scroll">
+          <div className="person-fetch-error" role="alert">
+            <div className="empty-dossier-mark" aria-hidden="true">
+              !
+            </div>
+            <h2>这页人物档案暂时没有翻开</h2>
+            <p>{error}</p>
+            <div className="person-fetch-actions">
+              <button type="button" className="button button-quiet" onClick={onRetry}>
+                再试一次
+              </button>
+              <button type="button" className="button button-quiet" onClick={onRandom}>
+                换一个人
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="dossier-empty">
         <div className="eyebrow">
@@ -657,6 +682,7 @@ export default function App() {
   const [railView, setRailView] = useState<RailView>('person');
   const [civicFocusId, setCivicFocusId] = useState<string | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
   const [booting, setBooting] = useState(true);
   const [bootError, setBootError] = useState<string | null>(null);
   const [busy, setBusy] = useState<BusyKind>(null);
@@ -695,17 +721,22 @@ export default function App() {
   const fetchDetailFor = useCallback(
     async (id: string, spinner: boolean) => {
       const seq = ++detailSeq.current;
-      if (spinner) setDetailLoading(true);
+      if (spinner) {
+        setDetailLoading(true);
+        setDetailError(null);
+      }
       try {
         const nextDetail = await api.person(id);
         if (seq !== detailSeq.current) return;
         if (selectedIdRef.current === id) {
           setDetail(nextDetail);
+          setDetailError(null);
           setDetailLoading(false);
         }
       } catch (error) {
         if (seq !== detailSeq.current) return;
         setDetailLoading(false);
+        if (selectedIdRef.current === id) setDetailError(errorText(error));
         showToast(errorText(error), 'error');
       }
     },
@@ -722,6 +753,7 @@ export default function App() {
       setSelectedHouseId(null);
       setRailView('person');
       setDetail(null);
+      setDetailError(null);
       void fetchDetailFor(id, true);
     },
     [fetchDetailFor]
@@ -747,11 +779,20 @@ export default function App() {
           selectedIdRef.current = first.id;
           setSelectedId(first.id);
           setDetailLoading(true);
-          const nextDetail = await api.person(first.id);
-          if (!cancelled) {
-            setDetail(nextDetail);
-            setDetailLoading(false);
-          }
+          setDetailError(null);
+          void api.person(first.id).then(
+            (nextDetail) => {
+              if (cancelled) return;
+              setDetail(nextDetail);
+              setDetailError(null);
+              setDetailLoading(false);
+            },
+            (error: unknown) => {
+              if (cancelled) return;
+              setDetailError(errorText(error));
+              setDetailLoading(false);
+            }
+          );
         }
         setBooting(false);
       } catch (error) {
@@ -949,6 +990,7 @@ export default function App() {
       setLastSaved(null);
       setDetail(null);
       setDetailLoading(false);
+      setDetailError(null);
       setHealth((prev) =>
         prev
           ? {
@@ -986,6 +1028,13 @@ export default function App() {
     if (chosen) selectPerson(chosen.id);
   };
 
+  const retrySelectedPerson = () => {
+    const id = selectedIdRef.current;
+    if (!id) return;
+    setDetail(null);
+    void fetchDetailFor(id, true);
+  };
+
   if (booting) {
     return (
       <div className="boot-screen">
@@ -1011,7 +1060,7 @@ export default function App() {
         <h1>这片世界暂时没有回应</h1>
         <p>{bootError ?? '没有读到世界状态。'}</p>
         <p className="fatal-hint">
-          请确认本地模拟服务正在运行（<code>npm run dev</code> 或 <code>npm start</code>），然后重试。
+          课堂版请重新双击「2-启动课堂展示.cmd」；开发时确认 <code>npm start</code> 仍在运行。等页面提示已经启动后再重试。
         </p>
         <button type="button" className="button button-quiet" onClick={() => window.location.reload()}>
           重新连接
@@ -1524,7 +1573,14 @@ export default function App() {
               }
             >
               {railView === 'person' ? (
-                <PersonDossier detail={activeDetail} loading={detailLoading} onSelect={selectPerson} onRandom={handleRandom} />
+                <PersonDossier
+                  detail={activeDetail}
+                  loading={detailLoading}
+                  error={detailError}
+                  onRetry={retrySelectedPerson}
+                  onSelect={selectPerson}
+                  onRandom={handleRandom}
+                />
               ) : railView === 'civic' ? (
                 <CivicDossier
                   civic={civic}
